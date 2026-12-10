@@ -3,5 +3,7 @@ _pkgs/
 # Python 缓存
 __pycache__/
 *.pyc
+# 临时目录（沙箱下部分空目录锁定无法删除）
+.tmp/
 # 工具元数据
 .workbuddy/

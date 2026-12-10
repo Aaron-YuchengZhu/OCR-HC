@@ -879,7 +879,7 @@ def is_header_row(cells):
     return nums <= 1 and has_digit <= 1 and len(cells) >= 5
 
 
-# ---------- 检验日报表（单机单班） ----------
+# ---------- 加硬镀膜镜片检验日报表（单机单班） ----------
 DAY_COLS = PROFILES["B"]["cols"]  # 22 列（含备注）
 DAY_NUM = NUM_SET["B"]
 
@@ -897,9 +897,9 @@ def gen_daily(d):
     name = os.path.splitext(d["file"])[0] + ".xlsx"
     wb = Workbook()
     ws = wb.active
-    ws.title = "检验日报表"
+    ws.title = "加硬/镀膜镜片检验日报表"
     n = len(DAY_COLS)
-    title(ws, "加硬／镀膜 镜片检验日报表", n)
+    title(ws, "加硬/镀膜镜片检验日报表", n)
     date, grp, machine = parse_day_header(d["file"])
     ws.merge_cells("A2:E2"); ws["A2"] = "日期：" + date
     ws.merge_cells("F2:H2"); ws["F2"] = "班组：" + grp
@@ -967,11 +967,11 @@ def gen_daily(d):
     ws.column_dimensions["C"].width = 14
     ws.column_dimensions["V"].width = 12
     ws.freeze_panes = "A5"
-    wb.save(os.path.join(DIRS["检验日报表"], name))
+    wb.save(os.path.join(DIRS["加硬镀膜镜片检验日报表"], name))
     return name, kept
 
 
-# ---------- 检验日报表汇总版（2 张，按日报数字汇总） ----------
+# ---------- 镀膜镜片检验日报表版（2 张，按日报数字汇总） ----------
 SUM_COLS = ["班组", "日期", "机号", "工号", "直径", "镀膜投产", "检验数量",
             "A", "B", "C", "返工", "报废", "亮点", "占比%", "划伤", "占比%",
             "颜色不良", "占比%", "其他", "品种质量", "个人质量"]
@@ -1003,7 +1003,7 @@ def gen_summary(data):
         target_date = "%s.%s" % (md.group(1)[:2], md.group(1)[2:]) if md else ""
         wb = Workbook()
         ws = wb.active
-        ws.title = "检验日报表汇总"
+        ws.title = "镀膜镜片检验日报表"
         n = len(SUM_COLS)
         title(ws, "镀膜镜片检验日报表", n)
         for j, t in enumerate(SUM_COLS):
@@ -1047,7 +1047,7 @@ def gen_summary(data):
         for i in range(1, n+1):
             ws.column_dimensions[chr(64+i)].width = 10
         ws.freeze_panes = "A4"
-        wb.save(os.path.join(DIRS["检验日报表汇总"], name))
+        wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
         out.append((name, rows_written))
     return out
 
@@ -1102,10 +1102,10 @@ def gen_report(data, stats):
              "| --- | --- | --- | --- | --- |",
              "| 加硬生产记录表 | %d | %d | %d | %d |" %
              (len(data["hard"]), hrows, hrows - stats["hard_bad"], stats["hard_bad"]),
-             "| 检验日报表 | %d 张(写入%d) | %d | %d | %d |" %
+             "| 加硬镀膜镜片检验日报表 | %d 张(写入%d) | %d | %d | %d |" %
              (len(data["daily"]), len(data["daily"]) - len(skipped),
               drows, drows - stats["daily_bad"], stats["daily_bad"]),
-             "| 检验日报表汇总 | %d | %d | — | — |" %
+             "| 镀膜镜片检验日报表 | %d | %d | — | — |" %
              (len(data["summary"]), stats["sum_rows"]),
              "",
              "## 说明",
@@ -1140,7 +1140,7 @@ def run(src, out):
     global OUT, DIRS
     OUT = out
     DIRS = {k: os.path.join(out, k) for k in
-            ("加硬生产记录表", "检验日报表", "检验日报表汇总")}
+            ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
     for d in DIRS.values():
         os.makedirs(d, exist_ok=True)
 
@@ -1163,7 +1163,7 @@ def run(src, out):
         data["hard"].append(d)
         print("hard  %s rows=%d" % (d["file"], len(d.get("rows", []))), flush=True)
 
-    for f in sorted(glob.glob(os.path.join(src, "检验日报表", "*.jpg"))):
+    for f in sorted(glob.glob(os.path.join(src, "加硬镀膜镜片检验日报表", "*.jpg"))):
         d = dr_extract(f, rec)
         if "rows" in d:
             d["checks"] = dr_check(d["rows"], d["kind"])
@@ -1171,7 +1171,7 @@ def run(src, out):
         data["daily"].append(d)
         print("daily %s rows=%d" % (d["file"], len(d.get("rows", []))), flush=True)
 
-    for f in sorted(glob.glob(os.path.join(src, "检验日报表汇总版", "*.jpg"))):
+    for f in sorted(glob.glob(os.path.join(src, "镀膜镜片检验日报表", "*.jpg"))):
         data["summary"].append(os.path.basename(f))
 
     h_total = sum(gen_hard(h)[1] for h in data["hard"])
@@ -1201,7 +1201,7 @@ def selftest():
         # 只生成加硬表，不改全局输出目录
         globals()["OUT"] = td
         globals()["DIRS"] = {k: os.path.join(td, k) for k in
-                             ("加硬生产记录表", "检验日报表", "检验日报表汇总")}
+                             ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
         for d in DIRS.values():
             os.makedirs(d, exist_ok=True)
         gen_hard(g["sheet"])
