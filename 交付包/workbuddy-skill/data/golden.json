@@ -1,0 +1,1144 @@
+{
+ "sheet": {
+  "file": "生产记录表1127夜班.jpg",
+  "header": {
+   "班组": {
+    "v": "E"
+   },
+   "班次": {
+    "v": "夜"
+   },
+   "记录人": {
+    "v": "邵洪强"
+   },
+   "日期": {
+    "v": "11.27"
+   }
+  },
+  "rows": [
+   {
+    "row": 1,
+    "cells": {
+     "订单编号": {
+      "text": "订单要",
+      "conf": 0.997,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60ve-84",
+      "conf": 0.749,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "HCI",
+      "conf": 0.893,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "82",
+      "conf": 0.999,
+      "agree": true,
+      "num": 82.0
+     },
+     "返工投产": {
+      "text": "",
+      "conf": 0.426,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "76",
+      "conf": 1.0,
+      "agree": true,
+      "num": 76.0
+     },
+     "垃圾点": {
+      "text": "6",
+      "conf": 1.0,
+      "agree": true,
+      "num": 6.0
+     }
+    }
+   },
+   {
+    "row": 2,
+    "cells": {
+     "订单编号": {
+      "text": "订单要",
+      "conf": 0.926,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.67v2TOpm",
+      "conf": 0.702,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.67,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "防细胜Psu-H7",
+      "conf": 0.53,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "7005",
+      "conf": 0.941,
+      "agree": true,
+      "num": 7005.0
+     },
+     "加硬合格": {
+      "text": "69.5",
+      "conf": 0.872,
+      "agree": true,
+      "num": 69.5
+     },
+     "加硬报废": {
+      "text": "1",
+      "conf": 0.999,
+      "agree": true,
+      "num": 1.0
+     }
+    }
+   },
+   {
+    "row": 3,
+    "cells": {
+     "订单编号": {
+      "text": "订单8",
+      "conf": 0.765,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.6om-3P",
+      "conf": 0.803,
+      "agree": true,
+      "num": null,
+      "lens": {}
+     },
+     "加工要求": {
+      "text": "Ptm",
+      "conf": 0.694,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "16.5",
+      "conf": 0.819,
+      "agree": true,
+      "num": 16.5
+     },
+     "加硬合格": {
+      "text": "160.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 160.5
+     },
+     "加硬报废": {
+      "text": "3",
+      "conf": 0.999,
+      "agree": true,
+      "num": 3.0
+     }
+    }
+   },
+   {
+    "row": 4,
+    "cells": {
+     "订单编号": {
+      "text": "订单子",
+      "conf": 0.955,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.6702Tohm",
+      "conf": 0.701,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.67,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "防雾Pz",
+      "conf": 0.725,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "6",
+      "conf": 1.0,
+      "agree": true,
+      "num": 6.0
+     },
+     "返工投产": {
+      "text": "PES",
+      "conf": 0.226,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "6",
+      "conf": 0.999,
+      "agree": true,
+      "num": 6.0
+     },
+     "留片": {
+      "text": "",
+      "conf": 0.61,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 5,
+    "cells": {
+     "订单编号": {
+      "text": "订单死",
+      "conf": 0.76,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60128非Plm",
+      "conf": 0.753,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "PSM-H1",
+      "conf": 0.68,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "64",
+      "conf": 0.906,
+      "agree": true,
+      "num": 64.0
+     },
+     "加硬合格": {
+      "text": "64",
+      "conf": 1.0,
+      "agree": true,
+      "num": 64.0
+     }
+    }
+   },
+   {
+    "row": 6,
+    "cells": {
+     "订单编号": {
+      "text": "VZ单灭",
+      "conf": 0.76,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.67ma-73 v4ol",
+      "conf": 0.715,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.67,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "Dtm",
+      "conf": 0.95,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "487",
+      "conf": 0.996,
+      "agree": true,
+      "num": 487.0
+     },
+     "加硬合格": {
+      "text": "436.5",
+      "conf": 0.986,
+      "agree": true,
+      "num": 436.5
+     },
+     "垃圾点": {
+      "text": "45.5",
+      "conf": 0.972,
+      "agree": true,
+      "num": 45.5
+     },
+     "加硬报废": {
+      "text": "5",
+      "conf": 0.996,
+      "agree": true,
+      "num": 5.0
+     }
+    }
+   },
+   {
+    "row": 7,
+    "cells": {
+     "订单编号": {
+      "text": "J0P2611039",
+      "conf": 0.949,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60级8模P",
+      "conf": 0.834,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": " PHL",
+      "conf": 0.84,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "1425",
+      "conf": 1.0,
+      "agree": true,
+      "num": 1425.0
+     },
+     "返工投产": {
+      "text": "3S",
+      "conf": 0.23,
+      "agree": false,
+      "num": 3.0
+     },
+     "旋涂": {
+      "text": "",
+      "conf": 0.271,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "1421",
+      "conf": 0.993,
+      "agree": true,
+      "num": 1421.0
+     },
+     "加硬报废": {
+      "text": "4",
+      "conf": 0.999,
+      "agree": true,
+      "num": 4.0
+     },
+     "备注": {
+      "text": "EEEL",
+      "conf": 0.238,
+      "agree": true,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 8,
+    "cells": {
+     "订单编号": {
+      "text": "ZW-480",
+      "conf": 0.989,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.6018P",
+      "conf": 0.667,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "蓝腔PS",
+      "conf": 0.778,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "2524",
+      "conf": 1.0,
+      "agree": true,
+      "num": 2524.0
+     },
+     "返工投产": {
+      "text": "----",
+      "conf": 0.527,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.36,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "2390.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 2390.5
+     },
+     "加硬报废": {
+      "text": "6",
+      "conf": 0.981,
+      "agree": true,
+      "num": 6.0
+     },
+     "返工退膜": {
+      "text": "127.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 127.5
+     },
+     "送一部事检不良": {
+      "text": "",
+      "conf": 0.697,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 9,
+    "cells": {
+     "订单编号": {
+      "text": "CI-148",
+      "conf": 0.997,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.67ma-10",
+      "conf": 0.703,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.67,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "Pcm",
+      "conf": 0.621,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "1420.5",
+      "conf": 0.999,
+      "agree": true,
+      "num": 1420.5
+     },
+     "返工投产": {
+      "text": "",
+      "conf": 0.581,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.155,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "1318.5",
+      "conf": 0.998,
+      "agree": true,
+      "num": 1318.5
+     },
+     "加硬报废": {
+      "text": "9.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 9.5
+     },
+     "返工退膜": {
+      "text": "92.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 92.5
+     },
+     "留片": {
+      "text": "1",
+      "conf": 0.482,
+      "agree": true,
+      "num": 1.0
+     },
+     "送一部事检不良": {
+      "text": "",
+      "conf": 0.201,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 10,
+    "cells": {
+     "订单编号": {
+      "text": "门单要",
+      "conf": 0.83,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60m2-83duuP",
+      "conf": 0.7,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ],
+       "型号": [
+        "M2",
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "防馏股S-HT",
+      "conf": 0.654,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "31.5",
+      "conf": 0.999,
+      "agree": true,
+      "num": 31.5
+     },
+     "旋涂": {
+      "text": "",
+      "conf": 0.347,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.564,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "31.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 31.5
+     },
+     "返工退膜": {
+      "text": "",
+      "conf": 0.431,
+      "agree": false,
+      "num": null
+     },
+     "备注": {
+      "text": "----",
+      "conf": 0.626,
+      "agree": true,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 11,
+    "cells": {
+     "订单编号": {
+      "text": "单",
+      "conf": 0.96,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60m-878",
+      "conf": 0.799,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "防消肌S4-H7",
+      "conf": 0.753,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "221",
+      "conf": 0.984,
+      "agree": true,
+      "num": 221.0
+     },
+     "旋涂": {
+      "text": "",
+      "conf": 0.317,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.497,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "218",
+      "conf": 1.0,
+      "agree": true,
+      "num": 218.0
+     },
+     "垃圾点": {
+      "text": "",
+      "conf": 0.272,
+      "agree": false,
+      "num": null
+     },
+     "加硬报废": {
+      "text": "3",
+      "conf": 1.0,
+      "agree": true,
+      "num": 3.0
+     }
+    }
+   },
+   {
+    "row": 12,
+    "cells": {
+     "订单编号": {
+      "text": "订单子",
+      "conf": 0.971,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60v-8c60",
+      "conf": 0.802,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "Sy-HT",
+      "conf": 0.908,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "47.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 47.5
+     },
+     "旋涂": {
+      "text": "",
+      "conf": 0.413,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.232,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "47.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 47.5
+     },
+     "加硬报废": {
+      "text": "1",
+      "conf": 0.574,
+      "agree": true,
+      "num": 1.0
+     }
+    }
+   },
+   {
+    "row": 13,
+    "cells": {
+     "订单编号": {
+      "text": "订单字",
+      "conf": 0.762,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60v-8m",
+      "conf": 0.839,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "w",
+      "conf": 0.268,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "50",
+      "conf": 0.989,
+      "agree": true,
+      "num": 50.0
+     },
+     "加硬合格": {
+      "text": "50",
+      "conf": 1.0,
+      "agree": true,
+      "num": 50.0
+     },
+     "垃圾点": {
+      "text": "2Y",
+      "conf": 0.312,
+      "agree": false,
+      "num": 2.0
+     },
+     "加硬报废": {
+      "text": "1",
+      "conf": 0.68,
+      "agree": false,
+      "num": 1.0
+     },
+     "返工退膜": {
+      "text": "",
+      "conf": 0.552,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 14,
+    "cells": {
+     "订单编号": {
+      "text": "订单要",
+      "conf": 0.938,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.67v2—71",
+      "conf": 0.791,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.67,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "SM-HT",
+      "conf": 0.76,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "135.5",
+      "conf": 0.999,
+      "agree": true,
+      "num": 135.5
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.375,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "135.5",
+      "conf": 0.999,
+      "agree": true,
+      "num": 135.5
+     }
+    }
+   },
+   {
+    "row": 15,
+    "cells": {
+     "订单编号": {
+      "text": "订单子",
+      "conf": 0.958,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.6m球",
+      "conf": 0.698,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "面型": [
+        "球面",
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "蓝",
+      "conf": 0.302,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "49",
+      "conf": 1.0,
+      "agree": true,
+      "num": 49.0
+     },
+     "返工投产": {
+      "text": "",
+      "conf": 0.301,
+      "agree": false,
+      "num": null
+     },
+     "打底": {
+      "text": "",
+      "conf": 0.289,
+      "agree": false,
+      "num": null
+     },
+     "加硬合格": {
+      "text": "47.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 47.5
+     },
+     "垃圾点": {
+      "text": "",
+      "conf": 0.226,
+      "agree": false,
+      "num": null
+     },
+     "加硬报废": {
+      "text": "1.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 1.5
+     },
+     "送一部事检不良": {
+      "text": "",
+      "conf": 0.46,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 16,
+    "cells": {
+     "订单编号": {
+      "text": "OPT-595",
+      "conf": 0.937,
+      "agree": true,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60m2-838",
+      "conf": 0.879,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ],
+       "型号": [
+        "M2",
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "特z",
+      "conf": 0.5,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "965.5",
+      "conf": 1.0,
+      "agree": true,
+      "num": 965.5
+     },
+     "加硬合格": {
+      "text": "932.5",
+      "conf": 0.998,
+      "agree": true,
+      "num": 932.5
+     },
+     "垃圾点": {
+      "text": "29",
+      "conf": 1.0,
+      "agree": true,
+      "num": 29.0
+     },
+     "加硬报废": {
+      "text": "4",
+      "conf": 1.0,
+      "agree": true,
+      "num": 4.0
+     },
+     "返工退膜": {
+      "text": "",
+      "conf": 0.291,
+      "agree": false,
+      "num": null
+     },
+     "送一部事检不良": {
+      "text": "",
+      "conf": 0.402,
+      "agree": false,
+      "num": null
+     }
+    }
+   },
+   {
+    "row": 17,
+    "cells": {
+     "订单编号": {
+      "text": "返2",
+      "conf": 0.652,
+      "agree": false,
+      "num": null
+     },
+     "镜片种类": {
+      "text": "1.60",
+      "conf": 0.967,
+      "agree": true,
+      "num": null,
+      "lens": {
+       "折射率": [
+        1.6,
+        true
+       ]
+      }
+     },
+     "加工要求": {
+      "text": "zn",
+      "conf": 0.813,
+      "agree": true,
+      "num": null
+     },
+     "新片投产": {
+      "text": "",
+      "conf": 0.304,
+      "agree": false,
+      "num": null
+     },
+     "返工投产": {
+      "text": "543",
+      "conf": 0.999,
+      "agree": true,
+      "num": 543.0
+     },
+     "加硬合格": {
+      "text": "412",
+      "conf": 1.0,
+      "agree": true,
+      "num": 412.0
+     },
+     "加硬报废": {
+      "text": "18.5",
+      "conf": 0.997,
+      "agree": true,
+      "num": 18.5
+     },
+     "返工退膜": {
+      "text": "112.5",
+      "conf": 0.999,
+      "agree": true,
+      "num": 112.5
+     },
+     "送一部事检不良": {
+      "text": "",
+      "conf": 0.428,
+      "agree": false,
+      "num": null
+     },
+     "备注": {
+      "text": "--",
+      "conf": 0.665,
+      "agree": true,
+      "num": null
+     }
+    }
+   }
+  ],
+  "checks": []
+ },
+ "expect": {
+  "text": [
+   [
+    "订单号",
+    "1.60MR-8非",
+    "HCT"
+   ],
+   [
+    "订单号",
+    "1.67MR-10非球",
+    "防雾膜PSH-HT"
+   ],
+   [
+    "订单号",
+    "1.6MR-8球Plus",
+    "PEM"
+   ],
+   [
+    "订单号",
+    "1.67MR-10非球",
+    "防雾PEM"
+   ],
+   [
+    "订单号",
+    "1.60MR-8非",
+    "PSH-HT"
+   ],
+   [
+    "VZ订单号",
+    "1.67MR-7非 uv400",
+    "PEM"
+   ],
+   [
+    "J0P2611039",
+    "1.60MR-8球模Plus",
+    "PHC"
+   ],
+   [
+    "EW-480",
+    "1.60MR-8非球Plus",
+    "蓝膜PSH"
+   ],
+   [
+    "CI-148",
+    "1.67MR-10非球",
+    "PSH"
+   ],
+   [
+    "订单号",
+    "1.60MR-8球UVPlus",
+    "防雾膜PSH-HT"
+   ],
+   [
+    "订单号",
+    "1.60MR-8球",
+    "防雾膜PSH-HT"
+   ],
+   [
+    "订单号",
+    "1.60MR-8球60",
+    "SH-HT"
+   ],
+   [
+    "订单号",
+    "1.60MR-8",
+    "SH"
+   ],
+   [
+    "订单号",
+    "1.67MR-7非",
+    "SH-HT"
+   ],
+   [
+    "订单号",
+    "1.60MR-8球",
+    "蓝SH"
+   ],
+   [
+    "OPT-595",
+    "1.60MR-8球",
+    "特殊EMI"
+   ],
+   [
+    "返工",
+    "1.60MR-8球",
+    "EMI"
+   ]
+  ],
+  "num": {
+   "7": {
+    "4": 163.5
+   },
+   "11": {
+    "5": null
+   },
+   "16": {
+    "10": null
+   },
+   "17": {
+    "9": null,
+    "10": null
+   }
+  },
+  "header": {
+   "A2": "班组：E",
+   "C2": "班次：夜",
+   "E2": "记录人：邵洪强",
+   "G2": "日期：11.27"
+  }
+ }
+}

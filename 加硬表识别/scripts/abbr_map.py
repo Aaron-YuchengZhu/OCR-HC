@@ -10,8 +10,8 @@
 2. 膜系/材料/UV/偏光：有闭集依据或金标准映射的替换，推断不出原样返回 + 标 uncertain。
 3. 产品/客户代号（PLUS/M2/RW/HK...）无法确定，原样保留。
 """
-import re, csv, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+import re, csv, os, sys
+ROOT = os.path.join(getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")), "data")
 
 CAT = {}
 with open(os.path.join(ROOT, "加工名称缩写.csv"), encoding="utf-8-sig") as f:

@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "_selftest_out")
 r.OUT = OUT
 r.DIRS = {k: os.path.join(OUT, k) for k in
-          ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
+          ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表", "加镀检验日报表")}
 for d in r.DIRS.values():
     os.makedirs(d, exist_ok=True)
 

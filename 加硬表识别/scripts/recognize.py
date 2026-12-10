@@ -11,8 +11,11 @@
 import sys, os, json, glob, re, csv, tempfile
 sys.stdout.reconfigure(encoding="utf-8")
 
-_PKGS = os.environ.get("DSH_OCR_PKGS") or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "_pkgs")
-sys.path.insert(0, _PKGS)
+# 打包成 exe 后依赖全在包内、数据文件在 sys._MEIPASS；源码运行才走 _pkgs
+_FROZEN = getattr(sys, "frozen", False)
+if not _FROZEN:
+    _PKGS = os.environ.get("DSH_OCR_PKGS") or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "_pkgs")
+    sys.path.insert(0, _PKGS)
 import numpy as np, cv2
 from rapidocr import RapidOCR
 from openpyxl import Workbook
@@ -22,8 +25,9 @@ from openpyxl.comments import Comment
 import abbr_map as am
 import day_rules as drules
 
+# ponytail: 打包后数据随包进 _MEIPASS，源码运行仍用仓库 data/（一份代码两种形态）
+DATA = os.path.join(getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")), "data")
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "..", "data")
 ABBR_CSV = os.path.join(DATA, "加工名称缩写.csv")
 GOLDEN = os.path.join(DATA, "golden.json")
 
@@ -1102,7 +1106,8 @@ def gen_summary(data):
         for i in range(1, n+1):
             ws.column_dimensions[get_column_letter(i)].width = 10
         ws.freeze_panes = "A4"
-        wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
+        # ponytail: 聚合表单页整天，独立目录「加镀检验日报表/」与明细日报分开（定版文档口径）
+        wb.save(os.path.join(DIRS["加镀检验日报表"], name))
         out.append((name, rows_written))
     return out
 
@@ -1196,7 +1201,7 @@ def run(src, out):
     global OUT, DIRS
     OUT = out
     DIRS = {k: os.path.join(out, k) for k in
-            ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
+            ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表", "加镀检验日报表")}
     for d in DIRS.values():
         os.makedirs(d, exist_ok=True)
 
@@ -1258,7 +1263,7 @@ def selftest():
     run_input = {"hard": [g["sheet"]], "daily": [], "summary": []}
     globals()["OUT"] = td
     globals()["DIRS"] = {k: os.path.join(td, k) for k in
-                         ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
+                         ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表", "加镀检验日报表")}
     for d in DIRS.values():
         os.makedirs(d, exist_ok=True)
     gen_hard(g["sheet"])

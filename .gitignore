@@ -11,3 +11,9 @@ _selftest_out/
 ~$*.xls
 # 工具元数据
 .workbuddy/
+# PyInstaller 构建中间产物（成品 exe 在交付包/独立工具/）
+build/
+dist/
+*.spec
+# 打包产物 exe 超 GitHub 100MB 单文件限制，不入库；用发布页或网盘分发
+*.exe
