@@ -19,6 +19,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
 from openpyxl.comments import Comment
 import abbr_map as am
+import day_rules as drules
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
@@ -205,16 +206,15 @@ def cell_text(rec, crop):
 
 
 def parse_number(s):
-    """手写数字清洗：去空格、全角，O/o→0，l/I→1。
+    """手写数字清洗：0.5 符号 + 去空格/全角 + O/o→0、l/I→1 + 逗号歧义。
 
-    逗号有歧义： 是千位分隔符， 是小写错的小数点。实测所有合法
-    读数都是 0.5 的整数倍（83 行 81 行成立，两个例外正是那两行不闭合的），
-    所以按这个不变量挑：两种解释里取是 0.5 倍数的那个。 因此判 1340，
-    而不是 13.4——后者让整行差 1326 且毫无提示。
+    新规则：整数后的「两点/三点水/句点」样符号 = 0.5（见 day_rules.normalize_half_symbol）。
+    逗号歧义仍按 0.5 倍数不变量挑：1,340→1340，13,40→1340。
     """
     if not s:
         return None
-    t = s.strip().replace(" ", "").replace("，", ",").replace("。", ".").replace("·", ".")
+    t = drules.normalize_half_symbol(s)
+    t = t.replace(" ", "").replace("，", ",").replace("。", ".").replace("·", ".")
     t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
     if "," not in t:
         return float(t) if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t) else None
@@ -675,7 +675,8 @@ def dr_extract(path, rec):
             continue
         if sum(1 for v in cells.values() if v["num"] is not None) == 0:
             continue
-        rows.append({"row": len(rows) + 1, "cells": cells})
+        rows.append({"row": len(rows) + 1, "cells": cells,
+                     "derived": drules.derive_row(cells)})
     return {"file": os.path.basename(path), "kind": kind, "rows": rows,
             "n_lines": [len(ys), len(xs)], "line_fix": [0, 0]}
 
@@ -880,8 +881,10 @@ def is_header_row(cells):
 
 
 # ---------- 加硬镀膜镜片检验日报表（单机单班） ----------
-DAY_COLS = PROFILES["B"]["cols"]  # 22 列（含备注）
-DAY_NUM = NUM_SET["B"]
+# 新规则：在旧 22 列基础上，把检验工号拆出「检验工代号/加硬班组」，
+# 并补「材料分类(1.499/1.50 vs MR7/8)」「直径」两列；加工要求不再重要但保留原值照搬。
+DAY_COLS = PROFILES["B"]["cols"] + ["检验工代号", "加硬班组", "材料分类", "直径"]
+DAY_NUM = NUM_SET["B"] | {"直径"}
 
 
 def parse_day_header(fname):
@@ -897,7 +900,7 @@ def gen_daily(d):
     name = os.path.splitext(d["file"])[0] + ".xlsx"
     wb = Workbook()
     ws = wb.active
-    ws.title = "加硬/镀膜镜片检验日报表"
+    ws.title = "加硬镀膜镜片检验日报表"  # Excel sheet 名不许含 /
     n = len(DAY_COLS)
     title(ws, "加硬/镀膜镜片检验日报表", n)
     date, grp, machine = parse_day_header(d["file"])
@@ -921,15 +924,24 @@ def gen_daily(d):
             "亮点", "伤", "镀膜不亮", "颜色不良", "点子", "垃圾", "其它"]
     for k, t in enumerate(subs):
         ws.cell(row=4, column=7+k, value=t).font = HEAD_F
-    # 数据（过滤表头行）
+    # 新规则派生列表头（旧 22 列之后）
+    for j, key in enumerate(DAY_COLS[22:], start=23):
+        ws.merge_cells(start_row=3, start_column=j, end_row=4, end_column=j)
+        c = ws.cell(row=3, column=j, value=key)
+        c.font = HEAD_F
+    # 数据（过滤表头行）；按新规则 班组→机号→工号 升序（单机单班表内班组/机号固定，实际按工号）
     r = 5
     kept = 0
-    for row in d.get("rows", []):
+    data_rows = [row for row in d.get("rows", []) if not is_header_row(row["cells"])]
+    data_rows.sort(key=lambda row: drules.worker_sort_key(
+        row.get("derived", {}).get("镀膜工号")))
+    for row in data_rows:
         cells = row["cells"]
-        if is_header_row(cells):
-            continue
+        derived = row.get("derived", {})
         for j, key in enumerate(DAY_COLS):
-            if key in ("订单编号", "镜片种类", "加工要求"):
+            if j >= 22:
+                put(ws, r, j+1, derived.get(key))
+            elif key in ("订单编号", "镜片种类", "加工要求"):
                 v, uncertain = norm_text_cell(key, cells.get(key))
                 put(ws, r, j+1, v, uncertain)
             else:
@@ -972,7 +984,7 @@ def gen_daily(d):
 
 
 # ---------- 镀膜镜片检验日报表版（2 张，按日报数字汇总） ----------
-SUM_COLS = ["班组", "日期", "机号", "工号", "直径", "镀膜投产", "检验数量",
+SUM_COLS = ["班组", "日期", "机号", "工号", "加硬班组", "材料分类", "直径", "镀膜投产", "检验数量",
             "A", "B", "C", "返工", "报废", "亮点", "占比%", "划伤", "占比%",
             "颜色不良", "占比%", "其他", "品种质量", "个人质量"]
 AGG_KEYS = ["检验数量", "A", "B", "C", "返工", "报废", "亮点", "加硬点划伤", "颜色不良", "其它"]
@@ -990,7 +1002,12 @@ def gen_summary(data):
             gonghao = cells.get("镀膜工号", {}).get("text") or ""
             if not gonghao:
                 continue
-            key = (grp, date, machine, gonghao)
+            derived = row.get("derived", drules.derive_row(cells))
+            team = derived.get("加硬班组", "")
+            mat = derived.get("材料分类", "")
+            dia = derived.get("直径", 75)
+            # 新规则：按 (班组,日期,机号,工号,加硬班组,材料分类,直径) 分开聚合计数
+            key = (grp, date, machine, gonghao, team, mat or "-", dia)
             a = agg.setdefault(key, {k: 0.0 for k in AGG_KEYS})
             for k in AGG_KEYS:
                 v = cells.get(k, {}).get("num")
@@ -1011,13 +1028,14 @@ def gen_summary(data):
         r = 4
         total = {k: 0.0 for k in AGG_KEYS}
         rows_written = 0
-        for (grp, date, machine, gonghao), a in sorted(agg.items()):
+        for (grp, date, machine, gonghao, team, mat, dia), a in sorted(
+                agg.items(), key=lambda kv: drules.row_sort_key(kv[0][0], kv[0][2], kv[0][3])):
             if target_date and date != target_date:
                 continue
             qty = a["检验数量"]
             def ratio(x):
                 return fmt(round(x / qty * 100, 1)) if qty else None
-            vals = [grp, date, machine, gonghao, None, None, fmt(qty),
+            vals = [grp, date, machine, gonghao, team, mat, dia, None, fmt(qty),
                     fmt(a["A"]), fmt(a["B"]), fmt(a["C"]), fmt(a["返工"]),
                     fmt(a["报废"]), fmt(a["亮点"]), ratio(a["亮点"]),
                     fmt(a["加硬点划伤"]), ratio(a["加硬点划伤"]),
@@ -1034,7 +1052,7 @@ def gen_summary(data):
             qty = total["检验数量"]
             def ratio(x):
                 return fmt(round(x / qty * 100, 1)) if qty else None
-            vals = ["总计", "", "", "", None, None, fmt(qty),
+            vals = ["总计", "", "", "", "", "", "", None, fmt(qty),
                     fmt(total["A"]), fmt(total["B"]), fmt(total["C"]),
                     fmt(total["返工"]), fmt(total["报废"]), fmt(total["亮点"]),
                     ratio(total["亮点"]), fmt(total["加硬点划伤"]),
@@ -1117,7 +1135,8 @@ def gen_report(data, stats):
              "- 日报「检验数量 = A+B+C+返工+报废」不符、或不良和超检验数量的行，良品率留空、进校验清单，未编造数字对齐。",
              "- 识别不确定格加黄色批注「OCR 不确定，请核对原图」。",
              "- 文本列（订单/镜片/加工要求）按领域缩写闭集规范化：折射率保留原识别精度；膜系/材料/UV 按发货计划闭集与用户标注映射推断；产品/客户代号无法确定时原样保留，不编造。用户逐字核对的 1127夜班 金标准：镜片 15/17、加工要求 17/17、订单 15/17；表头班组 E、记录人 邵洪强 已按手写核对修正。",
-             "- 汇总版按机号+工号+日期聚合日报数字；直径、镀膜投产、品种质量、个人质量无源数据，留空待人工。",
+             "- 新规则：加硬镀膜镜片检验日报表按 班组→机号(数值升序)→工号 排序；检验工号拆出「加硬班组」字母单列；材料只分 1.499/1.50 与 MR7/8 两类，直径默认 75；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
+             "- 汇总版按 班组+日期+机号+工号+加硬班组+材料分类+直径 分开聚合日报数字并算占比%；镀膜投产、品种质量、个人质量无源数据，留空待人工。",
              ("- 汇总版空表（无对应日报源数据）：%s。" % "、".join(stats.get("sum_empty", []))) if stats.get("sum_empty") else "",
              ""]
     with open(os.path.join(OUT, "报告.md"), "w", encoding="utf-8") as f:
@@ -1196,18 +1215,19 @@ def run(src, out):
 def selftest():
     """金标准 60 项：用内置的 1127夜班 OCR 输入重建成品表后逐格比对。"""
     g = json.load(open(GOLDEN, encoding="utf-8"))
-    with tempfile.TemporaryDirectory() as td:
-        run_input = {"hard": [g["sheet"]], "daily": [], "summary": []}
-        # 只生成加硬表，不改全局输出目录
-        globals()["OUT"] = td
-        globals()["DIRS"] = {k: os.path.join(td, k) for k in
-                             ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
-        for d in DIRS.values():
-            os.makedirs(d, exist_ok=True)
-        gen_hard(g["sheet"])
-        from openpyxl import load_workbook
-        ws = load_workbook(os.path.join(DIRS["加硬生产记录表"],
-                                        g["sheet"]["file"].replace(".jpg", ".xlsx"))).active
+    # ponytail: 沙箱系统 TEMP 不可 chmod，固定用工作区内目录；跑完不删(留给人看)
+    td = os.path.join(HERE, "_selftest_out")
+    os.makedirs(td, exist_ok=True)
+    run_input = {"hard": [g["sheet"]], "daily": [], "summary": []}
+    globals()["OUT"] = td
+    globals()["DIRS"] = {k: os.path.join(td, k) for k in
+                         ("加硬生产记录表", "加硬镀膜镜片检验日报表", "镀膜镜片检验日报表")}
+    for d in DIRS.values():
+        os.makedirs(d, exist_ok=True)
+    gen_hard(g["sheet"])
+    from openpyxl import load_workbook
+    ws = load_workbook(os.path.join(DIRS["加硬生产记录表"],
+                                    g["sheet"]["file"].replace(".jpg", ".xlsx"))).active
     ok = []
     for i, (go, gl, gr) in enumerate(g["expect"]["text"]):
         r = i + 5

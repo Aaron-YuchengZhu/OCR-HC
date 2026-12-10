@@ -5,5 +5,9 @@ __pycache__/
 *.pyc
 # 临时目录（沙箱下部分空目录锁定无法删除）
 .tmp/
+# 自检输出 / Office 锁文件
+_selftest_out/
+~$*.xlsx
+~$*.xls
 # 工具元数据
 .workbuddy/
