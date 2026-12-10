@@ -1,0 +1,7 @@
+# 第三方依赖（PIL 等，可 pip 安装，不入库）
+_pkgs/
+# Python 缓存
+__pycache__/
+*.pyc
+# 工具元数据
+.workbuddy/
