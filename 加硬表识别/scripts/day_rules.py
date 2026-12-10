@@ -92,12 +92,16 @@ def classify_material(*texts):
 
 
 def parse_diameter(*texts):
-    """直径默认 75；65/70 只在有直径符号或出现在末尾时采信。"""
+    """直径只在原文标注时才写 ￠ 值；默认 75 不写（原表即留空）。
+
+    M0：原表 75 是默认值、通常不写；电子表识别到直径标注才写 `￠65/￠70/￠75`，
+    没标注就留空，不给每行硬塞 ￠75。
+    """
     joined = " ".join(str(t or "") for t in texts if t)
     m = re.search(r"[￠φΦø直径]\s*(65|70|75)", joined)
     if not m:
         m = re.search(r"(?:^|\D)(65|70|75)\s*$", joined)
-    return int(m.group(1)) if m else 75
+    return "￠%s" % m.group(1) if m else None
 
 
 def worker_sort_key(gonghao):
@@ -149,10 +153,10 @@ def _assert():
     assert classify_material("MR-8", "") == "MR7/8"
     assert classify_material("", "MR7 UV") == "MR7/8"
     assert classify_material("EW-480", "球") is None
-    # 直径
-    assert parse_diameter("EW-480", "1.499 ￠65") == 65
-    assert parse_diameter("EW-480", "球") == 75
-    assert parse_diameter("", "1.50 70") == 70
+    # 直径：识别到才写带符号值，默认留空（M0）
+    assert parse_diameter("EW-480", "1.499 ￠65") == "￠65"
+    assert parse_diameter("EW-480", "球") is None
+    assert parse_diameter("", "1.50 70") == "￠70"
     # 排序：班组→机号(跳号升序)→工号
     rows = [("A", "12机", "A1"), ("A", "3机", "A2"), ("A", "3机", "A1"), ("B", "1机", "B1")]
     got = sorted(rows, key=lambda r: row_sort_key(*r))

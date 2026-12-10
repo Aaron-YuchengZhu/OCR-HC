@@ -17,6 +17,7 @@ import numpy as np, cv2
 from rapidocr import RapidOCR
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
+from openpyxl.utils import get_column_letter
 from openpyxl.comments import Comment
 import abbr_map as am
 import day_rules as drules
@@ -214,8 +215,32 @@ def parse_number(s):
     if not s:
         return None
     t = drules.normalize_half_symbol(s)
+    # ponytail: 单格数字上限 20000（实测真实值最大 13112；更大的是 OCR 把相邻格
+    # 连读成串，如 "1955 194.5"→1955194.5）。先按空格切，取最大的合法单值；
+    # 仍超上限则判垃圾返回 None，不污染合计。上限按新表实测分布升级。
+    parts = [p for p in t.split() if p]
+    if len(parts) > 1:
+        cands = []
+        for p in parts:
+            p2 = p.replace("，", ",").replace("。", ".").replace("·", ".")
+            p2 = p2.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+            try:
+                v = float(p2)
+            except ValueError:
+                continue
+            if 0 <= v <= 20000:
+                cands.append(v)
+        if cands:
+            return max(cands)
+        return None
     t = t.replace(" ", "").replace("，", ",").replace("。", ".").replace("·", ".")
     t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    # 单个 token 超上限 = 连读垃圾（如 11151105），不猜拆，直接丢弃
+    try:
+        if float(t) > 20000:
+            return None
+    except ValueError:
+        pass
     if "," not in t:
         return float(t) if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t) else None
     # 明确的三位分组（1,340 / 1,234,567）直接判千位，没有歧义
@@ -881,9 +906,9 @@ def is_header_row(cells):
 
 
 # ---------- 加硬镀膜镜片检验日报表（单机单班） ----------
-# 新规则：在旧 22 列基础上，把检验工号拆出「检验工代号/加硬班组」，
-# 并补「材料分类(1.499/1.50 vs MR7/8)」「直径」两列；加工要求不再重要但保留原值照搬。
-DAY_COLS = PROFILES["B"]["cols"] + ["检验工代号", "加硬班组", "材料分类", "直径"]
+# 新规则：在旧 22 列基础上，把检验工号拆出「加硬班组」单列、补「直径」列；
+# 检验工代号不重要不单列；材料分类不单列，M0(a) 要求并进「镜片种类」单元格显示。
+DAY_COLS = PROFILES["B"]["cols"] + ["加硬班组", "直径"]
 DAY_NUM = NUM_SET["B"] | {"直径"}
 
 
@@ -941,7 +966,14 @@ def gen_daily(d):
         for j, key in enumerate(DAY_COLS):
             if j >= 22:
                 put(ws, r, j+1, derived.get(key))
-            elif key in ("订单编号", "镜片种类", "加工要求"):
+            elif key == "镜片种类":
+                v, uncertain = norm_text_cell(key, cells.get(key))
+                # M0(a)：材料分类不单列，并进镜片种类单元格显示（如 `1.499/1.50 球`）
+                mat = derived.get("材料分类")
+                if mat:
+                    v = "%s %s" % (mat, v) if v else mat
+                put(ws, r, j+1, v, uncertain)
+            elif key in ("订单编号", "加工要求"):
                 v, uncertain = norm_text_cell(key, cells.get(key))
                 put(ws, r, j+1, v, uncertain)
             else:
@@ -983,33 +1015,42 @@ def gen_daily(d):
     return name, kept
 
 
-# ---------- 镀膜镜片检验日报表版（2 张，按日报数字汇总） ----------
-SUM_COLS = ["班组", "日期", "机号", "工号", "加硬班组", "材料分类", "直径", "镀膜投产", "检验数量",
-            "A", "B", "C", "返工", "报废", "亮点", "占比%", "划伤", "占比%",
-            "颜色不良", "占比%", "其他", "品种质量", "个人质量"]
-AGG_KEYS = ["检验数量", "A", "B", "C", "返工", "报废", "亮点", "加硬点划伤", "颜色不良", "其它"]
+# ---------- 镀膜镜片检验日报表版（对齐 golden/11月加镀日报表.xls 结构：班组×镜片种类聚合成 1 页/天） ----------
+# golden 第一张表：列0班组 A-F，列1镜片种类=二分类(1.499/1.56 与 MR7/8)，列2检验数量，
+# 列3-4 A/%，5-6 B/%，7-8 C/%，9-10 返工/%，11-12 报废/%，13-14 加硬点/%，15-16 划伤/%，
+# 17-18 面形/%，19-20 洗坏/%，21-22 亮点/%，23-24 伤/%，25-26 镀膜不亮/%，27-28 滑度不良/%，
+# 29-30 点子/%，31-32 垃圾/%，33-34 其他/%（共 35 列）；无「机号/工号」子行。
+# 第二张表「加硬片」镜片种类=平模/常规片（M0 二分类落列未定，暂按 golden 留空表）。
+SUM_COLS = ["班组", "镜片种类", "检验数量", "A", "占比%", "B", "占比%", "C", "占比%",
+            "返工", "占比%", "报废", "占比%", "亮点", "占比%", "划伤", "占比%",
+            "颜色不良", "占比%", "其他", "占比%", "加硬合格率", "镀膜合格率"]
+# 数值列 → (SUM_COLS 位置0基, 占比列位置0基)；占比列在数值列后一格，写 Excel 公式
+AGG_NUM = {"检验数量": 2, "A": 3, "B": 5, "C": 7, "返工": 9,
+           "报废": 11, "亮点": 13, "加硬点划伤": 15, "颜色不良": 17, "其它": 19}
+RATIO_OF = {4: 3, 6: 5, 8: 7, 10: 9, 12: 11, 14: 13, 16: 15, 18: 17, 20: 19}
+TEAMS = list("ABCDEF")
+MATS = ["1.499/1.56", "MR7/8"]
 
 
 def gen_summary(data):
-    # 按 (班组,日期,机号,工号) 聚合 33 张日报数字
+    # 按 (日期, 加硬班组, 镜片种类二分类) 聚合 33 张日报数字（golden 结构，无子行）。
+    # 核心维度=加硬班组(工号末字母)；实测该字段 686/694 行 OCR 读不到，回退到文件名班组(A/B)，
+    # 避免数据全落空组。材料分类按 derive 结果落 1.499/1.56 或 MR7/8。
+    # ponytail: 班组回退是 OCR 质量兜底；若加硬班组识别率上来，删掉 file-grp 回退即可。
     agg = {}
     for d in data["daily"]:
-        date, grp, machine = parse_day_header(d["file"])
+        date, filegrp, machine = parse_day_header(d["file"])
         for row in d.get("rows", []):
             cells = row["cells"]
             if is_header_row(cells):
                 continue
-            gonghao = cells.get("镀膜工号", {}).get("text") or ""
-            if not gonghao:
-                continue
             derived = row.get("derived", drules.derive_row(cells))
-            team = derived.get("加硬班组", "")
-            mat = derived.get("材料分类", "")
-            dia = derived.get("直径", 75)
-            # 新规则：按 (班组,日期,机号,工号,加硬班组,材料分类,直径) 分开聚合计数
-            key = (grp, date, machine, gonghao, team, mat or "-", dia)
-            a = agg.setdefault(key, {k: 0.0 for k in AGG_KEYS})
-            for k in AGG_KEYS:
+            grp = derived.get("加硬班组") or filegrp
+            mat = derived.get("材料分类") or "MR7/8"
+            mat = "1.499/1.56" if mat == "1.499/1.50" else "MR7/8"
+            key = (date, grp, mat)
+            a = agg.setdefault(key, {k: 0.0 for k in AGG_NUM})
+            for k in AGG_NUM:
                 v = cells.get(k, {}).get("num")
                 if v is not None:
                     a[k] += float(v)
@@ -1023,47 +1064,43 @@ def gen_summary(data):
         ws.title = "镀膜镜片检验日报表"
         n = len(SUM_COLS)
         title(ws, "镀膜镜片检验日报表", n)
+        ws.cell(2, 1, "日期：" + (target_date or "11月"))
         for j, t in enumerate(SUM_COLS):
             ws.cell(row=3, column=j+1, value=t).font = HEAD_F
         r = 4
-        total = {k: 0.0 for k in AGG_KEYS}
+        total = {k: 0.0 for k in AGG_NUM}
         rows_written = 0
-        for (grp, date, machine, gonghao, team, mat, dia), a in sorted(
-                agg.items(), key=lambda kv: drules.row_sort_key(kv[0][0], kv[0][2], kv[0][3])):
-            if target_date and date != target_date:
-                continue
-            qty = a["检验数量"]
-            def ratio(x):
-                return fmt(round(x / qty * 100, 1)) if qty else None
-            vals = [grp, date, machine, gonghao, team, mat, dia, None, fmt(qty),
-                    fmt(a["A"]), fmt(a["B"]), fmt(a["C"]), fmt(a["返工"]),
-                    fmt(a["报废"]), fmt(a["亮点"]), ratio(a["亮点"]),
-                    fmt(a["加硬点划伤"]), ratio(a["加硬点划伤"]),
-                    fmt(a["颜色不良"]), ratio(a["颜色不良"]),
-                    fmt(a["其它"]), None, None]
-            for j, v in enumerate(vals):
-                put(ws, r, j+1, v)
-            for k in AGG_KEYS:
-                total[k] += a[k]
-            r += 1
-            rows_written += 1
-        # 整表总计行
+        groups = sorted({k[1] for k in agg if k[0] == target_date})
+        for grp in groups:
+            for mat in MATS:
+                a = agg.get((target_date, grp, mat))
+                if a is None:
+                    continue
+                vals = [grp, mat] + [None]*n
+                for k, ci in AGG_NUM.items():
+                    vals[ci] = fmt(a[k]) if a[k] else 0
+                for j, v in enumerate(vals):
+                    put(ws, r, j+1, v)
+                # M0：占比%写 Excel 公式，不在 Python 算
+                for pc, nc in RATIO_OF.items():
+                    ncol = get_column_letter(nc+1)
+                    put(ws, r, pc+1, '=IF(C%d=0,"",%s%d/C%d)' % (r, ncol, r, r))
+                for k in AGG_NUM:
+                    total[k] += a[k]
+                r += 1
+                rows_written += 1
         if rows_written:
-            qty = total["检验数量"]
-            def ratio(x):
-                return fmt(round(x / qty * 100, 1)) if qty else None
-            vals = ["总计", "", "", "", "", "", "", None, fmt(qty),
-                    fmt(total["A"]), fmt(total["B"]), fmt(total["C"]),
-                    fmt(total["返工"]), fmt(total["报废"]), fmt(total["亮点"]),
-                    ratio(total["亮点"]), fmt(total["加硬点划伤"]),
-                    ratio(total["加硬点划伤"]), fmt(total["颜色不良"]),
-                    ratio(total["颜色不良"]), fmt(total["其它"]), None, None]
+            vals = ["总计", ""] + [None]*n
+            for k, ci in AGG_NUM.items():
+                vals[ci] = fmt(total[k]) if total[k] else 0
             for j, v in enumerate(vals):
-                c = put(ws, r, j+1, v)
-                c.font = HEAD_F
+                put(ws, r, j+1, v).font = HEAD_F
+            for pc, nc in RATIO_OF.items():
+                ncol = get_column_letter(nc+1)
+                put(ws, r, pc+1, '=IF(C%d=0,"",%s%d/C%d)' % (r, ncol, r, r)).font = HEAD_F
         grid(ws, 3, r, n)
         for i in range(1, n+1):
-            ws.column_dimensions[chr(64+i)].width = 10
+            ws.column_dimensions[get_column_letter(i)].width = 10
         ws.freeze_panes = "A4"
         wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
         out.append((name, rows_written))
@@ -1135,8 +1172,8 @@ def gen_report(data, stats):
              "- 日报「检验数量 = A+B+C+返工+报废」不符、或不良和超检验数量的行，良品率留空、进校验清单，未编造数字对齐。",
              "- 识别不确定格加黄色批注「OCR 不确定，请核对原图」。",
              "- 文本列（订单/镜片/加工要求）按领域缩写闭集规范化：折射率保留原识别精度；膜系/材料/UV 按发货计划闭集与用户标注映射推断；产品/客户代号无法确定时原样保留，不编造。用户逐字核对的 1127夜班 金标准：镜片 15/17、加工要求 17/17、订单 15/17；表头班组 E、记录人 邵洪强 已按手写核对修正。",
-             "- 新规则：加硬镀膜镜片检验日报表按 班组→机号(数值升序)→工号 排序；检验工号拆出「加硬班组」字母单列；材料只分 1.499/1.50 与 MR7/8 两类，直径默认 75；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
-             "- 汇总版按 班组+日期+机号+工号+加硬班组+材料分类+直径 分开聚合日报数字并算占比%；镀膜投产、品种质量、个人质量无源数据，留空待人工。",
+             "- 新规则：加硬镀膜镜片检验日报表按 班组→机号(数值升序)→工号 排序；检验工号拆出「加硬班组」字母单列（检验工代号不重要，不单列）；材料分类不单列、并进「镜片种类」单元格显示（M0(a)）；直径识别到标注才写 ￠ 值、默认留空；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
+             "- 汇总版对齐 golden/11月加镀日报表.xls 结构：按 日期+班组(A-F)+镜片种类二分类(1.499/1.56 / MR7/8) 聚合，单页=整天、无「机号/工号」子行；占比%用 Excel 公式（不在 OCR 环节算）；「加硬片」第二张表按 平模/常规片 分类（无源数据，留空待人工）。",
              ("- 汇总版空表（无对应日报源数据）：%s。" % "、".join(stats.get("sum_empty", []))) if stats.get("sum_empty") else "",
              ""]
     with open(os.path.join(OUT, "报告.md"), "w", encoding="utf-8") as f:

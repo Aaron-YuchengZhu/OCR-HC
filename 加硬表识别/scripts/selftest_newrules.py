@@ -44,21 +44,26 @@ data = {"daily": daily(raw, fname), "summary": [fname]}
 name, n = r.gen_daily(data["daily"][0])
 from openpyxl import load_workbook
 ws = load_workbook(os.path.join(OUT, "加硬镀膜镜片检验日报表", name)).active
-# 表头行1/2/3/4，数据从行5；新列从 W(23) 起
-hdrs = [ws.cell(3, c).value for c in range(23, 27)]
-assert hdrs == ["检验工代号", "加硬班组", "材料分类", "直径"], hdrs
+# 表头行1/2/3/4，数据从行5；新列从 W(23) 起（M0：去掉检验工代号列、材料分类并进镜片种类）
+hdrs = [ws.cell(3, c).value for c in range(23, 25)]
+assert hdrs == ["加硬班组", "直径"], hdrs
 # 排序：A1 < A2 < B1（班组→机号→工号）
-order = [(ws.cell(row, 1).value, ws.cell(row, 23).value, ws.cell(row, 24).value,
-          ws.cell(row, 25).value, ws.cell(row, 26).value) for row in range(5, 8)]
+order = [(ws.cell(row, 1).value, ws.cell(row, 23).value,
+          ws.cell(row, 24).value) for row in range(5, 8)]
 assert [o[0][:2] for o in order] == ["A1", "A2", "B1"], order
-assert order[0][1:] == ("35", "B", "MR7/8", 75), order[0]
-assert order[1][1:] == ("17", "B", "1.499/1.50", 75), order[1]
-assert order[2][1:] == ("42", "A", "1.499/1.50", 65), order[2]
+# 直径：识别到才写带符号值，默认留空（M0）
+assert order[0][1:] == ("B", None), order[0]
+assert order[1][1:] == ("B", None), order[1]
+assert order[2][1:] == ("A", "￠65"), order[2]
+# M0(a)：材料分类不单列，并进镜片种类单元格（D列=4）显示；
+# 镜片种类文字经 norm_text_cell 闭集吸附（球→双非 等），故只断言材料前缀正确。
+lens_col4 = [ws.cell(row, 4).value for row in range(5, 8)]
+assert lens_col4 == ["MR7/8 非球面", "1.499/1.50 球面", "1.499/1.50 球面"], lens_col4
 # 数量：0.5 符号落地
 assert ws.cell(5, 6).value == 155.5 and ws.cell(7, 6).value == 267.5, \
        [ws.cell(r, 6).value for r in range(5, 8)]
 
-# 汇总：按 班组+机号+工号+加硬班组+材料分类+直径 分开聚合
+# 汇总：按 班组+机号+工号+加硬班组+直径 分开聚合（材料分类并进镜片种类，不再单列）
 suminfo = r.gen_summary(data)
 assert suminfo and suminfo[0][1] >= 1, suminfo
 print("新规则端到端自检通过：派生列/排序/0.5/聚合 全部落地 (%s)" % name)
