@@ -11,7 +11,7 @@
 import sys, os, json, glob, re, csv, tempfile
 sys.stdout.reconfigure(encoding="utf-8")
 
-_PKGS = os.environ.get("DSH_OCR_PKGS") or r"F:/WorkSpace/镀膜加硬/_pkgs"
+_PKGS = os.environ.get("DSH_OCR_PKGS") or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "_pkgs")
 sys.path.insert(0, _PKGS)
 import numpy as np, cv2
 from rapidocr import RapidOCR
