@@ -1061,6 +1061,8 @@ def gen_summary(data):
     out = []
     for fname in data["summary"]:
         name = os.path.splitext(fname)[0] + ".xlsx"
+        # ponytail: 表4文件名规范化——去掉与表5混淆的「镀膜镜片检验日报表」前缀，改用「加镀日」
+        name = name.replace("镀膜镜片检验日报表", "加镀日")
         md = re.search(r"(\d{4})", fname)
         target_date = "%s.%s" % (md.group(1)[:2], md.group(1)[2:]) if md else ""
         wb = Workbook()
@@ -1180,16 +1182,17 @@ def build_table5_agg(data):
 
 
 def gen_table5(data):
-    """输出表5聚合表：每个输出日期一个 xlsx（单页整天），Golden 列序与公式。"""
+    """输出表5聚合表：单个 xlsx 月文件，多 sheet（每个输出日期一页整天），Golden 列序与公式。"""
     agg, abnormal = build_table5_agg(data)
     out = []
+    row_counts = []
+    wb = Workbook()
+    wb.remove(wb.active)
     for fname in data["summary"]:
-        name = os.path.splitext(fname)[0] + ".xlsx"
         md = re.search(r"(\d{4})", fname)
         target_date = "%s.%s" % (md.group(1)[:2], md.group(1)[2:]) if md else ""
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "镀膜镜片检验日报表"
+        ws = wb.create_sheet(target_date or "11月")
+        ws.title = ws.title[:31]
         title(ws, "镀膜镜片检验日报表", 22)
         ws.merge_cells("A2:F2"); ws["A2"] = "日期：" + (target_date or "11月")
         ws.merge_cells("G2:K2"); ws["G2"] = "检验结果"
@@ -1250,8 +1253,11 @@ def gen_table5(data):
         ws.column_dimensions["B"].width = 11
         ws.column_dimensions["C"].width = 13
         ws.freeze_panes = "E5"
-        wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
-        out.append((name, len(keys), abnormal))
+        row_counts.append(len(keys))
+    # ponytail: 表5照表4/Golden 同模式输出单文件多 sheet（月文件），不按日期拆多个文件。
+    name = "11月镀膜镜片检验日报表.xlsx"
+    wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
+    out.append((name, sum(row_counts), abnormal))
     return out
 
 
@@ -1319,7 +1325,7 @@ def gen_report(data, stats):
              "- 日报「检验数量 = A+B+C+返工+报废」不符、或不良和超检验数量的行，良品率留空、进校验清单，未编造数字对齐。",
              "- 识别不确定格加黄色批注「OCR 不确定，请核对原图」。",
              "- 文本列（订单/镜片/加工要求）按领域缩写闭集规范化：折射率保留原识别精度；膜系/材料/UV 按发货计划闭集与用户标注映射推断；产品/客户代号无法确定时原样保留，不编造。用户逐字核对的 1127夜班 金标准：镜片 15/17、加工要求 17/17、订单 15/17；表头班组 E、记录人 邵洪强 已按手写核对修正。",
-             "- V1.0 表5：33张小票按 日期→镀膜班组(表3顶部)→炉号(多炉号拆分)→直径 聚合成单页整天，输出到 镀膜镜片检验日报表/；检验数量=A+B+C+返工+报废 分项反算并清洗，投产/占比/质量列走 Golden 内置公式。检验工号拆出「加硬班组」字母单列（检验工代号不重要，不单列）；材料分类不单列、并进「镜片种类」单元格显示（M0(a)）；直径识别到标注才写 ￠ 值、默认留空；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
+             "- V1.0 表5：33张小票按 日期→镀膜班组(表3顶部)→炉号(多炉号拆分)→直径 聚合，输出为单文件月表 `镀膜镜片检验日报表/11月镀膜镜片检验日报表.xlsx`（每日期一个 sheet，同表4/Golden 单文件多 sheet 模式）；检验数量=A+B+C+返工+报废 分项反算并清洗，投产/占比/质量列走 Golden 内置公式。检验工号拆出「加硬班组」字母单列（检验工代号不重要，不单列）；材料分类不单列、并进「镜片种类」单元格显示（M0(a)）；直径识别到标注才写 ￠ 值、默认留空；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
              "- 汇总版对齐 golden/11月加镀日报表.xls 结构：按 日期+班组(A-F)+镜片种类二分类(1.499/1.56 / MR7/8) 聚合，单页=整天、无「机号/工号」子行；占比%用 Excel 公式（不在 OCR 环节算）；「加硬片」第二张表按 平模/常规片 分类（无源数据，留空待人工）。",
              ("- 汇总版空表（无对应日报源数据）：%s。" % "、".join(stats.get("sum_empty", []))) if stats.get("sum_empty") else "",
              ""]
