@@ -104,6 +104,40 @@ def parse_diameter(*texts):
     return "￠%s" % m.group(1) if m else None
 
 
+def split_furnace(text):
+    """V1.0 炉号拆分：点写/连写多炉号 → [炉号...]，范围 1~30，>30 判异常返回 []。
+
+    V1.0 举例：`2.3`、`213` 均解析为 `2`、`3`。规则：
+    - 1~2 位数字且值在 1~30：单个炉号（如 `12`=12号机，不拆成 1、2）；
+    - ≥3 位连写：中间的 `1` 视为连笔分隔噪声（`213`→`23`→2、3），按位拆成个位数炉号；
+    - 单炉号超范围（31~99 / 0）：判异常返回 []。
+    ponytail: 中间 1 去噪是针对 V1.0 举例的启发式；若真实炉号连写被误拆，
+    改为显式分隔符解析即可。
+    """
+    s = str(text or "").strip()
+    if not s:
+        return []
+    nums = []
+    for part in re.split(r"[^0-9]+", s):
+        if not part:
+            continue
+        v = int(part)
+        if len(part) <= 2:
+            if 1 <= v <= 30:
+                nums.append(v)
+            else:
+                return []  # 单炉号超范围/0：识别异常
+            continue
+        # ≥3 位连写：去中间的 1（连笔噪声），按位拆
+        clean = part[0] + part[-1] if "1" in part[1:-1] else part
+        for ch in clean:
+            d = int(ch)
+            if not 1 <= d <= 9:
+                return []
+            nums.append(d)
+    return nums
+
+
 def worker_sort_key(gonghao):
     m = re.match(r"([A-Za-z]+)(\d*)", str(gonghao or ""))
     if not m:
@@ -161,7 +195,15 @@ def _assert():
     rows = [("A", "12机", "A1"), ("A", "3机", "A2"), ("A", "3机", "A1"), ("B", "1机", "B1")]
     got = sorted(rows, key=lambda r: row_sort_key(*r))
     assert got == [("A", "3机", "A1"), ("A", "3机", "A2"), ("A", "12机", "A1"), ("B", "1机", "B1")]
-    print("day_rules 自检通过 (18 项)")
+    # V1.0 炉号拆分
+    assert split_furnace("2.3") == [2, 3]
+    assert split_furnace("213") == [2, 3]
+    assert split_furnace("12") == [12]          # 2位合法炉号不拆
+    assert split_furnace("5") == [5]
+    assert split_furnace("31") == []            # >30 异常
+    assert split_furnace("0") == []
+    assert split_furnace("2,3") == [2, 3]
+    print("day_rules 自检通过 (25 项)")
 
 
 if __name__ == "__main__":

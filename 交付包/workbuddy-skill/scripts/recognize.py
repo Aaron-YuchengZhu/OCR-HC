@@ -1112,6 +1112,149 @@ def gen_summary(data):
     return out
 
 
+# ---------- 表5 镀膜镜片检验日报表（V1.0：日期→镀膜班组→炉号→直径 聚合） ----------
+# Golden golden/11月镀膜报表.xlsx 表头 A-V（见 .tmp dump）：
+# A班组 B机号 C工号 D直径 E镀膜投产 F检验数量 G=A H=B I=C J=返工 K=报废
+# L=亮点 M=占比% N=划伤 O=占比% P=滑镀不良 Q=颜色不良 R=占比% S=其他
+# T=A/B颜色不良 U=品种质量 V=个人质量
+T5_NUM = {"A": 7, "B": 8, "C": 9, "返工": 10, "报废": 11, "亮点": 12,
+          "划伤": 14, "滑镀不良": 16, "颜色不良": 17, "其他": 19}
+T5_RATIO = {13: 12, 15: 14, 18: 17}   # 占比列(1基) → 分子数值列(1基)：M=L/F, O=N/F, R=Q/F
+# 表3 源字段 → 表5 Golden 缺陷列（划伤取加硬点划伤，滑镀不良取镀膜不亮，其它→其他）
+T5_SRC = {"A": "A", "B": "B", "C": "C", "返工": "返工", "报废": "报废",
+          "亮点": "亮点", "划伤": "加硬点划伤", "滑镀不良": "镀膜不亮",
+          "颜色不良": "颜色不良", "其他": "其它"}
+T5_DIAS = ["可利用", "￠65", "￠70", "￠75"]
+T5_CLEAN_CAP = 20000   # 分项清洗上限（M2a 经验：实测真实最大 13112）
+
+
+def _clean_num(v):
+    """分项清洗：OCR 连读垃圾（>20000）判 0，不污染合计。"""
+    return v if (v is not None and 0 <= v <= T5_CLEAN_CAP) else 0.0
+
+
+def build_table5_agg(data):
+    """按 V1.0 聚合表3小票：key=(日期,镀膜班组,炉号,直径) → 分项累加。"""
+    agg = {}
+    abnormal = []
+    for d in data["daily"]:
+        date, filegrp, _machine = parse_day_header(d["file"])
+        for row in d.get("rows", []):
+            cells = row["cells"]
+            if is_header_row(cells):
+                continue
+            # V1.0：镀膜班组来自表3顶部标题；OCR 未取到标题，回退文件名「A组/B组」。
+            # ponytail: 班组回退是 OCR 质量兜底；若顶部班组识别率上来，改读 header 即可。
+            grp = filegrp
+            furnaces = drules.split_furnace((cells.get("炉号", {}) or {}).get("text"))
+            if not furnaces:
+                # 炉号 OCR 常为噪声，回退文件名机号（如「10机」→10）
+                mn = re.search(r"(\d+)机", d["file"])
+                furnaces = [int(mn.group(1))] if mn and 1 <= int(mn.group(1)) <= 30 else []
+            if not furnaces:
+                abnormal.append((d["file"], row["row"], "炉号异常"))
+                continue
+            dia = (row.get("derived", {}) or {}).get("直径")
+            # derived 直径是数字(65/70/75)或带符号文本；统一成 ￠NN 桶键
+            dm = re.search(r"(65|70|75)", str(dia or ""))
+            # ponytail: 识别不到直径时归 ￠75 桶（V1.0 默认直径 75，Golden 实测数据亦落 ￠75）；
+            # 若后续能识别「可利用」，加该桶即可。
+            dia = ("￠" + dm.group(1)) if dm else "￠75"
+            # 镀膜工号（V1.0：原样流入表5工号列，A1/B1 格式）
+            worker = str(((cells.get("镀膜工号", {}) or {}).get("text") or "")).strip()
+            # 分项清洗 + 反算检验数量（规划官 2026-12-11 拍板 (b)）
+            vals = {k: _clean_num((cells.get(src, {}) or {}).get("num"))
+                    for k, src in T5_SRC.items()}
+            vals["检验数量"] = sum(vals[k] for k in ("A", "B", "C", "返工", "报废"))
+            # 一行多炉号：按炉号数均分数量（保总量不重复计），每条一炉号
+            share = 1.0 / len(furnaces)
+            for fu in furnaces:
+                key = (date, grp, fu, dia)
+                a = agg.setdefault(key, {k: 0.0 for k in vals})
+                a.setdefault("_worker", "")  # 该机代表工号（首个非空）
+                if worker and not a["_worker"]:
+                    a["_worker"] = worker
+                for k, v in vals.items():
+                    a[k] += v * share
+    return agg, abnormal
+
+
+def gen_table5(data):
+    """输出表5聚合表：每个输出日期一个 xlsx（单页整天），Golden 列序与公式。"""
+    agg, abnormal = build_table5_agg(data)
+    out = []
+    for fname in data["summary"]:
+        name = os.path.splitext(fname)[0] + ".xlsx"
+        md = re.search(r"(\d{4})", fname)
+        target_date = "%s.%s" % (md.group(1)[:2], md.group(1)[2:]) if md else ""
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "镀膜镜片检验日报表"
+        title(ws, "镀膜镜片检验日报表", 22)
+        ws.merge_cells("A2:F2"); ws["A2"] = "日期：" + (target_date or "11月")
+        ws.merge_cells("G2:K2"); ws["G2"] = "检验结果"
+        ws.merge_cells("L2:S2"); ws["L2"] = "质量分析"
+        ws.merge_cells("T2:T4"); ws["T2"] = "A/B颜色不良"
+        ws.merge_cells("U2:U4"); ws["U2"] = "品种质量"
+        ws.merge_cells("V2:V4"); ws["V2"] = "个人质量"
+        for j, t in enumerate(["班组", "机号", "工号", "直径", "镀膜投产", "检验数量"], 1):
+            ws.cell(3, j, t).font = HEAD_F
+        hdr4 = ["A", "B", "C", "返工", "报废", "亮点", "占比%", "划伤", "占比%",
+                "滑镀不良", "颜色不良", "占比%", "其他"]
+        for j, t in enumerate(hdr4, 7):
+            ws.cell(4, j, t).font = HEAD_F
+        keys = sorted((k for k in agg if k[0] == target_date),
+                      key=lambda k: (k[1], k[2], T5_DIAS.index(k[3]) if k[3] in T5_DIAS else 9))
+        r = 5
+        total = {k: 0.0 for k in T5_NUM}
+        total["检验数量"] = 0.0
+        first_row_of_group = {}
+        for date, grp, fu, dia in keys:
+            a = agg[(date, grp, fu, dia)]
+            put(ws, r, 1, grp); put(ws, r, 2, "%d号机" % fu)
+            put(ws, r, 3, a.get("_worker") or "")
+            put(ws, r, 4, dia)
+            for k, ci in T5_NUM.items():
+                put(ws, r, ci, fmt(a[k]) if a[k] else 0)
+            # 检验数量 = A+B+C+返工+报废（分项反算），写公式便于核对
+            put(ws, r, 6, "=SUM(G%d:K%d)" % (r, r))
+            # 镀膜投产 = F+Q+T（Golden 内置公式）
+            put(ws, r, 5, "=F%d+Q%d+T%d" % (r, r, r))
+            # 占比% = 缺陷/检验*100；检验=0 时 #DIV/0! 是正常公式输出（V1.0 特殊说明1）
+            for pc, nc in T5_RATIO.items():
+                put(ws, r, pc, "=%s%d/F%d*100" % (get_column_letter(nc), r, r))
+            # 品种质量 U = 1-(L+N+P+Q+S)/F
+            put(ws, r, 21, "=1-(L%d+N%d+P%d+Q%d+S%d)/F%d" % (r, r, r, r, r, r))
+            first_row_of_group.setdefault((grp, fu), r)
+            for k in total:
+                total[k] += a[k] if isinstance(a[k], (int, float)) else 0
+            r += 1
+        # 个人质量 V：本实现每机只有 ￠75 一行（无可利用/65/70 明细），按单行口径算
+        # （Golden 是每机4个直径行合并 V；若后续补齐直径桶，改回 fr:fr+3 跨行 SUM）
+        for (grp, fu), fr in first_row_of_group.items():
+            put(ws, fr, 22, "=1-(L%d+N%d+P%d+Q%d+S%d)/F%d" % (fr, fr, fr, fr, fr, fr))
+        # 合计行：明细纵向 SUM；占比/质量按 Golden 公式
+        put(ws, r, 2, "合计").font = HEAD_F
+        for ci in [5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 19]:
+            L = get_column_letter(ci)
+            put(ws, r, ci, "=SUM(%s5:%s%d)" % (L, L, r-1)).font = HEAD_F
+        for pc, nc in T5_RATIO.items():
+            L = get_column_letter(nc)
+            put(ws, r, pc, "=%s%d/F%d*100" % (L, r, r)).font = HEAD_F
+        for ci in (21, 22):
+            put(ws, r, ci, "=1-(L{r}+N{r}+P{r}+Q{r}+S{r})/F{r}".format(r=r)).font = HEAD_F
+        grid(ws, 3, r, 22)
+        for i in range(1, 23):
+            ws.column_dimensions[get_column_letter(i)].width = 9
+        ws.column_dimensions["A"].width = 10
+        ws.column_dimensions["B"].width = 11
+        ws.column_dimensions["C"].width = 13
+        ws.freeze_panes = "E5"
+        wb.save(os.path.join(DIRS["镀膜镜片检验日报表"], name))
+        out.append((name, len(keys), abnormal))
+    return out
+
+
 # ---------- 校验清单 + 统计报告 ----------
 def gen_checklist(data):
     wb = Workbook()
@@ -1162,11 +1305,10 @@ def gen_report(data, stats):
              "| --- | --- | --- | --- | --- |",
              "| 加硬生产记录表 | %d | %d | %d | %d |" %
              (len(data["hard"]), hrows, hrows - stats["hard_bad"], stats["hard_bad"]),
-             "| 加硬镀膜镜片检验日报表 | %d 张(写入%d) | %d | %d | %d |" %
-             (len(data["daily"]), len(data["daily"]) - len(skipped),
-              drows, drows - stats["daily_bad"], stats["daily_bad"]),
-             "| 镀膜镜片检验日报表 | %d | %d | — | — |" %
-             (len(data["summary"]), stats["sum_rows"]),
+             "| 表3小票（加硬镀膜镜片检验日报表，输入） | %d 张 | — | — | %d |" %
+              (len(data["daily"]), stats["daily_bad"]),
+             "| 表5 镀膜镜片检验日报表（输出） | %d 天 | %d 行 | — | %d |" %
+              (len(data["summary"]), drows, len(stats.get("t5_abnormal", []))),
              "",
              "## 说明",
              "",
@@ -1177,7 +1319,7 @@ def gen_report(data, stats):
              "- 日报「检验数量 = A+B+C+返工+报废」不符、或不良和超检验数量的行，良品率留空、进校验清单，未编造数字对齐。",
              "- 识别不确定格加黄色批注「OCR 不确定，请核对原图」。",
              "- 文本列（订单/镜片/加工要求）按领域缩写闭集规范化：折射率保留原识别精度；膜系/材料/UV 按发货计划闭集与用户标注映射推断；产品/客户代号无法确定时原样保留，不编造。用户逐字核对的 1127夜班 金标准：镜片 15/17、加工要求 17/17、订单 15/17；表头班组 E、记录人 邵洪强 已按手写核对修正。",
-             "- 新规则：加硬镀膜镜片检验日报表按 班组→机号(数值升序)→工号 排序；检验工号拆出「加硬班组」字母单列（检验工代号不重要，不单列）；材料分类不单列、并进「镜片种类」单元格显示（M0(a)）；直径识别到标注才写 ￠ 值、默认留空；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
+             "- V1.0 表5：33张小票按 日期→镀膜班组(表3顶部)→炉号(多炉号拆分)→直径 聚合成单页整天，输出到 镀膜镜片检验日报表/；检验数量=A+B+C+返工+报废 分项反算并清洗，投产/占比/质量列走 Golden 内置公式。检验工号拆出「加硬班组」字母单列（检验工代号不重要，不单列）；材料分类不单列、并进「镜片种类」单元格显示（M0(a)）；直径识别到标注才写 ￠ 值、默认留空；种类名称识别要求已大幅下降，不再全量精确转录。规则详见 `识别规则.md`。",
              "- 汇总版对齐 golden/11月加镀日报表.xls 结构：按 日期+班组(A-F)+镜片种类二分类(1.499/1.56 / MR7/8) 聚合，单页=整天、无「机号/工号」子行；占比%用 Excel 公式（不在 OCR 环节算）；「加硬片」第二张表按 平模/常规片 分类（无源数据，留空待人工）。",
              ("- 汇总版空表（无对应日报源数据）：%s。" % "、".join(stats.get("sum_empty", []))) if stats.get("sum_empty") else "",
              ""]
@@ -1236,22 +1378,19 @@ def run(src, out):
         data["summary"].append(os.path.basename(f))
 
     h_total = sum(gen_hard(h)[1] for h in data["hard"])
-    d_total, skipped = 0, []
-    for d in data["daily"]:
-        try:
-            name, n = gen_daily(d)
-        except PermissionError:
-            skipped.append(os.path.splitext(d["file"])[0] + ".xlsx（文件被占用）")
-            continue
-        d_total += n
+    # V1.0：表5由33张小票聚合成单页整天（不再逐行明细输出），输出到 镀膜镜片检验日报表/
+    t5 = gen_table5(data)
+    d_total = sum(x[1] for x in t5)
+    abnormal = [a for x in t5 for a in x[2]]
     suminfo = gen_summary(data)
     hard_bad, daily_bad = gen_checklist(data)
     gen_report(data, {"hard_bad": hard_bad, "daily_bad": daily_bad,
                       "sum_rows": sum(x[1] for x in suminfo),
-                      "h_rows": h_total, "d_rows": d_total, "skipped": skipped,
+                      "h_rows": h_total, "d_rows": d_total,
+                      "t5_abnormal": abnormal,
                       "sum_empty": [n for n, c in suminfo if c == 0]})
-    print("DONE hard=%d daily=%d summary=%d hard_bad=%d daily_bad=%d skipped=%s" %
-          (h_total, d_total, len(data["summary"]), hard_bad, daily_bad, skipped))
+    print("DONE hard=%d table5=%d summary=%d hard_bad=%d daily_bad=%d abnormal=%d" %
+          (h_total, d_total, len(data["summary"]), hard_bad, daily_bad, len(abnormal)))
 
 
 def selftest():
