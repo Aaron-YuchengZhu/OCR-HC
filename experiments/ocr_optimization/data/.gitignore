@@ -1,0 +1,8 @@
+# 实验产物（原始图片、crop、中间 JSON）不进 Git
+artifacts/
+*.png
+*.jpg
+*.json
+*.npy
+!.gitignore
+!README.md

@@ -1,0 +1,11 @@
+﻿# 各预处理/识别策略横向对照；阶段一只填基线 A；指标并列 strict(golden.json)/norm(sheet27 xlsx) 两套
+# 口径,"strict=逐字匹配(与golden.json的expect相等,即recognize.py --selftest口径); norm=vs golden/11月加硬生产记录表.xlsx sheet27 E组块(行129-145),比较前仅去连字符+去空格+大小写归一(无语义替换/不同义词合并)"
+# 代码版本 sha256,recognize.py=40219f5a89dea35e6c30c7ba0f567b7bd2d05eb40d29a0c6ddc19dcd94a2b856,abbr_map.py=8ae65e53bd235ad63ae05e4a3714168de6a2fbfb28fee2db4ae6de2abb04ef83,day_rules.py=3806ad0ab8b29432350e2afc7253962f81034acf937ea56f80f9e9b2a292b7fa
+variant,strategy,total_strict,hit_strict,accuracy_strict,cer_strict,full_rows_strict,full_row_rate_strict,total_norm,hit_norm,accuracy_norm,cer_norm,full_rows_norm,full_row_rate_norm,note
+A,生产基线(original->cell_text->abbr_map),102,99,0.9706,0.006,14,0.8235,101,66,0.6535,0.231,0,0.0,strict 分母=golden.json有值格; norm 分母=sheet27业务表非空格; sha256见上
+B,,,,,,,,,,,,,,待第二阶段填充
+C,,,,,,,,,,,,,,待第二阶段填充
+D,,,,,,,,,,,,,,待第二阶段填充
+E,,,,,,,,,,,,,,待第二阶段填充
+F,,,,,,,,,,,,,,待第二阶段填充
+G,,,,,,,,,,,,,,待第二阶段填充

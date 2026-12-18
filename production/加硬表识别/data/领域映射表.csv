@@ -1,0 +1,145 @@
+﻿类别,OCR串,规范值,来源,依据
+加工要求映射,hci,HCT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第1行 OCR加工要求[HCI] 用户逐字标注 → HCT
+加工要求映射,psu-h7,防雾膜PSH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第2行 OCR加工要求[防细胜Psu-H7] 用户逐字标注 → 防雾膜PSH-HT
+加工要求映射,防细胜psu-h7,防雾膜PSH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第2行 OCR加工要求[防细胜Psu-H7] 用户逐字标注 → 防雾膜PSH-HT
+加工要求映射,防细胜,防雾膜,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第2行 OCR加工要求[防细胜Psu-H7] 用户逐字标注 → 防雾膜
+加工要求映射,ptm,PEM,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第3行 OCR加工要求[Ptm] 用户逐字标注 → PEM
+加工要求映射,dtm,PEM,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第6行 OCR加工要求[Dtm] 用户逐字标注 → PEM
+加工要求映射,pz,防雾PEM,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第4行 OCR加工要求[防雾Pz] 用户逐字标注 → 防雾PEM
+加工要求映射,psm-h1,PSH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第5行 OCR加工要求[PSM-H1] 用户逐字标注 → PSH-HT
+加工要求映射,pcm,PSH,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第9行 OCR加工要求[Pcm] 用户逐字标注 → PSH
+加工要求映射,phl,PHC,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第7行 OCR加工要求[PHL] 用户逐字标注 → PHC
+加工要求映射,蓝腔ps,蓝膜PSH,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第8行 OCR加工要求[蓝腔PS] 用户逐字标注 → 蓝膜PSH
+加工要求映射,sy-ht,SH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第12行 OCR加工要求[Sy-HT] 用户逐字标注 → SH-HT
+加工要求映射,sm-ht,SH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第14行 OCR加工要求[SM-HT] 用户逐字标注 → SH-HT
+加工要求映射,w,SH,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第13行 OCR加工要求[w] 用户逐字标注 → SH
+加工要求映射,zn,EMI,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第17行 OCR加工要求[zn] 用户逐字标注 → EMI
+加工要求映射,特z,特殊EMI,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第16行 OCR加工要求[特z] 用户逐字标注 → 特殊EMI
+加工要求映射,防馏股s-ht,防雾膜PSH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第10行 OCR加工要求[防馏股S-HT] 用户逐字标注 → 防雾膜PSH-HT
+加工要求映射,防消肌s4-h7,防雾膜PSH-HT,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第11行 OCR加工要求[防消肌S4-H7] 用户逐字标注 → 防雾膜PSH-HT
+加工要求映射,蓝,蓝SH,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第15行 OCR加工要求[蓝] 用户逐字标注 → 蓝SH
+加工要求映射,pem,PEM,加硬表识别/data/加工名称缩写.csv,镀膜膜系闭集(PEM/PSH)来自发货计划存货名；加工要求精确匹配
+加工要求映射,psh,PSH,加硬表识别/data/加工名称缩写.csv,镀膜膜系闭集(PEM/PSH)来自发货计划存货名；加工要求精确匹配
+镜片尾映射,ve84,MR-8非,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第1行 OCR镜片种类[1.60ve-84] 用户逐字标注 → MR-8非
+镜片尾映射,v2topm,MR-10非球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第2行 OCR镜片种类[1.67v2TOpm] 用户逐字标注 → MR-10非球
+镜片尾映射,om3p,MR-8球Plus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第3行 OCR镜片种类[1.6om-3P] 用户逐字标注 → MR-8球Plus
+镜片尾映射,02tohm,MR-10非球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第4行 OCR镜片种类[1.6702Tohm] 用户逐字标注 → MR-10非球
+镜片尾映射,128非plm,MR-8非,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第5行 OCR镜片种类[1.60128非Plm] 用户逐字标注 → MR-8非
+镜片尾映射,ma73,MR-7非,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第6行 OCR镜片种类[1.67ma-73 v4ol] 用户逐字标注 → MR-7非
+镜片尾映射,v4ol,uv400,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第6行 OCR镜片种类[1.67ma-73 v4ol] 用户逐字标注 → uv400
+镜片尾映射,级8模p,MR-8球模Plus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第7行 OCR镜片种类[1.60级8模P] 用户逐字标注 → MR-8球模Plus
+镜片尾映射,18p,MR-8非球Plus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第8行 OCR镜片种类[1.6018P] 用户逐字标注 → MR-8非球Plus
+镜片尾映射,ma10,MR-10非球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第9行 OCR镜片种类[1.67ma-10] 用户逐字标注 → MR-10非球
+镜片尾映射,m283duup,MR-8球UVPlus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第10行 OCR镜片种类[1.60m2-83duuP] 用户逐字标注 → MR-8球UVPlus
+镜片尾映射,m878,MR-8球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第11行 OCR镜片种类[1.60m-878] 用户逐字标注 → MR-8球
+镜片尾映射,v8c60,MR-8球60,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第12行 OCR镜片种类[1.60v-8c60] 用户逐字标注 → MR-8球60
+镜片尾映射,v8m,MR-8,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第13行 OCR镜片种类[1.60v-8m] 用户逐字标注 → MR-8
+镜片尾映射,v2—71,MR-7非,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第14行 OCR镜片种类[1.67v2—71] 用户逐字标注 → MR-7非
+镜片尾映射,m球,MR-8球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第15行 OCR镜片种类[1.6m球] 用户逐字标注 → MR-8球
+镜片尾映射,m2838,MR-8球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第16行 OCR镜片种类[1.60m2-838] 用户逐字标注 → MR-8球
+镜片整串映射,16om3p,1.6MR-8球Plus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第3行 OCR镜片种类[1.6om-3P] 用户逐字标注 → 1.6MR-8球Plus
+镜片整串映射,16702tohm,1.67MR-10非球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第4行 OCR镜片种类[1.6702Tohm] 用户逐字标注 → 1.67MR-10非球
+镜片整串映射,160128非plm,1.60MR-8非,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第5行 OCR镜片种类[1.60128非Plm] 用户逐字标注 → 1.60MR-8非
+镜片整串映射,16018p,1.60MR-8非球Plus,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第8行 OCR镜片种类[1.6018P] 用户逐字标注 → 1.60MR-8非球Plus
+镜片整串映射,16m球,1.60MR-8球,加硬表识别/data/golden.json,生产记录表1127夜班.jpg 第15行 OCR镜片种类[1.6m球] 用户逐字标注 → 1.60MR-8球
+UV规整,uv400,uv400,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,v400,uv400,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,v4ol,uv400,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)；另见 golden.json 第6行 1.67ma-73 v4ol → uv400
+UV规整,w400,uv400,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv406,uv406,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv420,uv420,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv380,uv380,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv345,uv345,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv++,UV++,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uvplus,UV++,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,w++,UV++,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv+,UV++,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+UV规整,uv3g,UV3G,加硬表识别/data/加工名称缩写.csv UV截止类,发货计划存货名 UV 闭集(加工名称缩写.csv UV截止类)
+加工要求闭集补充,PEM,PEM,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,PSH,PSH,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,Pm,Pm,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,Ptm,Ptm,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,PsM,PsM,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,P,P,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,HC,HC,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,HCT,HCT,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,SH,SH,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,SH-HT,SH-HT,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,PHC,PHC,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,蓝SH,蓝SH,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求闭集补充,特殊EMI,特殊EMI,加硬表识别/data/加工名称缩写.csv 镀膜膜系类,"膜系闭集 + 用户约定补充；明确不收录""防漏膜""（不在发货计划闭集，是编辑距离硬拽的编造）"
+加工要求映射（新增·高频错例）,in,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第20行 ↔ 生产记录表1128白班.jpg 第24行；golden/11月加硬生产记录表.xlsx sheet29 F组第7行 ↔ 生产记录表1129白班.jpg 第11行；golden/11月加硬生产记录表.xlsx sheet29 F组第14行 ↔ 生产记录表1129白班.jpg 第18行；基线黄色 uncertain 格共3处
+加工要求映射（新增·高频错例）,2m,EMI,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第13行 ↔ 生产记录表1128夜班.jpg 第17行；golden/11月加硬生产记录表.xlsx sheet28 F组第10行 ↔ 生产记录表1128白班.jpg 第14行；基线黄色 uncertain 格共2处
+加工要求映射（新增·高频错例）,HL,HC,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第15行 ↔ 生产记录表1128夜班.jpg 第19行；golden/11月加硬生产记录表.xlsx sheet28 E组第16行 ↔ 生产记录表1128夜班.jpg 第20行；基线黄色 uncertain 格共2处
+加工要求映射（新增·高频错例）,zm,EMI,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第18行 ↔ 生产记录表1128夜班.jpg 第22行；golden/11月加硬生产记录表.xlsx sheet29 E组第17行 ↔ 生产记录表1129夜班.jpg 第21行；基线黄色 uncertain 格共2处
+加工要求映射（新增·高频错例）,SM-HI,SHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第17行 ↔ 生产记录表1128夜班.jpg 第21行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,9r,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第1行 ↔ 生产记录表1128白班.jpg 第5行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,92,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第2行 ↔ 生产记录表1128白班.jpg 第6行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,9y,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第4行 ↔ 生产记录表1128白班.jpg 第8行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,P5,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第8行 ↔ 生产记录表1128白班.jpg 第12行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,HIT,HCT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第1行 ↔ 生产记录表1129夜班.jpg 第5行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,陶镜抗2外,PSHHT淘镜抗红外膜,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第3行 ↔ 生产记录表1129夜班.jpg 第7行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,防通Pr,PEMI防雾,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第7行 ↔ 生产记录表1129夜班.jpg 第11行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,s！,SHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第18行 ↔ 生产记录表1129夜班.jpg 第22行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,94C,PHC,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第3行 ↔ 生产记录表1129白班.jpg 第7行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,P2,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第5行 ↔ 生产记录表1129白班.jpg 第9行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,by,EMI,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第2行 ↔ 生产记录表1130白班.jpg 第6行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,21-2,SHHT-3,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第3行 ↔ 生产记录表1130白班.jpg 第7行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,P4,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第6行 ↔ 生产记录表1130白班.jpg 第10行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,is,PSHHT,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第9行 ↔ 生产记录表1130白班.jpg 第13行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,当122,凸PEMI,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第17行 ↔ 生产记录表1130白班.jpg 第21行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,yy,PHC,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第18行 ↔ 生产记录表1130白班.jpg 第22行；基线黄色 uncertain 格共1处
+加工要求映射（新增·高频错例）,iyc,PHC,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第19行 ↔ 生产记录表1130白班.jpg 第23行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67-10,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第12行 ↔ 生产记录表1128白班.jpg 第16行；golden/11月加硬生产记录表.xlsx sheet30 F组第6行 ↔ 生产记录表1130白班.jpg 第10行；golden/11月加硬生产记录表.xlsx sheet30 F组第8行 ↔ 生产记录表1130白班.jpg 第12行；golden/11月加硬生产记录表.xlsx sheet30 F组第11行 ↔ 生产记录表1130白班.jpg 第15行；基线黄色 uncertain 格共4处
+镜片种类整串映射（新增·高频错例）,1.67-101,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第14行 ↔ 生产记录表1128白班.jpg 第18行；golden/11月加硬生产记录表.xlsx sheet29 F组第14行 ↔ 生产记录表1129白班.jpg 第18行；基线黄色 uncertain 格共2处
+镜片种类整串映射（新增·高频错例）,1.60-852,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第8行 ↔ 生产记录表1129白班.jpg 第12行；golden/11月加硬生产记录表.xlsx sheet29 F组第10行 ↔ 生产记录表1129白班.jpg 第14行；基线黄色 uncertain 格共2处
+镜片种类整串映射（新增·高频错例）,1.60日28,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第11行 ↔ 生产记录表1128夜班.jpg 第15行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60日2,1.60MR-8球模UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第14行 ↔ 生产记录表1128夜班.jpg 第18行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60v2-8,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 E组第17行 ↔ 生产记录表1128夜班.jpg 第21行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-8复渐基,1.60MR-8短渐基,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第1行 ↔ 生产记录表1128白班.jpg 第5行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67-—10年/sy,1.67MR-10非UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第3行 ↔ 生产记录表1128白班.jpg 第7行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.628,1.60MR-8非UV++PLUS,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第6行 ↔ 生产记录表1128白班.jpg 第10行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.62-101,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第7行 ↔ 生产记录表1130白班.jpg 第11行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.628y,1.60MR-8球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第8行 ↔ 生产记录表1128白班.jpg 第12行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-881,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第15行 ↔ 生产记录表1128白班.jpg 第19行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,162-10,1.67MR-10球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第16行 ↔ 生产记录表1128白班.jpg 第20行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60t,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第17行 ↔ 生产记录表1128白班.jpg 第21行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1hnsills,1.60MR-8非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第18行 ↔ 生产记录表1128白班.jpg 第22行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,lhu ris,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet28 F组第19行 ↔ 生产记录表1128白班.jpg 第23行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60v2-82,1.60MR-8非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第1行 ↔ 生产记录表1129夜班.jpg 第5行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60v-8395,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第2行 ↔ 生产记录表1129夜班.jpg 第6行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.4991400,1.499球UV400,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第4行 ↔ 生产记录表1129夜班.jpg 第8行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.499,1.499球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第5行 ↔ 生产记录表1129夜班.jpg 第9行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67va10,1.67MR-10球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第8行 ↔ 生产记录表1129夜班.jpg 第12行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-81p,1.60MR-8非PLUS,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第10行 ↔ 生产记录表1129夜班.jpg 第14行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60s.-8,1.60MR-8非UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第14行 ↔ 生产记录表1129夜班.jpg 第18行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60s-838,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第15行 ↔ 生产记录表1129夜班.jpg 第19行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67v-71h,1.67MR-7非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第17行 ↔ 生产记录表1129夜班.jpg 第21行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-81：plu,1.60MR-8非PLUS,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第1行 ↔ 生产记录表1129白班.jpg 第5行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-8up,1.60MR-8球模UV++PLUS,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第2行 ↔ 生产记录表1129白班.jpg 第6行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.608vy,1.60MR-8球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第4行 ↔ 生产记录表1129白班.jpg 第8行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,162-8巧int,1.60MR-8球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第5行 ↔ 生产记录表1129白班.jpg 第9行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.628u,1.60MR-8球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第6行 ↔ 生产记录表1129白班.jpg 第10行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.49stur400,1.499球UV400,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第7行 ↔ 生产记录表1129白班.jpg 第11行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-8班1,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第11行 ↔ 生产记录表1129白班.jpg 第15行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67-10iay,1.67MR-10非UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第15行 ↔ 生产记录表1129白班.jpg 第19行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.67-1012,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第16行 ↔ 生产记录表1129白班.jpg 第20行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-85u,1.60MR-8球UV++,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第2行 ↔ 生产记录表1130白班.jpg 第6行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.6以-81,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第3行 ↔ 生产记录表1130白班.jpg 第7行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60人-851,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第4行 ↔ 生产记录表1130白班.jpg 第8行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.64-851,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第5行 ↔ 生产记录表1130白班.jpg 第9行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.6y-851,1.60MR-8球,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第9行 ↔ 生产记录表1130白班.jpg 第13行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.622-10,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第10行 ↔ 生产记录表1130白班.jpg 第14行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.622-101h,1.67MR-10非,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第13行 ↔ 生产记录表1130白班.jpg 第17行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.499y,1.499UVPLUS,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第15行 ↔ 生产记录表1130白班.jpg 第19行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60-831,1.60MR-8球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第16行 ↔ 生产记录表1130白班.jpg 第20行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.60科,1.60MR-8球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第17行 ↔ 生产记录表1130白班.jpg 第21行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,1.612 r0s1t,1.67MR-10球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第18行 ↔ 生产记录表1130白班.jpg 第22行；基线黄色 uncertain 格共1处
+镜片种类整串映射（新增·高频错例）,168,1.60MR-8球模,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet30 F组第19行 ↔ 生产记录表1130白班.jpg 第23行；基线黄色 uncertain 格共1处
+组合闭集参考,折射率闭集 1.60/1.67/1.499/1.56/1.74/1.59,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,7833 条唯一存货名；1.60 出现6392次；仅作规范化闭集/组合吸附依据
+组合闭集参考,材料闭集 MR-8/MR7/MR74/MR10/PC,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,MR-8 6015次、MR7 4000次；仅作规范化闭集/组合吸附依据
+组合闭集参考,面型闭集 球面/非球面/双非,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,球面19847次、非球面8543次；仅作规范化闭集/组合吸附依据
+组合闭集参考,膜系闭集 SH-HT/EMI/HC/PSH-HT/PEMI/HCT/PHC,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,SH-HT 10337次、EMI 6144次；仅作规范化闭集/组合吸附依据
+组合闭集参考,UV闭集 UV++/UV400/UV PLUS/UV406,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,UV++ 7132次；仅作规范化闭集/组合吸附依据
+待人工判断·多值歧义,PH,（歧义：PHC / PSHHT）,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第11行↔生产记录表1129夜班.jpg第15行=PHC；sheet29 F组第9行↔1129白班.jpg第13行=PSHHT；sheet29 F组第15行↔1129白班.jpg第19行=PSHHT；sheet30 F组第13行↔1130白班.jpg第17行=PSHHT。多值歧义(PHC×1/PSHHT×3)，不硬映射，原样返回+uncertain
+待人工判断·多值歧义,22,（歧义：EMI / 凸PEMI）,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第4行↔1129白班.jpg第8行=EMI；sheet29 F组第8行↔1129白班.jpg第12行=EMI；sheet30 F组第4行↔1130白班.jpg第8行=EMI；sheet30 F组第5行↔1130白班.jpg第9行=EMI；sheet30 F组第16行↔1130白班.jpg第20行=凸PEMI。多值歧义(EMI×4/凸PEMI×1)，不硬映射，原样返回+uncertain

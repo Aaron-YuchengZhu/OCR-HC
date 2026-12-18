@@ -1,0 +1,102 @@
+﻿成品行,字段,基线值,原始OCR,业务真值,策略,状态,推荐,候选,命中,依据
+5,订单编号,订单号,订单要,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+5,镜片种类,1.60MR-8非,1.60ve-84,1.60MR-8非,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+5,加工要求,HCT,HCI,HCT,process_match,no_change,,,1,已是业务规范写法，保持原值
+5,新片投产,82.0,82,82,quantity_inference,manual_review,,8.2,1,数量只产候选 + 标复核，不覆盖原值
+5,加硬合格,76.0,76,76,quantity_inference,manual_review,,7.6,1,数量只产候选 + 标复核，不覆盖原值
+5,垃圾点,6.0,6,6,quantity_inference,no_change,,,1,无候选
+6,订单编号,订单号,订单要,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+6,镜片种类,1.67MR-10非球,1.67v2TOpm,1.67MR-10非UV,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+6,加工要求,防雾膜PSH-HT,防细胜Psu-H7,PSHHT 防滑膜,process_match,no_change,,,0,已是业务规范写法，保持原值
+6,新片投产,7005.0,7005,70.5,quantity_inference,manual_review,,27005.0; 70.5; 7.05; 700.5,0,数量只产候选 + 标复核，不覆盖原值
+6,加硬合格,69.5,69.5,69.5,quantity_inference,manual_review,,695.0; 6905.0,1,数量只产候选 + 标复核，不覆盖原值
+6,加硬报废,1.0,1,1,quantity_inference,no_change,,,1,无候选
+7,订单编号,订单号,订单8,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+7,镜片种类,1.6MR-8球Plus,1.6om-3P,1.60MR-8Plus,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+7,加工要求,PEM,Ptm,PEMI,process_match,corrected_candidate,PEMI,PEMI,1,整格短码 PEM 唯一吸附 PEMI(防雾膜族)
+7,新片投产,16.5,16.5,163.5,quantity_inference,manual_review,,163.5,0,数量只产候选 + 标复核，不覆盖原值
+7,加硬合格,160.5,160.5,160.5,quantity_inference,no_change,,,1,无候选
+7,加硬报废,3.0,3,3,quantity_inference,no_change,,,1,无候选
+8,订单编号,订单号,订单子,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+8,镜片种类,1.67MR-10非球,1.6702Tohm,1.67MR-10非UV,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+8,加工要求,防雾PEM,防雾Pz,PEMI防雾,process_match,manual_review,,PEMI,0,短码+防雾膜 只产候选；修饰词位置/族不自动改
+8,新片投产,6.0,6,6,quantity_inference,no_change,,,1,无候选
+8,加硬合格,6.0,6,6,quantity_inference,no_change,,,1,无候选
+9,订单编号,订单号,订单死,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+9,镜片种类,1.60MR-8非,1.60128非Plm,1.60MR-8非Plus,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+9,加工要求,PSH-HT,PSM-H1,PSHHT,process_match,no_change,,,1,已是业务规范写法，保持原值
+9,新片投产,64.0,64,64,quantity_inference,manual_review,,6.4,1,数量只产候选 + 标复核，不覆盖原值
+9,加硬合格,64.0,64,64,quantity_inference,manual_review,,6.4,1,数量只产候选 + 标复核，不覆盖原值
+10,订单编号,VZ订单号,VZ单灭,VE订单要,order_match,no_change,,,0,非订单号格式，不吸附
+10,镜片种类,1.67MR-7非 uv400,1.67ma-73 v4ol,1.67MR-7非UV400,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+10,加工要求,PEM,Dtm,PEMI,process_match,corrected_candidate,PEMI,PEMI,1,整格短码 PEM 唯一吸附 PEMI(防雾膜族)
+10,新片投产,487.0,487,487,quantity_inference,manual_review,,48.7,1,数量只产候选 + 标复核，不覆盖原值
+10,加硬合格,436.5,436.5,436.5,quantity_inference,no_change,,,1,无候选
+10,垃圾点,45.5,45.5,45.5,quantity_inference,no_change,,,1,无候选
+10,加硬报废,5.0,5,5,quantity_inference,no_change,,,1,无候选
+11,订单编号,J0P2611039,J0P2611039,JOP2611039,order_match,corrected_candidate,JOP2611039,JOP2611039,1,闭集唯一候选 JOP2611039(编辑距离=1)，自动采用
+11,镜片种类,1.60MR-8球模Plus,1.60级8模P,1.60MR-8球模Plus,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+11,加工要求,PHC, PHL,PHC,process_match,no_change,,,1,已是业务规范写法，保持原值
+11,新片投产,1425.0,1425,1425,quantity_inference,manual_review,,142.5,1,数量只产候选 + 标复核，不覆盖原值
+11,加硬合格,1421.0,1421,1421,quantity_inference,manual_review,,142.1,1,数量只产候选 + 标复核，不覆盖原值
+11,加硬报废,4.0,4,4,quantity_inference,no_change,,,1,无候选
+12,订单编号,ZW-480,ZW-480,EW-480,order_match,corrected_candidate,EW-480,EW-480,1,闭集唯一候选 EW-480(编辑距离=1)，自动采用
+12,镜片种类,1.60MR-8非球Plus,1.6018P,1.60MR-8非UVPlus,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+12,加工要求,蓝膜PSH,蓝腔PS,PSHHT 蓝膜,process_match,manual_review,,PSHHT,0,短码+蓝膜 只产候选；修饰词位置/族不自动改
+12,新片投产,2524.0,2524,2524,quantity_inference,manual_review,,252.4,1,数量只产候选 + 标复核，不覆盖原值
+12,加硬合格,2390.5,2390.5,2390.5,quantity_inference,no_change,,,1,无候选
+12,加硬报废,6.0,6,6,quantity_inference,no_change,,,1,无候选
+12,返工退膜,127.5,127.5,127.5,quantity_inference,no_change,,,1,无候选
+13,订单编号,CI-148,CI-148,CI-148,order_match,exact_match,CI-148,CI-148,1,闭集唯一候选 CI-148(编辑距离=0)，自动采用
+13,镜片种类,1.67MR-10非球,1.67ma-10,1.67MR-10非UV,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+13,加工要求,PSH,Pcm,PSHHT,process_match,corrected_candidate,PSHHT,PSHHT,1,整格短码 PSH 唯一吸附 PSHHT(防滑膜族)
+13,新片投产,1420.5,1420.5,1420.5,quantity_inference,no_change,,,1,无候选
+13,加硬合格,1318.5,1318.5,1318.5,quantity_inference,no_change,,,1,无候选
+13,加硬报废,9.5,9.5,9.5,quantity_inference,no_change,,,1,无候选
+13,返工退膜,92.5,92.5,92.5,quantity_inference,no_change,,,1,无候选
+14,订单编号,订单号,门单要,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+14,镜片种类,1.60MR-8球UVPlus,1.60m2-83duuP,1.60MR-8球UVPlus,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+14,加工要求,防雾膜PSH-HT,防馏股S-HT,SHHT  防滑膜,process_match,no_change,,,0,已是业务规范写法，保持原值
+14,新片投产,31.5,31.5,31.5,quantity_inference,no_change,,,1,无候选
+14,加硬合格,31.5,31.5,31.5,quantity_inference,no_change,,,1,无候选
+15,订单编号,订单号,单,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+15,镜片种类,1.60MR-8球,1.60m-878,1.60MR-8球,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+15,加工要求,防雾膜PSH-HT,防消肌S4-H7,SHHT  防滑膜,process_match,no_change,,,0,已是业务规范写法，保持原值
+15,新片投产,221.0,221,221,quantity_inference,manual_review,,22.1,1,数量只产候选 + 标复核，不覆盖原值
+15,加硬合格,218.0,218,218,quantity_inference,manual_review,,21.8,1,数量只产候选 + 标复核，不覆盖原值
+15,加硬报废,3.0,3,3,quantity_inference,no_change,,,1,无候选
+16,订单编号,订单号,订单子,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+16,镜片种类,1.60MR-8球60,1.60v-8c60,1.60MR-8球60,lens_parser,manual_review,,￠60,1,一次归一输出≠1.60MR-8球模，不触发
+16,加工要求,SH-HT,Sy-HT,SHHT,process_match,no_change,,,1,已是业务规范写法，保持原值
+16,新片投产,47.5,47.5,47.5,quantity_inference,no_change,,,1,无候选
+16,加硬合格,47.5,47.5,47.5,quantity_inference,no_change,,,1,无候选
+17,订单编号,订单号,订单字,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+17,镜片种类,1.60MR-8,1.60v-8m,1.60MR-8球UV,lens_parser,exact_match,,,0,一次归一输出≠1.60MR-8球模，不触发
+17,加工要求,SH,w,SHHT,process_match,corrected_candidate,SHHT,SHHT,1,整格短码 SH 唯一吸附 SHHT(防滑膜族)
+17,新片投产,50.0,50,50,quantity_inference,manual_review,,5.0,1,数量只产候选 + 标复核，不覆盖原值
+17,加硬合格,50.0,50,50,quantity_inference,manual_review,,5.0,1,数量只产候选 + 标复核，不覆盖原值
+18,订单编号,订单号,订单要,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+18,镜片种类,1.67MR-7非,1.67v2—71,1.67MR-7非,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+18,加工要求,SH-HT,SM-HT,SHHT,process_match,no_change,,,1,已是业务规范写法，保持原值
+18,新片投产,135.5,135.5,135.5,quantity_inference,no_change,,,1,无候选
+18,加硬合格,135.5,135.5,135.5,quantity_inference,no_change,,,1,无候选
+19,订单编号,订单号,订单子,订单要,order_match,no_change,,,0,非订单号格式，不吸附
+19,镜片种类,1.60MR-8球,1.6m球,1.60MR-8球,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+19,加工要求,蓝SH,蓝,SHHT蓝膜,process_match,manual_review,,SHHT,0,短码+蓝膜 只产候选；修饰词位置/族不自动改
+19,新片投产,49.0,49,49,quantity_inference,manual_review,,4.9,1,数量只产候选 + 标复核，不覆盖原值
+19,加硬合格,47.5,47.5,47.5,quantity_inference,no_change,,,1,无候选
+19,加硬报废,1.5,1.5,1.5,quantity_inference,no_change,,,1,无候选
+20,订单编号,OPT-595,OPT-595,OPT-599,order_match,corrected_candidate,OPT-599,OPT-599,1,闭集唯一候选 OPT-599(编辑距离=1)，自动采用
+20,镜片种类,1.60MR-8球,1.60m2-838,1.60MR-8球,lens_parser,exact_match,,,1,一次归一输出≠1.60MR-8球模，不触发
+20,加工要求,特殊EMI,特z,特殊EMI,process_match,no_change,,,1,已是业务规范写法，保持原值
+20,新片投产,965.5,965.5,965.5,quantity_inference,no_change,,,1,无候选
+20,加硬合格,932.5,932.5,932.5,quantity_inference,no_change,,,1,无候选
+20,垃圾点,29.0,29,29,quantity_inference,manual_review,,2.9,1,数量只产候选 + 标复核，不覆盖原值
+20,加硬报废,4.0,4,4,quantity_inference,no_change,,,1,无候选
+21,订单编号,返工,返2,返工,order_match,no_change,,,1,非订单号格式，不吸附
+21,镜片种类,1.60MR-8球模,1.60,1.60MR-8球,lens_parser,manual_review,,1.60MR-8球,0,一次归一误补『模』且原文无材料字→二次归一去模
+21,加工要求,EMI,zn,EMI,process_match,no_change,,,1,已是业务规范写法，保持原值
+21,返工投产,543.0,543,543,quantity_inference,manual_review,,54.3,1,数量只产候选 + 标复核，不覆盖原值
+21,加硬合格,412.0,412,412,quantity_inference,manual_review,,41.2,1,数量只产候选 + 标复核，不覆盖原值
+21,加硬报废,18.5,18.5,18.5,quantity_inference,no_change,,,1,无候选
+21,返工退膜,112.5,112.5,112.5,quantity_inference,no_change,,,1,无候选

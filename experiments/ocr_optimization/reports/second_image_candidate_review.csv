@@ -1,0 +1,337 @@
+﻿grid_i,grid_j,field,raw,final,status,strategy,has_candidate,candidates,recommended,rationale,truth_status
+0,0,订单编号,订单编号,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+0,1,镜片种类,铺片种关,铺片种关,no_change,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+0,2,加工要求,如工要求,如工要求,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+0,3,新片投产,新件,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,4,返工投产,设工,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,5,旋涂,提,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,6,打底,打底,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,7,加硬合格,加格,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,8,垃圾点,垃圾点,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,9,加硬报废,加限,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,10,返工退膜,返退工,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,11,留片,留片,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,12,送一部事检不良,一部,,no_change,quantity_inference,0,,,无候选,待人工标注
+0,13,备注,备注,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+1,0,订单编号,订单要,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+1,1,镜片种类,1.67m-71,1.67MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+1,2,加工要求,pzm,P,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+1,3,新片投产,77,77.0,manual_review,quantity_inference,1,7.7[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+1,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+1,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+1,7,加硬合格,73,73.0,manual_review,quantity_inference,1,7.3[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,8,垃圾点,。,,manual_review,quantity_inference,1,0.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,9,加硬报废,4,4.0,no_change,quantity_inference,0,,,无候选,待人工标注
+1,10,返工退膜,,,manual_review,quantity_inference,1,3.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,11,留片,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+1,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+2,0,订单编号,订单要,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+2,1,镜片种类,1.6742-10mM,1.67MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+2,2,加工要求,PSM,PsM,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+2,3,新片投产,25,25.0,manual_review,quantity_inference,1,2.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+2,4,返工投产,一,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,7,加硬合格,25,25.0,manual_review,quantity_inference,1,2.0[multi_view]; 2.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+2,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+2,11,留片,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+2,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+2,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+3,0,订单编号,订单字,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+3,1,镜片种类,1.67m—7非,1.67MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+3,2,加工要求,Py-H7,P,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+3,3,新片投产,356,356.0,manual_review,quantity_inference,1,35.6[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+3,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,7,加硬合格,333,333.0,manual_review,quantity_inference,1,33.3[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+3,8,垃圾点,23,23.0,manual_review,quantity_inference,1,2.3[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+3,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+3,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view]; 2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+3,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+4,0,订单编号,GB26-1017,GB26-1017,exact_match,order_match,1,GB26-1017[],GB26-1017,闭集唯一候选 GB26-1017(编辑距离=0)，自动采用,待人工标注
+4,1,镜片种类,1.67级-10体模,1.67MR-10非,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+4,2,加工要求,蓝膜P,蓝膜P,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+4,3,新片投产,69,69.0,manual_review,quantity_inference,1,6.9[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+4,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,5,旋涂,福,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,7,加硬合格,69,69.0,manual_review,quantity_inference,1,6.9[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+4,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+4,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+4,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+5,0,订单编号,WZI-030,WZI-030,exact_match,order_match,1,WZI-030[],WZI-030,闭集唯一候选 WZI-030(编辑距离=0)，自动采用,待人工标注
+5,1,镜片种类,1.60-8,1.60MR-8短渐基,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+5,2,加工要求,PHC,PHC,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+5,3,新片投产,126,126.0,manual_review,quantity_inference,1,12.6[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+5,4,返工投产,一,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,7,加硬合格,123.5,123.5,no_change,quantity_inference,0,,,无候选,待人工标注
+5,8,垃圾点,2.5,2.5,no_change,quantity_inference,0,,,无候选,待人工标注
+5,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+5,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view]; 2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+5,13,备注,V,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+6,0,订单编号,WZI-030,WZI-030,exact_match,order_match,1,WZI-030[],WZI-030,闭集唯一候选 WZI-030(编辑距离=0)，自动采用,待人工标注
+6,1,镜片种类,1.67v2+0球格,1.67球面,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+6,2,加工要求,PHC,PHC,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+6,3,新片投产,72,72.0,manual_review,quantity_inference,1,7.2[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+6,4,返工投产,-,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,7,加硬合格,72,72.0,manual_review,quantity_inference,1,7.2[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+6,8,垃圾点,--,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,9,加硬报废,N,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+6,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+7,0,订单编号,订单子,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+7,1,镜片种类,1.6028m,1.60MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+7,2,加工要求,PS前蓝后绿,蓝膜PSH,manual_review,process_match,1,PSHHT[short_code_with_modifier],,短码+蓝膜 只产候选；修饰词位置/族不自动改,待人工标注
+7,3,新片投产,65,65.0,manual_review,quantity_inference,1,6.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+7,4,返工投产,M,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,6,打底,RS,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,7,加硬合格,65,65.0,manual_review,quantity_inference,1,6.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+7,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+7,11,留片,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+7,12,送一部事检不良,一,,manual_review,quantity_inference,1,1.0[multi_view]; 7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+7,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+8,0,订单编号,JOP2611039,JOP2611039,exact_match,order_match,1,JOP2611039[],JOP2611039,闭集唯一候选 JOP2611039(编辑距离=0)，自动采用,待人工标注
+8,1,镜片种类,1.608球推,1.60MR-8短渐基,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+8,2,加工要求,PHL,PHC,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+8,3,新片投产,2925,2925.0,manual_review,quantity_inference,1,292.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+8,4,返工投产,-,,no_change,quantity_inference,0,,,无候选,待人工标注
+8,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+8,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+8,7,加硬合格,2908,2908.0,manual_review,quantity_inference,1,29.8[zero_as_dot]; 290.8[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+8,8,垃圾点,13.5,13.5,no_change,quantity_inference,0,,,无候选,待人工标注
+8,9,加硬报废,3.5,3.5,no_change,quantity_inference,0,,,无候选,待人工标注
+8,10,返工退膜,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+8,11,留片,1,1.0,manual_review,quantity_inference,1,7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+8,12,送一部事检不良,F,,no_change,quantity_inference,0,,,无候选,待人工标注
+8,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+9,0,订单编号,订单,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+9,1,镜片种类,1.608,1.60MR-8短渐基,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+9,2,加工要求,Zm,EMI,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+9,3,新片投产,60.5,60.5,no_change,quantity_inference,0,,,无候选,待人工标注
+9,4,返工投产,,,manual_review,quantity_inference,1,3.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+9,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+9,6,打底,T,,no_change,quantity_inference,0,,,无候选,待人工标注
+9,7,加硬合格,56.5,56.5,no_change,quantity_inference,0,,,无候选,待人工标注
+9,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+9,9,加硬报废,4,4.0,no_change,quantity_inference,0,,,无候选,待人工标注
+9,10,返工退膜,,,manual_review,quantity_inference,1,7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+9,11,留片,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+9,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+9,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+10,0,订单编号,订单,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+10,1,镜片种类,1.6012-87m,1.60MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+10,2,加工要求,防消肪,防雾膜,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+10,3,新片投产,7.5,7.5,no_change,quantity_inference,0,,,无候选,待人工标注
+10,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,7,加硬合格,7.5,7.5,no_change,quantity_inference,0,,,无候选,待人工标注
+10,8,垃圾点,P,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,9,加硬报废,R,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,10,返工退膜,7,7.0,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+10,11,留片,TTU,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,12,送一部事检不良,E,,no_change,quantity_inference,0,,,无候选,待人工标注
+10,13,备注,---,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+11,0,订单编号,订单马,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+11,1,镜片种类,1.60日28,1.60MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+11,2,加工要求,蓝胜m,蓝SH,manual_review,process_match,1,SHHT[short_code_with_modifier],,短码+蓝膜 只产候选；修饰词位置/族不自动改,待人工标注
+11,3,新片投产,594.5,594.5,no_change,quantity_inference,0,,,无候选,待人工标注
+11,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+11,5,旋涂,-,,no_change,quantity_inference,0,,,无候选,待人工标注
+11,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+11,7,加硬合格,567,567.0,manual_review,quantity_inference,1,56.7[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+11,8,垃圾点,27.5,27.5,no_change,quantity_inference,0,,,无候选,待人工标注
+11,9,加硬报废,,,manual_review,quantity_inference,1,1.0[multi_view]; 7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+11,10,返工退膜,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+11,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+11,12,送一部事检不良,-,,no_change,quantity_inference,0,,,无候选,待人工标注
+11,13,备注,-,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+12,0,订单编号,订单字,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+12,1,镜片种类,1.6018m,1.60MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+12,2,加工要求,s,SHHT,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+12,3,新片投产,90.5,90.5,no_change,quantity_inference,0,,,无候选,待人工标注
+12,4,返工投产,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+12,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,6,打底,K,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,7,加硬合格,89.5,89.5,no_change,quantity_inference,0,,,无候选,待人工标注
+12,8,垃圾点,E,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,9,加硬报废,V,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,11,留片,门,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,12,送一部事检不良,--,,no_change,quantity_inference,0,,,无候选,待人工标注
+12,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+13,0,订单编号,订单子,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+13,1,镜片种类,1.67m2-7北,1.67MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+13,2,加工要求,2m,EMI,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+13,3,新片投产,82.5,82.5,no_change,quantity_inference,0,,,无候选,待人工标注
+13,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,5,旋涂,场,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,7,加硬合格,76.5,76.5,no_change,quantity_inference,0,,,无候选,待人工标注
+13,8,垃圾点,6,6.0,no_change,quantity_inference,0,,,无候选,待人工标注
+13,9,加硬报废,,,manual_review,quantity_inference,1,1.0[multi_view]; 7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+13,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,11,留片,公,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+13,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+14,0,订单编号,GB26-1017,GB26-1017,exact_match,order_match,1,GB26-1017[],GB26-1017,闭集唯一候选 GB26-1017(编辑距离=0)，自动采用,待人工标注
+14,1,镜片种类,1.60日2,1.60MR-8球模UV++,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+14,2,加工要求,1蓝模2,蓝SH,manual_review,process_match,1,SHHT[short_code_with_modifier],,短码+蓝膜 只产候选；修饰词位置/族不自动改,待人工标注
+14,3,新片投产,175.5,175.5,no_change,quantity_inference,0,,,无候选,待人工标注
+14,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,7,加硬合格,175.5,175.5,no_change,quantity_inference,0,,,无候选,待人工标注
+14,8,垃圾点,,,manual_review,quantity_inference,1,1.0[multi_view]; 7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+14,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,11,留片,--,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+14,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+15,0,订单编号,订单子,订单号,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+15,1,镜片种类,1.67m=72Pm,1.67MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+15,2,加工要求,HL,HC,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+15,3,新片投产,15,15.0,manual_review,quantity_inference,1,1.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+15,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,5,旋涂,T,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,7,加硬合格,15,15.0,manual_review,quantity_inference,1,1.5[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+15,8,垃圾点,7,7.0,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+15,9,加硬报废,ETE,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+15,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+16,0,订单编号,CI-148,CI-148,exact_match,order_match,1,CI-148[],CI-148,闭集唯一候选 CI-148(编辑距离=0)，自动采用,待人工标注
+16,1,镜片种类,1.60-8,1.60MR-8短渐基,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+16,2,加工要求,HL,HC,unresolved,process_match,0,,,不在短码/规范词典内，保持原值,待人工标注
+16,3,新片投产,1823.5,1823.5,no_change,quantity_inference,0,,,无候选,待人工标注
+16,4,返工投产,M,,no_change,quantity_inference,0,,,无候选,待人工标注
+16,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+16,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+16,7,加硬合格,1601,1601.0,manual_review,quantity_inference,1,16.1[zero_as_dot]; 160.1[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+16,8,垃圾点,,,manual_review,quantity_inference,1,1.0[multi_view]; 7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+16,9,加硬报废,10.5,10.5,no_change,quantity_inference,0,,,无候选,待人工标注
+16,10,返工退膜,212,212.0,manual_review,quantity_inference,1,21.2[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+16,11,留片,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+16,12,送一部事检不良,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+16,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+17,0,订单编号,C02-2107,C02-2107,exact_match,order_match,1,C02-2107[],C02-2107,闭集唯一候选 C02-2107(编辑距离=0)，自动采用,待人工标注
+17,1,镜片种类,1.60v2-8,1.60MR-8球,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+17,2,加工要求,SM-HI,SHHT,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+17,3,新片投产,218.5,218.5,no_change,quantity_inference,0,,,无候选,待人工标注
+17,4,返工投产,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+17,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+17,6,打底,A,,no_change,quantity_inference,0,,,无候选,待人工标注
+17,7,加硬合格,211.5,211.5,no_change,quantity_inference,0,,,无候选,待人工标注
+17,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+17,9,加硬报废,7,7.0,no_change,quantity_inference,0,,,无候选,待人工标注
+17,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+17,11,留片,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+17,12,送一部事检不良,一,,no_change,quantity_inference,0,,,无候选,待人工标注
+17,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+18,0,订单编号,返2,返工,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+18,1,镜片种类,1.60-8,1.60MR-8短渐基,exact_match,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+18,2,加工要求,zm,EMI,no_change,process_match,0,,,已是业务规范写法，保持原值,待人工标注
+18,3,新片投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+18,4,返工投产,299,299.0,manual_review,quantity_inference,1,29.9[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+18,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+18,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+18,7,加硬合格,181,181.0,manual_review,quantity_inference,1,18.1[dot_before_last],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+18,8,垃圾点,,,manual_review,quantity_inference,1,8.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+18,9,加硬报废,18.5,18.5,no_change,quantity_inference,0,,,无候选,待人工标注
+18,10,返工退膜,99.5,99.5,no_change,quantity_inference,0,,,无候选,待人工标注
+18,11,留片,----,,no_change,quantity_inference,0,,,无候选,待人工标注
+18,12,送一部事检不良,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+18,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+19,0,订单编号,,,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+19,1,镜片种类,,,no_change,lens_parser,0,,,一次归一为空,待人工标注
+19,2,加工要求,,,unresolved,process_match,0,,,空值,待人工标注
+19,3,新片投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,4,返工投产,1,1.0,no_change,quantity_inference,0,,,无候选,待人工标注
+19,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,6,打底,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+19,7,加硬合格,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,9,加硬报废,SEEL,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,11,留片,A,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+19,13,备注,--,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+20,0,订单编号,,,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+20,1,镜片种类,S,S,no_change,lens_parser,0,,,一次归一输出≠1.60MR-8球模，不触发,待人工标注
+20,2,加工要求,,,unresolved,process_match,0,,,空值,待人工标注
+20,3,新片投产,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+20,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,5,旋涂,_,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+20,6,打底,一,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+20,7,加硬合格,,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,10,返工退膜,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+20,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,12,送一部事检不良,-,,no_change,quantity_inference,0,,,无候选,待人工标注
+20,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+21,0,订单编号,,,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+21,1,镜片种类,,,no_change,lens_parser,0,,,一次归一为空,待人工标注
+21,2,加工要求,,,unresolved,process_match,0,,,空值,待人工标注
+21,3,新片投产,D,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,4,返工投产,,,manual_review,quantity_inference,1,2.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+21,5,旋涂,N,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,6,打底,TET,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,7,加硬合格,EE,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,8,垃圾点,,,manual_review,quantity_inference,1,7.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+21,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,12,送一部事检不良,,,no_change,quantity_inference,0,,,无候选,待人工标注
+21,13,备注,新,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+22,0,订单编号,,,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+22,1,镜片种类,,,no_change,lens_parser,0,,,一次归一为空,待人工标注
+22,2,加工要求,,,unresolved,process_match,0,,,空值,待人工标注
+22,3,新片投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,4,返工投产,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,5,旋涂,N,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,7,加硬合格,。,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,8,垃圾点,E,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,9,加硬报废,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+22,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+22,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注
+23,0,订单编号,MOS,MOS,no_change,order_match,0,,,非订单号格式，不吸附,待人工标注
+23,1,镜片种类,,,no_change,lens_parser,0,,,一次归一为空,待人工标注
+23,2,加工要求,,,unresolved,process_match,0,,,空值,待人工标注
+23,3,新片投产,L,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,4,返工投产,,,manual_review,quantity_inference,1,3.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+23,5,旋涂,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,6,打底,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,7,加硬合格,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,8,垃圾点,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,9,加硬报废,M,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,10,返工退膜,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,11,留片,,,no_change,quantity_inference,0,,,无候选,待人工标注
+23,12,送一部事检不良,,,manual_review,quantity_inference,1,1.0[multi_view],,数量只产候选 + 标复核，不覆盖原值,待人工标注
+23,13,备注,,,no_change,,0,,,非策略目标字段（备注等），保持原值,待人工标注

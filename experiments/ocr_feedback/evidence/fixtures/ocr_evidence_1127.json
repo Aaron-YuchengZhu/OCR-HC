@@ -1,0 +1,438 @@
+{
+  "schema": "ocr_evidence/v1",
+  "generated_at": "2026-12-16T12:00:00+08:00",
+  "source_dir": "experiments/ocr_optimization/reports",
+  "output_dir": "experiments/ocr_feedback/store",
+  "recognize_sha256": null,
+  "ocr_engine": "fixture:baseline1127",
+  "images": [
+    {
+      "rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "sha256": "211a30e0ce35f933c515ceab922d46407a83497285f897d3d4d9445c6b808691",
+      "width": null,
+      "height": null,
+      "kind": "hard"
+    }
+  ],
+  "records": [
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 1,
+      "grid_col": 1,
+      "field_name": "镜片种类",
+      "field_type": "text",
+      "raw_ocr": "1.60ve-84",
+      "original_value": "1.60ve-84",
+      "rule_value": null,
+      "confidence": 0.7489,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "1：60yee-8412",
+          "num": null,
+          "conf": 0.7345,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "1:60yee-8412",
+          "num": null,
+          "conf": 0.7321,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "1.60ve-84",
+          "num": null,
+          "conf": 0.7489,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "1:60pee -842",
+          "num": null,
+          "conf": 0.739,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "1:6oyee -84",
+          "num": null,
+          "conf": 0.7245,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "1.60-84",
+          "num": null,
+          "conf": 0.7866,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [
+        {
+          "code": "VIEW_CONFLICT",
+          "message": "六视图文本不一致（1.60ve-84 / 1:60yee-8412 / 1:60pee -842 等）",
+          "detail": {
+            "distinct": 6
+          }
+        }
+      ],
+      "suggested_candidates": [
+        {
+          "value": "1.60MR-8非",
+          "reason": "镜片类型规范化候选：1.60ve-84→1.60MR-8非（仅建议，不自动改值）",
+          "source": "pending_rule"
+        }
+      ]
+    },
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 2,
+      "grid_col": 3,
+      "field_name": "新片投产",
+      "field_type": "number",
+      "raw_ocr": "7005",
+      "original_value": "7005",
+      "rule_value": null,
+      "confidence": 0.9409,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "7005",
+          "num": 7005.0,
+          "conf": 0.8252,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "7005",
+          "num": 7005.0,
+          "conf": 0.9409,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "27005",
+          "num": 7005.0,
+          "conf": 0.8218,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "7OD5",
+          "num": null,
+          "conf": 0.7673,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "7OD5",
+          "num": null,
+          "conf": 0.691,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "7005",
+          "num": null,
+          "conf": 0.9117,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [
+        {
+          "code": "QTY_FORMAT_INVALID",
+          "message": "数量小数部分不是 .5 或整数（7005 读法异常）",
+          "detail": {
+            "raw": "7005"
+          }
+        },
+        {
+          "code": "QTY_OUT_OF_RANGE",
+          "message": "新片投产 7005 超出单票合理范围（待业务确认）",
+          "detail": {
+            "raw": "7005"
+          }
+        },
+        {
+          "code": "VIEW_CONFLICT",
+          "message": "六视图中 5 个读作 7005/7OD5，1 个读作 27005",
+          "detail": {
+            "distinct": 3
+          }
+        }
+      ],
+      "suggested_candidates": [
+        {
+          "value": "70.5",
+          "reason": "小数点丢失候选：7005→70.5（仅待业务确认的建议，不自动改值）",
+          "source": "pending_rule"
+        }
+      ]
+    },
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 6,
+      "grid_col": 2,
+      "field_name": "加工要求",
+      "field_type": "text",
+      "raw_ocr": "Dtm",
+      "original_value": "Dtm",
+      "rule_value": null,
+      "confidence": 0.9496,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.9496,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.879,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.8766,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.9819,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.8185,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "Dtm",
+          "num": null,
+          "conf": 0.9283,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [
+        {
+          "code": "PROCESS_NO_MATCH",
+          "message": "加工缩写 Dtm 未命中规范加工要求集合，fixture 参考规范化值候选 PEM",
+          "detail": {
+            "raw": "Dtm"
+          }
+        }
+      ],
+      "suggested_candidates": [
+        {
+          "value": "PEM",
+          "reason": "加工缩写规范化候选：Dtm→PEM（仅建议，不自动改值）",
+          "source": "pending_rule"
+        }
+      ]
+    },
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 6,
+      "grid_col": 3,
+      "field_name": "新片投产",
+      "field_type": "number",
+      "raw_ocr": "487",
+      "original_value": "487",
+      "rule_value": null,
+      "confidence": 0.9959,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "487",
+          "num": 487.0,
+          "conf": 0.9959,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "487",
+          "num": 487.0,
+          "conf": 0.9887,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "487",
+          "num": 487.0,
+          "conf": 0.9914,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "487",
+          "num": null,
+          "conf": 0.9998,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "487",
+          "num": null,
+          "conf": 0.9984,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "487",
+          "num": null,
+          "conf": 0.9943,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [],
+      "suggested_candidates": []
+    },
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 6,
+      "grid_col": 9,
+      "field_name": "加硬报废",
+      "field_type": "number",
+      "raw_ocr": "5",
+      "original_value": "5",
+      "rule_value": null,
+      "confidence": 0.9963,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "5",
+          "num": 5.0,
+          "conf": 0.9963,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "5",
+          "num": 5.0,
+          "conf": 0.9959,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "5.",
+          "num": 5.0,
+          "conf": 0.9203,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "5",
+          "num": null,
+          "conf": 0.991,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "5",
+          "num": null,
+          "conf": 0.9986,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "5.",
+          "num": null,
+          "conf": 0.8178,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [],
+      "suggested_candidates": []
+    },
+    {
+      "image_rel_path": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+      "grid_row": 7,
+      "grid_col": 0,
+      "field_name": "订单编号",
+      "field_type": "text",
+      "raw_ocr": "J0P2611039",
+      "original_value": "J0P2611039",
+      "rule_value": null,
+      "confidence": 0.9486,
+      "agree": 1,
+      "views": [
+        {
+          "view": "view_0",
+          "text": "J0P2611039",
+          "num": null,
+          "conf": 0.9465,
+          "source": "normal"
+        },
+        {
+          "view": "view_1",
+          "text": "J0P2611039",
+          "num": null,
+          "conf": 0.9432,
+          "source": "normal"
+        },
+        {
+          "view": "view_2",
+          "text": "J0P2611039",
+          "num": null,
+          "conf": 0.9486,
+          "source": "normal"
+        },
+        {
+          "view": "tight_view_0",
+          "text": "JOP2611039",
+          "num": null,
+          "conf": 0.9796,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_1",
+          "text": "JOP2611039",
+          "num": null,
+          "conf": 0.9764,
+          "source": "tight_crop"
+        },
+        {
+          "view": "tight_view_2",
+          "text": "JOP2611039",
+          "num": null,
+          "conf": 0.9808,
+          "source": "tight_crop"
+        }
+      ],
+      "views_source": "baseline",
+      "business_rule_flags": [],
+      "suggested_candidates": []
+    }
+  ],
+  "provenance": {
+    "fixture": true,
+    "not_current_production_output": true,
+    "source_file": "experiments/ocr_optimization/reports/baseline_records.json",
+    "source_image": "data/source/手写生产表/加硬生产记录表/生产记录表1127夜班.jpg",
+    "source_note": "由 1127 夜班 baseline_records.json 的 6 条真实历史记录裁剪/重组：views 逐项来自 baseline（views_source=baseline），未改动视图文本与置信度；business_rule_flags 与 suggested_candidates 为本 fixture 的人工标注，用于验证 Engine 队列/建议行为，不代表当前生产输出；rule_value 统一为 null。",
+    "golden_note": "baseline 中 golden 字段的 7005 仍为 7005.0（与 T1 §4.4 所述 7005 漏纠一致）；7005→70.5 仅为待业务确认建议，未写入 final/original。",
+    "fields_note": "原始 baseline 记录中 field 的新片投产/加工要求等名称保持原样；row/grid_j 为 baseline 的 grid 行号/列序号（与 OCR row 一致，grid_j 0 基）。"
+  }
+}

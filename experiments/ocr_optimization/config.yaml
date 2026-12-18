@@ -1,0 +1,20 @@
+# OCR-HC 第一阶段实验配置（声明式记录；权威 Python 常量在 kernel_setup.py）
+project_root: F:/WorkSpace/镀膜加硬/OCR-HC
+image_root: F:/WorkSpace/镀膜加硬/OCR-HC/data/source/手写生产表/加硬生产记录表
+image_baseline: 生产记录表1127夜班.jpg
+golden_json: F:/WorkSpace/镀膜加硬/OCR-HC/production/加硬表识别/data/golden.json
+scripts_dir: F:/WorkSpace/镀膜加硬/OCR-HC/production/加硬表识别/scripts
+pkgs_dir: F:/WorkSpace/镀膜加硬/OCR-HC/_pkgs
+model:
+  rec: F:/WorkSpace/镀膜加硬/OCR-HC/_pkgs/rapidocr/models/PP-OCRv6_rec_small.onnx
+  det_and_cls: 同目录下 det / cls 模型（load_rec 关闭 det/cls，只用 rec）
+reports_dir: F:/WorkSpace/镀膜加硬/OCR-HC/experiments/ocr_optimization/reports
+artifacts_dir: F:/WorkSpace/镀膜加硬/OCR-HC/experiments/ocr_optimization/data/artifacts
+random_seed: 20261214
+variants: [A, B, C, D, E, F, G]
+# 基线测量时的生产代码 sha256（T2 改动后需重测）
+code_sha256:
+  recognize.py: 40219f5a89dea35e6c30c7ba0f567b7bd2d05eb40d29a0c6ddc19dcd94a2b856
+  abbr_map.py: 8ae65e53bd235ad63ae05e4a3714168de6a2fbfb28fee2db4ae6de2abb04ef83
+  day_rules.py: 3806ad0ab8b29432350e2afc7253962f81034acf937ea56f80f9e9b2a292b7fa
+  golden.json: 54d48aba7035099edd72605b60d5a82fc586b6daebe8392a9395375290eb9f94

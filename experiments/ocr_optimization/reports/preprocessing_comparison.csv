@@ -1,0 +1,34 @@
+﻿方案,对应首轮命名,原始OCR,置信度,最终值,对4真错是否纠对,原本正确被弄坏数,新增纠对数,误纠例子,结论
+PA_B B.CLAHE,B_clahe,,,,纠对0/4 [无],8,1,行5 镜片种类: '1.60MR-8非'→'1:60yee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行9 加工要求: 'PSH-HT'→'P' (真值'PSHHT') | 行14 镜片种类: '1.60MR-8球UVPlus'→'1.60MR-8球 UV++' (真值'1.60MR-8球UVPlus'),6/新片投产:7005.0→7005.0(错); 7/新片投产:16.5→16.5(错); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+PA_C C.轻度去噪,E_median,,,,纠对0/4 [无],9,0,行5 镜片种类: '1.60MR-8非'→'1：60yee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行6 加硬合格: 69.5→6905.0 (真值69.5) | 行11 加工要求: 'PHC'→'P' (真值'PHC'),6/新片投产:7005.0→70.05(错); 7/新片投产:16.5→16.5(错); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+PA_D D.形态学增强,—,,,,纠对1/4 [7/新片投产],11,1,行5 镜片种类: '1.60MR-8非'→'1.60vee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行6 加硬合格: 69.5→6905.0 (真值69.5) | 行9 加工要求: 'PSH-HT'→'P' (真值'PSHHT'),6/新片投产:7005.0→7005.0(错); 7/新片投产:16.5→163.5(对); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+PA_E E.2倍放大,D_upscale,,,,纠对0/4 [无],10,0,行5 镜片种类: '1.60MR-8非'→'1：60yee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行6 加硬合格: 69.5→695.0 (真值69.5) | 行11 加工要求: 'PHC'→'P' (真值'PHC'),6/新片投产:7005.0→7005.0(错); 7/新片投产:16.5→16.5(错); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+PA_F F.3倍放大,—,,,,纠对0/4 [无],10,0,行5 镜片种类: '1.60MR-8非'→'1：60yee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行6 加硬合格: 69.5→695.0 (真值69.5) | 行11 加工要求: 'PHC'→'P' (真值'PHC'),6/新片投产:7005.0→7005.0(错); 7/新片投产:16.5→16.5(错); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+PA_G G.去表格线,—,,,,纠对0/4 [无],17,0,行5 镜片种类: '1.60MR-8非'→'1.60vee-8412' (真值'1.60MR-8非') | 行5 加工要求: 'HCT'→'HC' (真值'HCT') | 行6 加硬合格: 69.5→695.0 (真值69.5) | 行7 加硬合格: 160.5→1605.0 (真值160.5),6/新片投产:7005.0→None(错); 7/新片投产:16.5→6.5(错); 12/订单编号:ZW-480→'ZW-480'(错); 21/镜片种类:1.60MR-8球模→'1.60MR-8球模'(错)
+
+=== 4 真错逐格明细（原始OCR=单次best视图文本） ===
+成品行,字段,业务真值,基线final,方案,原始OCR,置信度,最终值,是否纠对,图像路径
+6,新片投产,70.5,7005.0,PA_B,7005,0.9381,7005.0,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_B.png
+6,新片投产,70.5,7005.0,PA_C,70.05,0.7933,70.05,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_C.png
+6,新片投产,70.5,7005.0,PA_D,7005,0.9348,7005.0,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_D.png
+6,新片投产,70.5,7005.0,PA_E,7005,0.8443,7005.0,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_E.png
+6,新片投产,70.5,7005.0,PA_F,7005,0.8431,7005.0,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_F.png
+6,新片投产,70.5,7005.0,PA_G,T0S,0.4644,,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r02_c03_新片投产_PA_G.png
+7,新片投产,163.5,16.5,PA_B,16.5,0.7883,16.5,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_B.png
+7,新片投产,163.5,16.5,PA_C,16.5,0.8044,16.5,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_C.png
+7,新片投产,163.5,16.5,PA_D,163.5,0.812,163.5,是,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_D.png
+7,新片投产,163.5,16.5,PA_E,16.5,0.8359,16.5,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_E.png
+7,新片投产,163.5,16.5,PA_F,16.5,0.8386,16.5,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_F.png
+7,新片投产,163.5,16.5,PA_G,6.5,0.8157,6.5,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r03_c03_新片投产_PA_G.png
+12,订单编号,EW-480,ZW-480,PA_B,ZW-480,0.9748,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_B.png
+12,订单编号,EW-480,ZW-480,PA_C,ZW-480,0.9902,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_C.png
+12,订单编号,EW-480,ZW-480,PA_D,ZW-480,0.9904,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_D.png
+12,订单编号,EW-480,ZW-480,PA_E,ZW-480,0.9896,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_E.png
+12,订单编号,EW-480,ZW-480,PA_F,ZW-480,0.9897,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_F.png
+12,订单编号,EW-480,ZW-480,PA_G,ZW-480,0.9791,ZW-480,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r08_c00_订单编号_PA_G.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_B,1.60,0.9518,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_B.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_C,1.60,0.883,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_C.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_D,1.60,0.8517,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_D.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_E,1.60,0.8732,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_E.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_F,1.60,0.8685,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_F.png
+21,镜片种类,1.60MR-8球,1.60MR-8球模,PA_G,1.60,0.9773,1.60MR-8球模,否,F:\WorkSpace\镀膜加硬\OCR-HC\experiments\ocr_optimization\data\artifacts\pa_variants\r17_c01_镜片种类_PA_G.png

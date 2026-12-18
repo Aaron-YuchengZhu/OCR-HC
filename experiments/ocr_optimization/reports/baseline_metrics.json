@@ -1,0 +1,2242 @@
+{
+  "total": 102,
+  "hit": 99,
+  "accuracy": 0.9706,
+  "cer_dist": 2,
+  "cer_len": 335,
+  "cer": 0.006,
+  "rows": 17,
+  "full_rows": 14,
+  "full_row_rate": 0.8235,
+  "per_field": {
+    "订单编号": {
+      "total": 17,
+      "hit": 16,
+      "accuracy": 0.9412
+    },
+    "镜片种类": {
+      "total": 17,
+      "hit": 16,
+      "accuracy": 0.9412
+    },
+    "加工要求": {
+      "total": 17,
+      "hit": 17,
+      "accuracy": 1.0
+    },
+    "新片投产": {
+      "total": 16,
+      "hit": 15,
+      "accuracy": 0.9375
+    },
+    "返工投产": {
+      "total": 1,
+      "hit": 1,
+      "accuracy": 1.0
+    },
+    "旋涂": {
+      "total": 0,
+      "hit": 0,
+      "accuracy": 0.0
+    },
+    "打底": {
+      "total": 0,
+      "hit": 0,
+      "accuracy": 0.0
+    },
+    "加硬合格": {
+      "total": 17,
+      "hit": 17,
+      "accuracy": 1.0
+    },
+    "垃圾点": {
+      "total": 3,
+      "hit": 3,
+      "accuracy": 1.0
+    },
+    "加硬报废": {
+      "total": 10,
+      "hit": 10,
+      "accuracy": 1.0
+    },
+    "返工退膜": {
+      "total": 3,
+      "hit": 3,
+      "accuracy": 1.0
+    },
+    "留片": {
+      "total": 1,
+      "hit": 1,
+      "accuracy": 1.0
+    },
+    "送一部事检不良": {
+      "total": 0,
+      "hit": 0,
+      "accuracy": 0.0
+    },
+    "备注": {
+      "total": 0,
+      "hit": 0,
+      "accuracy": 0.0
+    }
+  },
+  "strict": {
+    "total": 102,
+    "hit": 99,
+    "accuracy": 0.9706,
+    "cer_dist": 2,
+    "cer_len": 335,
+    "cer": 0.006,
+    "rows": 17,
+    "full_rows": 14,
+    "full_row_rate": 0.8235,
+    "per_field": {
+      "订单编号": {
+        "total": 17,
+        "hit": 16,
+        "accuracy": 0.9412
+      },
+      "镜片种类": {
+        "total": 17,
+        "hit": 16,
+        "accuracy": 0.9412
+      },
+      "加工要求": {
+        "total": 17,
+        "hit": 17,
+        "accuracy": 1.0
+      },
+      "新片投产": {
+        "total": 16,
+        "hit": 15,
+        "accuracy": 0.9375
+      },
+      "返工投产": {
+        "total": 1,
+        "hit": 1,
+        "accuracy": 1.0
+      },
+      "旋涂": {
+        "total": 0,
+        "hit": 0,
+        "accuracy": 0.0
+      },
+      "打底": {
+        "total": 0,
+        "hit": 0,
+        "accuracy": 0.0
+      },
+      "加硬合格": {
+        "total": 17,
+        "hit": 17,
+        "accuracy": 1.0
+      },
+      "垃圾点": {
+        "total": 3,
+        "hit": 3,
+        "accuracy": 1.0
+      },
+      "加硬报废": {
+        "total": 10,
+        "hit": 10,
+        "accuracy": 1.0
+      },
+      "返工退膜": {
+        "total": 3,
+        "hit": 3,
+        "accuracy": 1.0
+      },
+      "留片": {
+        "total": 1,
+        "hit": 1,
+        "accuracy": 1.0
+      },
+      "送一部事检不良": {
+        "total": 0,
+        "hit": 0,
+        "accuracy": 0.0
+      },
+      "备注": {
+        "total": 0,
+        "hit": 0,
+        "accuracy": 0.0
+      }
+    }
+  },
+  "norm": {
+    "total": 101,
+    "hit": 66,
+    "accuracy": 0.6535,
+    "cer_dist": 76,
+    "cer_len": 329,
+    "cer": 0.231,
+    "rows": 17,
+    "full_rows": 0,
+    "full_row_rate": 0.0,
+    "per_field": {
+      "订单编号": {
+        "total": 17,
+        "hit": 2,
+        "accuracy": 0.1176
+      },
+      "镜片种类": {
+        "total": 17,
+        "hit": 9,
+        "accuracy": 0.5294
+      },
+      "加工要求": {
+        "total": 17,
+        "hit": 7,
+        "accuracy": 0.4118
+      },
+      "新片投产": {
+        "total": 16,
+        "hit": 14,
+        "accuracy": 0.875
+      },
+      "加硬合格": {
+        "total": 17,
+        "hit": 17,
+        "accuracy": 1.0
+      },
+      "垃圾点": {
+        "total": 3,
+        "hit": 3,
+        "accuracy": 1.0
+      },
+      "加硬报废": {
+        "total": 10,
+        "hit": 10,
+        "accuracy": 1.0
+      },
+      "返工退膜": {
+        "total": 3,
+        "hit": 3,
+        "accuracy": 1.0
+      },
+      "返工投产": {
+        "total": 1,
+        "hit": 1,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "norm_detail": [
+    {
+      "row": 5,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 5,
+      "field": "镜片种类",
+      "final": "1.60MR-8非",
+      "business": "1.60MR-8非",
+      "hit": true
+    },
+    {
+      "row": 5,
+      "field": "加工要求",
+      "final": "HCT",
+      "business": "HCT",
+      "hit": true
+    },
+    {
+      "row": 5,
+      "field": "新片投产",
+      "final": 82.0,
+      "business": 82,
+      "hit": true
+    },
+    {
+      "row": 5,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "加硬合格",
+      "final": 76.0,
+      "business": 76,
+      "hit": true
+    },
+    {
+      "row": 5,
+      "field": "垃圾点",
+      "final": 6.0,
+      "business": 6,
+      "hit": true
+    },
+    {
+      "row": 5,
+      "field": "加硬报废",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 5,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 6,
+      "field": "镜片种类",
+      "final": "1.67MR-10非球",
+      "business": "1.67MR-10非UV",
+      "hit": false
+    },
+    {
+      "row": 6,
+      "field": "加工要求",
+      "final": "防雾膜PSH-HT",
+      "business": "PSHHT 防滑膜",
+      "hit": false
+    },
+    {
+      "row": 6,
+      "field": "新片投产",
+      "final": 7005.0,
+      "business": 70.5,
+      "hit": false
+    },
+    {
+      "row": 6,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "加硬合格",
+      "final": 69.5,
+      "business": 69.5,
+      "hit": true
+    },
+    {
+      "row": 6,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "加硬报废",
+      "final": 1.0,
+      "business": 1,
+      "hit": true
+    },
+    {
+      "row": 6,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 6,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 7,
+      "field": "镜片种类",
+      "final": "1.6MR-8球Plus",
+      "business": "1.60MR-8Plus",
+      "hit": false
+    },
+    {
+      "row": 7,
+      "field": "加工要求",
+      "final": "PEM",
+      "business": "PEMI",
+      "hit": false
+    },
+    {
+      "row": 7,
+      "field": "新片投产",
+      "final": 16.5,
+      "business": 163.5,
+      "hit": false
+    },
+    {
+      "row": 7,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "加硬合格",
+      "final": 160.5,
+      "business": 160.5,
+      "hit": true
+    },
+    {
+      "row": 7,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "加硬报废",
+      "final": 3.0,
+      "business": 3,
+      "hit": true
+    },
+    {
+      "row": 7,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 7,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 8,
+      "field": "镜片种类",
+      "final": "1.67MR-10非球",
+      "business": "1.67MR-10非UV",
+      "hit": false
+    },
+    {
+      "row": 8,
+      "field": "加工要求",
+      "final": "防雾PEM",
+      "business": "PEMI防雾",
+      "hit": false
+    },
+    {
+      "row": 8,
+      "field": "新片投产",
+      "final": 6.0,
+      "business": 6,
+      "hit": true
+    },
+    {
+      "row": 8,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "加硬合格",
+      "final": 6.0,
+      "business": 6,
+      "hit": true
+    },
+    {
+      "row": 8,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "加硬报废",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 8,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 9,
+      "field": "镜片种类",
+      "final": "1.60MR-8非",
+      "business": "1.60MR-8非Plus",
+      "hit": false
+    },
+    {
+      "row": 9,
+      "field": "加工要求",
+      "final": "PSH-HT",
+      "business": "PSHHT",
+      "hit": true
+    },
+    {
+      "row": 9,
+      "field": "新片投产",
+      "final": 64.0,
+      "business": 64,
+      "hit": true
+    },
+    {
+      "row": 9,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "加硬合格",
+      "final": 64.0,
+      "business": 64,
+      "hit": true
+    },
+    {
+      "row": 9,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "加硬报废",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 9,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "订单编号",
+      "final": "VZ订单号",
+      "business": "VE订单要",
+      "hit": false
+    },
+    {
+      "row": 10,
+      "field": "镜片种类",
+      "final": "1.67MR-7非 uv400",
+      "business": "1.67MR-7非UV400",
+      "hit": true
+    },
+    {
+      "row": 10,
+      "field": "加工要求",
+      "final": "PEM",
+      "business": "PEMI",
+      "hit": false
+    },
+    {
+      "row": 10,
+      "field": "新片投产",
+      "final": 487.0,
+      "business": 487,
+      "hit": true
+    },
+    {
+      "row": 10,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "加硬合格",
+      "final": 436.5,
+      "business": 436.5,
+      "hit": true
+    },
+    {
+      "row": 10,
+      "field": "垃圾点",
+      "final": 45.5,
+      "business": 45.5,
+      "hit": true
+    },
+    {
+      "row": 10,
+      "field": "加硬报废",
+      "final": 5.0,
+      "business": 5,
+      "hit": true
+    },
+    {
+      "row": 10,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 10,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "订单编号",
+      "final": "J0P2611039",
+      "business": "JOP2611039",
+      "hit": false
+    },
+    {
+      "row": 11,
+      "field": "镜片种类",
+      "final": "1.60MR-8球模Plus",
+      "business": "1.60MR-8球模Plus",
+      "hit": true
+    },
+    {
+      "row": 11,
+      "field": "加工要求",
+      "final": "PHC",
+      "business": "PHC",
+      "hit": true
+    },
+    {
+      "row": 11,
+      "field": "新片投产",
+      "final": 1425.0,
+      "business": 1425,
+      "hit": true
+    },
+    {
+      "row": 11,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "加硬合格",
+      "final": 1421.0,
+      "business": 1421,
+      "hit": true
+    },
+    {
+      "row": 11,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "加硬报废",
+      "final": 4.0,
+      "business": 4,
+      "hit": true
+    },
+    {
+      "row": 11,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 11,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "订单编号",
+      "final": "ZW-480",
+      "business": "EW-480",
+      "hit": false
+    },
+    {
+      "row": 12,
+      "field": "镜片种类",
+      "final": "1.60MR-8非球Plus",
+      "business": "1.60MR-8非UVPlus",
+      "hit": false
+    },
+    {
+      "row": 12,
+      "field": "加工要求",
+      "final": "蓝膜PSH",
+      "business": "PSHHT 蓝膜",
+      "hit": false
+    },
+    {
+      "row": 12,
+      "field": "新片投产",
+      "final": 2524.0,
+      "business": 2524,
+      "hit": true
+    },
+    {
+      "row": 12,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "加硬合格",
+      "final": 2390.5,
+      "business": 2390.5,
+      "hit": true
+    },
+    {
+      "row": 12,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "加硬报废",
+      "final": 6.0,
+      "business": 6,
+      "hit": true
+    },
+    {
+      "row": 12,
+      "field": "返工退膜",
+      "final": 127.5,
+      "business": 127.5,
+      "hit": true
+    },
+    {
+      "row": 12,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 12,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "订单编号",
+      "final": "CI-148",
+      "business": "CI-148",
+      "hit": true
+    },
+    {
+      "row": 13,
+      "field": "镜片种类",
+      "final": "1.67MR-10非球",
+      "business": "1.67MR-10非UV",
+      "hit": false
+    },
+    {
+      "row": 13,
+      "field": "加工要求",
+      "final": "PSH",
+      "business": "PSHHT",
+      "hit": false
+    },
+    {
+      "row": 13,
+      "field": "新片投产",
+      "final": 1420.5,
+      "business": 1420.5,
+      "hit": true
+    },
+    {
+      "row": 13,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "加硬合格",
+      "final": 1318.5,
+      "business": 1318.5,
+      "hit": true
+    },
+    {
+      "row": 13,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "加硬报废",
+      "final": 9.5,
+      "business": 9.5,
+      "hit": true
+    },
+    {
+      "row": 13,
+      "field": "返工退膜",
+      "final": 92.5,
+      "business": 92.5,
+      "hit": true
+    },
+    {
+      "row": 13,
+      "field": "留片",
+      "final": 1.0,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 13,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 14,
+      "field": "镜片种类",
+      "final": "1.60MR-8球UVPlus",
+      "business": "1.60MR-8球UVPlus",
+      "hit": true
+    },
+    {
+      "row": 14,
+      "field": "加工要求",
+      "final": "防雾膜PSH-HT",
+      "business": "SHHT  防滑膜",
+      "hit": false
+    },
+    {
+      "row": 14,
+      "field": "新片投产",
+      "final": 31.5,
+      "business": 31.5,
+      "hit": true
+    },
+    {
+      "row": 14,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "加硬合格",
+      "final": 31.5,
+      "business": 31.5,
+      "hit": true
+    },
+    {
+      "row": 14,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "加硬报废",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 14,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 15,
+      "field": "镜片种类",
+      "final": "1.60MR-8球",
+      "business": "1.60MR-8球",
+      "hit": true
+    },
+    {
+      "row": 15,
+      "field": "加工要求",
+      "final": "防雾膜PSH-HT",
+      "business": "SHHT  防滑膜",
+      "hit": false
+    },
+    {
+      "row": 15,
+      "field": "新片投产",
+      "final": 221.0,
+      "business": 221,
+      "hit": true
+    },
+    {
+      "row": 15,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "加硬合格",
+      "final": 218.0,
+      "business": 218,
+      "hit": true
+    },
+    {
+      "row": 15,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "加硬报废",
+      "final": 3.0,
+      "business": 3,
+      "hit": true
+    },
+    {
+      "row": 15,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 15,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 16,
+      "field": "镜片种类",
+      "final": "1.60MR-8球60",
+      "business": "1.60MR-8球60",
+      "hit": true
+    },
+    {
+      "row": 16,
+      "field": "加工要求",
+      "final": "SH-HT",
+      "business": "SHHT",
+      "hit": true
+    },
+    {
+      "row": 16,
+      "field": "新片投产",
+      "final": 47.5,
+      "business": 47.5,
+      "hit": true
+    },
+    {
+      "row": 16,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "加硬合格",
+      "final": 47.5,
+      "business": 47.5,
+      "hit": true
+    },
+    {
+      "row": 16,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "加硬报废",
+      "final": 1.0,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 16,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 17,
+      "field": "镜片种类",
+      "final": "1.60MR-8",
+      "business": "1.60MR-8球UV",
+      "hit": false
+    },
+    {
+      "row": 17,
+      "field": "加工要求",
+      "final": "SH",
+      "business": "SHHT",
+      "hit": false
+    },
+    {
+      "row": 17,
+      "field": "新片投产",
+      "final": 50.0,
+      "business": 50,
+      "hit": true
+    },
+    {
+      "row": 17,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "加硬合格",
+      "final": 50.0,
+      "business": 50,
+      "hit": true
+    },
+    {
+      "row": 17,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "加硬报废",
+      "final": 1.0,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 17,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 18,
+      "field": "镜片种类",
+      "final": "1.67MR-7非",
+      "business": "1.67MR-7非",
+      "hit": true
+    },
+    {
+      "row": 18,
+      "field": "加工要求",
+      "final": "SH-HT",
+      "business": "SHHT",
+      "hit": true
+    },
+    {
+      "row": 18,
+      "field": "新片投产",
+      "final": 135.5,
+      "business": 135.5,
+      "hit": true
+    },
+    {
+      "row": 18,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "加硬合格",
+      "final": 135.5,
+      "business": 135.5,
+      "hit": true
+    },
+    {
+      "row": 18,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "加硬报废",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 18,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "订单编号",
+      "final": "订单号",
+      "business": "订单要",
+      "hit": false
+    },
+    {
+      "row": 19,
+      "field": "镜片种类",
+      "final": "1.60MR-8球",
+      "business": "1.60MR-8球",
+      "hit": true
+    },
+    {
+      "row": 19,
+      "field": "加工要求",
+      "final": "蓝SH",
+      "business": "SHHT蓝膜",
+      "hit": false
+    },
+    {
+      "row": 19,
+      "field": "新片投产",
+      "final": 49.0,
+      "business": 49,
+      "hit": true
+    },
+    {
+      "row": 19,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "加硬合格",
+      "final": 47.5,
+      "business": 47.5,
+      "hit": true
+    },
+    {
+      "row": 19,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "加硬报废",
+      "final": 1.5,
+      "business": 1.5,
+      "hit": true
+    },
+    {
+      "row": 19,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 19,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "订单编号",
+      "final": "OPT-595",
+      "business": "OPT-599",
+      "hit": false
+    },
+    {
+      "row": 20,
+      "field": "镜片种类",
+      "final": "1.60MR-8球",
+      "business": "1.60MR-8球",
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "加工要求",
+      "final": "特殊EMI",
+      "business": "特殊EMI",
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "新片投产",
+      "final": 965.5,
+      "business": 965.5,
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "返工投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "加硬合格",
+      "final": 932.5,
+      "business": 932.5,
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "垃圾点",
+      "final": 29.0,
+      "business": 29,
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "加硬报废",
+      "final": 4.0,
+      "business": 4,
+      "hit": true
+    },
+    {
+      "row": 20,
+      "field": "返工退膜",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 20,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "订单编号",
+      "final": "返工",
+      "business": "返工",
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "镜片种类",
+      "final": "1.60MR-8球模",
+      "business": "1.60MR-8球",
+      "hit": false
+    },
+    {
+      "row": 21,
+      "field": "加工要求",
+      "final": "EMI",
+      "business": "EMI",
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "新片投产",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "返工投产",
+      "final": 543.0,
+      "business": 543,
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "旋涂",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "打底",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "加硬合格",
+      "final": 412.0,
+      "business": 412,
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "垃圾点",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "加硬报废",
+      "final": 18.5,
+      "business": 18.5,
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "返工退膜",
+      "final": 112.5,
+      "business": 112.5,
+      "hit": true
+    },
+    {
+      "row": 21,
+      "field": "留片",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "送一部事检不良",
+      "final": null,
+      "business": null,
+      "hit": null
+    },
+    {
+      "row": 21,
+      "field": "备注",
+      "final": null,
+      "business": null,
+      "hit": null
+    }
+  ],
+  "classification": {
+    "counts": {
+      "placeholder": 12,
+      "caliber_diff": 19,
+      "real_error": 4
+    },
+    "items": {
+      "placeholder": [
+        {
+          "row": 5,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 6,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 7,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 8,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 9,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 10,
+          "field": "订单编号",
+          "final": "VZ订单号",
+          "business": "VE订单要",
+          "golden": "VZ订单号"
+        },
+        {
+          "row": 14,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 15,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 16,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 17,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 18,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        },
+        {
+          "row": 19,
+          "field": "订单编号",
+          "final": "订单号",
+          "business": "订单要",
+          "golden": "订单号"
+        }
+      ],
+      "caliber_diff": [
+        {
+          "row": 6,
+          "field": "镜片种类",
+          "final": "1.67MR-10非球",
+          "business": "1.67MR-10非UV",
+          "golden": "1.67MR-10非球"
+        },
+        {
+          "row": 6,
+          "field": "加工要求",
+          "final": "防雾膜PSH-HT",
+          "business": "PSHHT 防滑膜",
+          "golden": "防雾膜PSH-HT"
+        },
+        {
+          "row": 7,
+          "field": "镜片种类",
+          "final": "1.6MR-8球Plus",
+          "business": "1.60MR-8Plus",
+          "golden": "1.6MR-8球Plus"
+        },
+        {
+          "row": 7,
+          "field": "加工要求",
+          "final": "PEM",
+          "business": "PEMI",
+          "golden": "PEM"
+        },
+        {
+          "row": 8,
+          "field": "镜片种类",
+          "final": "1.67MR-10非球",
+          "business": "1.67MR-10非UV",
+          "golden": "1.67MR-10非球"
+        },
+        {
+          "row": 8,
+          "field": "加工要求",
+          "final": "防雾PEM",
+          "business": "PEMI防雾",
+          "golden": "防雾PEM"
+        },
+        {
+          "row": 9,
+          "field": "镜片种类",
+          "final": "1.60MR-8非",
+          "business": "1.60MR-8非Plus",
+          "golden": "1.60MR-8非"
+        },
+        {
+          "row": 10,
+          "field": "加工要求",
+          "final": "PEM",
+          "business": "PEMI",
+          "golden": "PEM"
+        },
+        {
+          "row": 11,
+          "field": "订单编号",
+          "final": "J0P2611039",
+          "business": "JOP2611039",
+          "golden": "J0P2611039"
+        },
+        {
+          "row": 12,
+          "field": "镜片种类",
+          "final": "1.60MR-8非球Plus",
+          "business": "1.60MR-8非UVPlus",
+          "golden": "1.60MR-8非球Plus"
+        },
+        {
+          "row": 12,
+          "field": "加工要求",
+          "final": "蓝膜PSH",
+          "business": "PSHHT 蓝膜",
+          "golden": "蓝膜PSH"
+        },
+        {
+          "row": 13,
+          "field": "镜片种类",
+          "final": "1.67MR-10非球",
+          "business": "1.67MR-10非UV",
+          "golden": "1.67MR-10非球"
+        },
+        {
+          "row": 13,
+          "field": "加工要求",
+          "final": "PSH",
+          "business": "PSHHT",
+          "golden": "PSH"
+        },
+        {
+          "row": 14,
+          "field": "加工要求",
+          "final": "防雾膜PSH-HT",
+          "business": "SHHT  防滑膜",
+          "golden": "防雾膜PSH-HT"
+        },
+        {
+          "row": 15,
+          "field": "加工要求",
+          "final": "防雾膜PSH-HT",
+          "business": "SHHT  防滑膜",
+          "golden": "防雾膜PSH-HT"
+        },
+        {
+          "row": 17,
+          "field": "镜片种类",
+          "final": "1.60MR-8",
+          "business": "1.60MR-8球UV",
+          "golden": "1.60MR-8"
+        },
+        {
+          "row": 17,
+          "field": "加工要求",
+          "final": "SH",
+          "business": "SHHT",
+          "golden": "SH"
+        },
+        {
+          "row": 19,
+          "field": "加工要求",
+          "final": "蓝SH",
+          "business": "SHHT蓝膜",
+          "golden": "蓝SH"
+        },
+        {
+          "row": 20,
+          "field": "订单编号",
+          "final": "OPT-595",
+          "business": "OPT-599",
+          "golden": "OPT-595"
+        }
+      ],
+      "real_error": [
+        {
+          "row": 6,
+          "field": "新片投产",
+          "final": 7005.0,
+          "business": 70.5,
+          "golden": 7005.0
+        },
+        {
+          "row": 7,
+          "field": "新片投产",
+          "final": 16.5,
+          "business": 163.5,
+          "golden": 163.5
+        },
+        {
+          "row": 12,
+          "field": "订单编号",
+          "final": "ZW-480",
+          "business": "EW-480",
+          "golden": "EW-480"
+        },
+        {
+          "row": 21,
+          "field": "镜片种类",
+          "final": "1.60MR-8球模",
+          "business": "1.60MR-8球",
+          "golden": "1.60MR-8球"
+        }
+      ]
+    }
+  },
+  "norm_accuracy": 0.6535,
+  "norm_cer": 0.231,
+  "norm_full_row_rate": 0.0,
+  "versions": {
+    "recognize.py": "40219f5a89dea35e6c30c7ba0f567b7bd2d05eb40d29a0c6ddc19dcd94a2b856",
+    "abbr_map.py": "8ae65e53bd235ad63ae05e4a3714168de6a2fbfb28fee2db4ae6de2abb04ef83",
+    "day_rules.py": "3806ad0ab8b29432350e2afc7253962f81034acf937ea56f80f9e9b2a292b7fa"
+  },
+  "meta": {
+    "image": "F:\\WorkSpace\\镀膜加硬\\OCR-HC\\源素材\\手写生产表\\加硬生产记录表\\生产记录表1127夜班.jpg",
+    "golden": "加硬表识别/data/golden.json",
+    "versions": {
+      "recognize.py": "40219f5a89dea35e6c30c7ba0f567b7bd2d05eb40d29a0c6ddc19dcd94a2b856",
+      "abbr_map.py": "8ae65e53bd235ad63ae05e4a3714168de6a2fbfb28fee2db4ae6de2abb04ef83",
+      "day_rules.py": "3806ad0ab8b29432350e2afc7253962f81034acf937ea56f80f9e9b2a292b7fa"
+    },
+    "ys": [
+      300,
+      499,
+      584,
+      667,
+      751,
+      834,
+      916,
+      996,
+      1078,
+      1162,
+      1245,
+      1327,
+      1408,
+      1487,
+      1566,
+      1648,
+      1731,
+      1815,
+      1898,
+      1980,
+      2063,
+      2145,
+      2231,
+      2315,
+      2399
+    ],
+    "xs": [
+      128,
+      447,
+      768,
+      1091,
+      1306,
+      1521,
+      1734,
+      1948,
+      2163,
+      2380,
+      2597,
+      2815,
+      3031,
+      3245,
+      3457
+    ],
+    "n_ys": 25,
+    "n_xs": 15,
+    "line_fix": [
+      0,
+      0
+    ],
+    "rebuilt_rows": 17,
+    "grid_to_成品": {
+      "1": 5,
+      "2": 6,
+      "3": 7,
+      "4": 8,
+      "5": 9,
+      "6": 10,
+      "7": 11,
+      "8": 12,
+      "9": 13,
+      "10": 14,
+      "11": 15,
+      "12": 16,
+      "13": 17,
+      "14": 18,
+      "15": 19,
+      "16": 20,
+      "17": 21
+    },
+    "artifacts": "F:\\WorkSpace\\镀膜加硬\\OCR-HC\\experiments\\ocr_optimization\\data\\artifacts"
+  },
+  "business_source": "F:\\WorkSpace\\镀膜加硬\\OCR-HC\\golden\\11月加硬生产记录表.xlsx",
+  "elapsed_sec": 0
+}
