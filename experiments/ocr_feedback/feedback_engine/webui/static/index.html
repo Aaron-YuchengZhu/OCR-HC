@@ -220,8 +220,7 @@
 
       <section class="panel train-models">
         <div class="train-models-head">
-          <h2>模型版本</h2>
-          <button id="trainExportAllBtn" class="btn small" type="button">一键导出未就绪模型</button>
+          <h2>模型版本（只读记录）</h2>
         </div>
         <div id="trainModels"></div>
       </section>
@@ -398,13 +397,15 @@
                 <span id="flagsBox" class="flag-chips"></span>
                 <button id="recropBtn" class="btn small ghost recrop-btn" type="button" title="裁图拆歪/裁到别处时：按表格线重新定位本格并重画裁图">重拆此格</button>
                 <button id="pruneRowsBtn" class="btn small ghost recrop-btn" type="button" title="按拆格约束取消本批次的表头行/废行（留审计，可撤销）">清理表头/废格</button>
-                <span class="bbox-nudge" title="裁图错位时手动微调（每次 6 像素）">
-                  <button id="nudgeUp" type="button" title="上移">↑</button>
-                  <button id="nudgeDown" type="button" title="下移">↓</button>
-                  <button id="nudgeLeft" type="button" title="左移">←</button>
-                  <button id="nudgeRight" type="button" title="右移">→</button>
-                  <button id="nudgeExpand" type="button" title="外扩">＋</button>
-                  <button id="nudgeShrink" type="button" title="内缩">－</button>
+                <span class="bbox-nudge" title="裁图错位时手动微调：点一下走一步，按住连续慢移；步长可改">
+                  <button id="nudgeUp" type="button" title="上移（按住连续慢移）">↑</button>
+                  <button id="nudgeDown" type="button" title="下移（按住连续慢移）">↓</button>
+                  <button id="nudgeLeft" type="button" title="左移（按住连续慢移）">←</button>
+                  <button id="nudgeRight" type="button" title="右移（按住连续慢移）">→</button>
+                  <button id="nudgeZoomIn" type="button" title="放大（内缩裁图，字变大；按住连续慢调）">＋</button>
+                  <button id="nudgeZoomOut" type="button" title="缩小（外扩裁图，字变小；按住连续慢调）">－</button>
+                  <input id="nudgeStep" class="nudge-step" type="number" min="1" max="60" value="6" title="微调步长（像素），可自行修改">
+                  <span class="nudge-step-label">px</span>
                 </span>
               </div>
               <div id="fieldRuleHint" class="field-rule-hint hidden"></div>

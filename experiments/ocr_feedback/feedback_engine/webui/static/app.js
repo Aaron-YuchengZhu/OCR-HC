@@ -201,7 +201,6 @@
     trainAdviceText: $('trainAdviceText'),
     trainAdviceBtn: $('trainAdviceBtn'),
     trainModels: $('trainModels'),
-    trainExportAllBtn: $('trainExportAllBtn'),
     navOcrBtn: $('navOcrBtn'),
     ocrView: $('ocrView'),
     ocrError: $('ocrError'),
@@ -2186,11 +2185,34 @@
   const pruneBtn = document.getElementById('pruneRowsBtn');
   if (pruneBtn) pruneBtn.addEventListener('click', pruneInvalidRows);
 
-  // 单格裁图手动微调：原图弯折/拍歪导致自动网格错位时逐格复位
-  async function nudgeBbox(dx, dy, dw = 0, dh = 0) {
+  // 单格裁图手动微调：点一下走一步，按住连续慢移；步长可编辑并持久化
+  const NUDGE_STEP_KEY = 'ocrhc_nudge_step';
+  const nudgeStepEl = document.getElementById('nudgeStep');
+  function getNudgeStep() {
+    const raw = nudgeStepEl ? Number(nudgeStepEl.value) : NaN;
+    let saved = 6;
+    try { saved = Number(localStorage.getItem(NUDGE_STEP_KEY)) || 6; } catch (_) { /* ignore */ }
+    let n = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : saved;
+    return Math.max(1, Math.min(60, n));
+  }
+  function saveNudgeStep() {
+    const n = getNudgeStep();
+    try { localStorage.setItem(NUDGE_STEP_KEY, String(n)); } catch (_) { /* ignore */ }
+    if (nudgeStepEl) nudgeStepEl.value = String(n);
+  }
+  if (nudgeStepEl) {
+    try {
+      const saved = Number(localStorage.getItem(NUDGE_STEP_KEY));
+      if (saved > 0) nudgeStepEl.value = String(Math.max(1, Math.min(60, Math.round(saved))));
+    } catch (_) { /* ignore */ }
+    nudgeStepEl.addEventListener('change', saveNudgeStep);
+    nudgeStepEl.addEventListener('blur', saveNudgeStep);
+  }
+  let nudgeInFlight = false;
+  async function nudgeBbox(dx, dy, dw = 0, dh = 0, quiet = false) {
     const cur = state.current;
-    if (!cur || state.busy) return;
-    setBusy(true);
+    if (!cur || nudgeInFlight) return;
+    nudgeInFlight = true;
     try {
       const payload = await api('/api/record/bbox', {
         method: 'POST',
@@ -2206,21 +2228,56 @@
         if (twin) { twin.bbox = d.bbox; twin.bbox_error = null; twin.bbox_source = 'recorded'; }
       }
       updateCrop();
-      showMessage('已微调裁图：' + JSON.stringify(d.bbox), 'ok');
+      if (!quiet) showMessage('已微调裁图：' + JSON.stringify(d.bbox), 'ok');
     } catch (err) {
       showMessage('微调裁图失败：' + formatApiError(err), 'warn');
     } finally {
-      setBusy(false);
-      if (state.currentInput) state.currentInput.focus({ preventScroll: true });
+      nudgeInFlight = false;
+      if (!quiet && state.currentInput) state.currentInput.focus({ preventScroll: true });
     }
   }
-  for (const [id, args] of Object.entries({
-    nudgeUp: [0, -6], nudgeDown: [0, 6], nudgeLeft: [-6, 0], nudgeRight: [6, 0],
-    nudgeExpand: [0, 0, 6, 4], nudgeShrink: [0, 0, -6, -4],
-  })) {
-    const b = document.getElementById(id);
-    if (b) b.addEventListener('click', () => nudgeBbox(...args));
+  // 方向单位向量 × 步长；＋=放大（内缩 bbox），－=缩小（外扩 bbox）
+  const NUDGE_UNITS = {
+    nudgeUp: [0, -1, 0, 0], nudgeDown: [0, 1, 0, 0],
+    nudgeLeft: [-1, 0, 0, 0], nudgeRight: [1, 0, 0, 0],
+    nudgeZoomIn: [0, 0, -1, -0.7], nudgeZoomOut: [0, 0, 1, 0.7],
+  };
+  let holdDelay = null;
+  let holdRepeat = null;
+  function stopNudgeHold() {
+    if (holdDelay) { clearTimeout(holdDelay); holdDelay = null; }
+    if (holdRepeat) { clearInterval(holdRepeat); holdRepeat = null; }
   }
+  function fireNudge(id, quiet) {
+    const u = NUDGE_UNITS[id];
+    if (!u) return;
+    const s = getNudgeStep();
+    nudgeBbox(Math.round(u[0] * s), Math.round(u[1] * s),
+              Math.round(u[2] * s), Math.round(u[3] * s), quiet);
+  }
+  for (const id of Object.keys(NUDGE_UNITS)) {
+    const b = document.getElementById(id);
+    if (!b) continue;
+    b.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      ev.preventDefault();
+      stopNudgeHold();
+      fireNudge(id, true);
+      holdDelay = setTimeout(() => {
+        holdRepeat = setInterval(() => fireNudge(id, true), 220);
+      }, 320);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
+      b.addEventListener(ev, stopNudgeHold);
+    }
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        fireNudge(id, false);
+      }
+    });
+  }
+  window.addEventListener('blur', stopNudgeHold);
 
   function updateCrop() {
     drawCrop();
@@ -3898,7 +3955,10 @@
   // ------------------------------------------------------------------
   const trainState = { jobs: [], selected: '', timer: null };
   const TRAIN_STATUS_LABEL = { queued: '排队中', running: '训练中', done: '完成', error: '失败', stopped: '已停止' };
-  function fmtTrainTime(s) { return String(s || '').replace('T', ' ').slice(5, 16); }
+  function fmtTrainTime(s) {
+    const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : String(s || '').replace('T', ' ').slice(0, 16);
+  }
 
   async function loadTrainView() {
     showViewAlert(els.trainError, els.trainMessage, '');
@@ -3988,7 +4048,8 @@
       nm.textContent = j.name || j.id;
       const sub = document.createElement('span');
       sub.className = 'job-sub';
-      sub.textContent = fmtTrainTime(j.created_at) + (j.params && j.params.epochs ? ` · ${j.params.epochs}ep` : '');
+      sub.textContent = '开始 ' + fmtTrainTime(j.started_at || j.created_at)
+        + (j.params && j.params.epochs ? ` · ${j.params.epochs}ep` : '');
       main.append(st, nm, sub);
       main.addEventListener('click', () => { trainState.selected = j.id; renderTrainJobs(); refreshTrainJobDetail(); });
       item.appendChild(main);
@@ -4109,13 +4170,8 @@
           const warn = document.createElement('span');
           warn.className = 'muted small-note';
           warn.style.color = 'var(--red)';
-          warn.textContent = '权重缺失';
-          const rbtn = document.createElement('button');
-          rbtn.type = 'button';
-          rbtn.className = 'btn small';
-          rbtn.textContent = '重新导出';
-          rbtn.addEventListener('click', () => reexportModel(m.id || m.job_id, rbtn));
-          row.append(warn, rbtn);
+          warn.textContent = '权重缺失（仅记录）';
+          row.append(warn);
         }
         els.trainModels.appendChild(row);
       }
@@ -4357,23 +4413,6 @@
     if (!f) return;
     const g = guessCategoryByName(f.name);
     if (g && els.ocrCategory && els.ocrCategory.value !== g) els.ocrCategory.value = g;
-  });
-  if (els.trainExportAllBtn) els.trainExportAllBtn.addEventListener('click', async () => {
-    els.trainExportAllBtn.disabled = true;
-    showViewAlert(els.trainError, els.trainMessage, '正在导出所有未就绪的模型（可能需要一会儿）…', 'info');
-    try {
-      const p = await api('/api/train/models/export-all', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      const res = (p.data && p.data.results) || [];
-      const okN = res.filter((r) => r.ok === true && !r.skipped).length;
-      const bad = res.filter((r) => r.ok === false).map((r) => `${r.id}: ${r.error || ''}`).join('；');
-      showViewAlert(els.trainError, els.trainMessage,
-        `一键导出完成：新导出成功 ${okN} 个` + (bad ? `，失败：${bad}` : ''), bad ? 'warn' : 'ok');
-      await loadTrainModels();
-    } catch (err) {
-      showViewAlert(els.trainError, els.trainMessage, '一键导出失败：' + formatApiError(err), 'error');
-    } finally {
-      els.trainExportAllBtn.disabled = false;
-    }
   });
   if (els.trainAdviceBtn) els.trainAdviceBtn.addEventListener('click', () => {
     const j = trainState.detailJob;

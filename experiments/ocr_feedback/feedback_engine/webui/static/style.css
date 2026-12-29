@@ -733,8 +733,10 @@ main:focus { outline: none; }
 .dataset-summary strong { color: var(--ink); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
 .recrop-btn { margin-left: auto; }
 .bbox-nudge { display: inline-flex; align-items: center; gap: 2px; }
-.bbox-nudge button { padding: 2px 6px; font-size: 12px; line-height: 1.4; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
-.bbox-nudge button:hover { border-color: var(--primary-bg); color: var(--ink); }
+.bbox-nudge button { padding: 2px 6px; font-size: 12px; line-height: 1.4; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; user-select: none; touch-action: none; }
+.bbox-nudge button:hover, .bbox-nudge button:active { border-color: var(--primary-bg); color: var(--ink); }
+.bbox-nudge .nudge-step { width: 34px; margin-left: 4px; padding: 2px 3px; font-size: 12px; text-align: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.bbox-nudge .nudge-step-label { font-size: 11px; color: var(--ink-3); margin-left: 2px; }
 
 .batch-progress {
   margin-bottom: 10px; padding: 10px 14px;
@@ -850,8 +852,8 @@ main:focus { outline: none; }
 .train-models-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .train-models-head h2 { margin: 0; }
 
-/* 全局等待提示：转圈 + 进度条（所有超过 250ms 的请求自动显示） */
-.wait-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 6px 16px; background: var(--primary-bg, #2b6cb0); color: #fff; font-size: 12.5px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+/* 全局等待提示：转圈 + 进度条（贴在顶栏下方，不遮挡导航/选择区） */
+.wait-bar { position: fixed; top: 56px; left: 0; right: 0; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 6px 16px; background: var(--primary-bg, #2b6cb0); color: #fff; font-size: 12.5px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
 .wait-bar.hidden { display: none; }
 .wait-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: ocr-spin .8s linear infinite; flex: none; }
 @keyframes ocr-spin { to { transform: rotate(360deg); } }
