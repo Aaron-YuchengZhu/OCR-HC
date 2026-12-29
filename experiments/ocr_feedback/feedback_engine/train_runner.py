@@ -289,35 +289,41 @@ def _infer_weights_present(infer_dir: Path) -> bool:
 
 
 def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path, py: Path) -> Path:
-    """导出 inference 模型。先默认（PIR），若只落了 inference.yml 再试旧 IR 模式（export_with_pir=False）。"""
+    """导出 inference 模型。
+
+    走自研的静态图导出通道（feedback_engine/export_static.py），而不是 PaddleOCR
+    官方的 tools/export_model.py：官方通道依赖 paddle 的 save 算子写盘，在 Windows
+    含中文路径下会静默失败，导出目录里只剩 inference.yml。
+    导出必须放在独立子进程里跑，因为它需要在 import paddle 之前设置环境变量。
+    """
     repo = job.root / ".paddle_train_repo"
     model_dir = job.root / "runs" / "models" / job.dir.name
     infer_dir = model_dir / "inference"
-    pretrained = str(best_model.with_suffix(""))  # 去掉扩展名
-    base_cmd = [str(py), "tools/export_model.py", "-c", str(cfg_path),
-                "-o", f"Global.pretrained_model={pretrained}",
-                f"Global.save_inference_dir={infer_dir}"]
-    attempts = [base_cmd, base_cmd + ["Global.export_with_pir=False"]]
-    for n, cmd in enumerate(attempts, 1):
-        if infer_dir.exists():
-            shutil.rmtree(infer_dir, ignore_errors=True)
-        infer_dir.mkdir(parents=True, exist_ok=True)
-        _log(f"导出 inference 模型（第 {n} 次尝试）: " + " ".join(cmd))
-        try:
-            r = subprocess.run(cmd, cwd=str(repo), env=env)
-            rc = int(r.returncode or 0)
-        except Exception as exc:  # noqa: BLE001
-            _log(f"export_model 启动失败：{exc}")
-            rc = -1
-        try:
-            _log("导出目录内容: " + ", ".join(sorted(p.name for p in infer_dir.iterdir())))
-        except OSError:
-            pass
-        if rc == 0 and _infer_weights_present(infer_dir):
-            _log("导出成功，权重文件已生成：" + str(infer_dir))
-            return infer_dir
-        _log(f"导出未产出权重文件（退出码 {rc}），" + ("换旧 IR 模式重试…" if n < len(attempts) else "放弃导出"))
-    # 兜底：把训练权重拷到模型目录，便于以后手工导出（inference 目录仍只有 yml）
+    cli = Path(__file__).with_name("_export_cli.py")
+    cmd = [
+        str(py),
+        str(cli),
+        "--repo", str(repo),
+        "--cfg", str(cfg_path),
+        "--weights", str(best_model),
+        "--out", str(model_dir),
+    ]
+    _log("导出 inference 模型: " + " ".join(cmd))
+    try:
+        r = subprocess.run(cmd, cwd=str(repo), env=env)
+        rc = int(r.returncode or 0)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"export_cli 启动失败：{exc}")
+        rc = -1
+    try:
+        _log("导出目录内容: " + ", ".join(sorted(p.name for p in infer_dir.iterdir())))
+    except OSError:
+        pass
+    if rc == 0 and _infer_weights_present(infer_dir):
+        _log("导出成功，权重文件已生成：" + str(infer_dir))
+        return infer_dir
+    _log(f"导出未产出权重文件（退出码 {rc}）")
+    # 兜底：把训练权重拷到模型目录，便于以后手工导出
     try:
         shutil.copy2(best_model, model_dir / ("best_accuracy" + best_model.suffix))
     except OSError:
