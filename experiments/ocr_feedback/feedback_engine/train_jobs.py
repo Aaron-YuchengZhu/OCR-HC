@@ -19,6 +19,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import train_env
+
 TZ = timezone(timedelta(hours=8))
 TRAINS_REL = Path("runs/trains")
 MODELS_REL = Path("runs/models")
@@ -414,26 +416,12 @@ def detect_device() -> dict:
 
 
 def _paddle_cuda_available() -> bool:
-    """当前 paddle 是否真能跑 GPU；CPU 版 paddle 即使有显卡也只能跑 CPU。"""
+    """训练解释器的 paddle 是否真能跑 GPU；CPU 版 paddle 即使有显卡也只能跑 CPU。"""
     try:
-        import os
-        env = os.environ.copy()
-        paths = []
-        for n in (".paddle_gpu_env", ".paddle_train_deps", ".paddleocr_env", ".paddle_env", ".paddle_train_repo"):
-            p = Path(__file__).resolve().parents[3] / n
-            if p.is_dir():
-                paths.append(str(p))
-        env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         root = Path(__file__).resolve().parents[3]
-        dll_dirs = sorted(str(p) for p in (root / ".paddle_gpu_env" / "nvidia").glob("*/bin") if p.is_dir())
-        if dll_dirs:
-            env["PATH"] = os.pathsep.join(dll_dirs + [env.get("PATH", "")])
-        r = subprocess.run(
-            [sys.executable, "-c",
-             "import paddle, sys; sys.exit(0 if paddle.device.is_compiled_with_cuda() and paddle.device.cuda.device_count() > 0 else 1)"],
-            env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
-        )
-        return r.returncode == 0
+        py = train_env.resolve_train_python(root)
+        env = train_env.build_env(root, py)
+        return train_env.paddle_cuda_ok(py, env, timeout=120)
     except Exception:  # noqa: BLE001
         return False
 

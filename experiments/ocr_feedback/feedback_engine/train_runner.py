@@ -21,6 +21,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import train_env
+
 TZ = timezone(timedelta(hours=8))
 
 
@@ -52,9 +54,11 @@ def _import_yaml(job: Job):
         import yaml  # noqa: PLC0415
         return yaml
     except ImportError:
-        deps = job.root / ".paddle_train_deps"
-        if deps.is_dir() and str(deps) not in sys.path:
-            sys.path.insert(0, str(deps))
+        # 当前解释器没有 yaml：退到训练解释器的 site-packages
+        py = train_env.resolve_train_python(job.root)
+        sp = train_env.site_packages(py)
+        if sp is not None and str(sp) not in sys.path:
+            sys.path.insert(0, str(sp))
         import yaml  # noqa: PLC0415
         return yaml
 
@@ -180,8 +184,9 @@ def build_config(job: Job, stats: dict) -> Path:
     steps_per_epoch = max(1, stats["train"] // max(1, batch_size))
 
     g = cfg.setdefault("Global", {})
-    use_gpu = _paddle_cuda(_train_env(job))
-    _log(f"训练设备: {'GPU' if use_gpu else 'CPU'}（paddle CUDA 编译={use_gpu}）")
+    train_py = train_env.resolve_train_python(job.root)
+    _log(f"训练设备: {'GPU' if train_env.has_gpu_paddle(train_py) else 'CPU'}"
+         f"（解释器 {train_py.name}，运行期校验在 main()）")
     g["use_gpu"] = True  # 强制 GPU 训练；GPU 可用性由 main() 前置校验，绝不静默退化到 CPU
     g["epoch_num"] = epochs
     g["save_model_dir"] = str(out_dir)
@@ -239,70 +244,25 @@ def build_config(job: Job, stats: dict) -> Path:
 # ---------------------------------------------------------------------------
 # 3) 训练 / 导出
 # ---------------------------------------------------------------------------
-def _train_env(job: Job) -> dict:
-    env = os.environ.copy()
-    paths = []
-    for p in (job.root / ".paddle_gpu_env", job.root / ".paddle_train_deps",
-              job.root / ".paddleocr_env", job.root / ".paddle_env",
-              job.root / ".paddle_train_repo"):
-        if p.is_dir():
-            paths.append(str(p))
-    old = env.get("PYTHONPATH")
-    if old:
-        paths.append(old)
-    env["PYTHONPATH"] = os.pathsep.join(paths)
-    # CUDA 12.9 运行库 DLL（cublas/cudnn/cudart 等）需出现在 PATH 中
-    dll_dirs = sorted(str(p) for p in (job.root / ".paddle_gpu_env" / "nvidia").glob("*/bin") if p.is_dir())
-    if dll_dirs:
-        env["PATH"] = os.pathsep.join(dll_dirs + [env.get("PATH", "")])
-    env.setdefault("PYTHONIOENCODING", "utf-8")
-    # 避免 Windows 上 paddle 的临时目录问题
-    env.setdefault("FLAGS_call_stack_level", "2")
-    return env
+def _train_env(job: Job, py: Path) -> dict:
+    """训练子进程环境：依赖来自 py 自身的 site-packages，PYTHONPATH 只带 PaddleOCR 源码仓库。"""
+    return train_env.build_env(job.root, py)
 
 
-def _check_runtime(job: Job, env: dict) -> tuple[bool, str]:
-    try:
-        r = subprocess.run([sys.executable, "-c", "import paddle; print('paddle', paddle.__version__)"],
-                           env=env, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=180)
-    except Exception as exc:  # noqa: BLE001
-        return False, f"无法检测 paddle：{exc}"
-    out = (r.stdout or "").strip() or (r.stderr or "").strip()[-300:]
-    if r.returncode != 0:
-        return False, out
-    try:
-        r2 = subprocess.run(
-            [sys.executable, "-c",
-             "import paddle; print('cuda', paddle.device.is_compiled_with_cuda(), paddle.device.cuda.device_count())"],
-            env=env, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=180,
-        )
-        out2 = (r2.stdout or "").strip()
-        if out2:
-            out = out + " | " + out2.replace("\n", " ")
-    except Exception:  # noqa: BLE001
-        pass
-    return True, out
+def _check_runtime(job: Job, env: dict, py: Path) -> tuple[bool, str]:
+    info = train_env.paddle_version(py, env)
+    ok = train_env.paddle_cuda_ok(py, env)
+    return ok, info
 
 
-def _paddle_cuda(env: dict) -> bool:
+def _paddle_cuda(env: dict, py: Path) -> bool:
     """实际 paddle 构建是否支持 CUDA（硬件有显卡 ≠ paddle-gpu 已安装）。"""
-    try:
-        r = subprocess.run(
-            [sys.executable, "-c",
-             "import paddle, sys; sys.exit(0 if paddle.device.is_compiled_with_cuda() and paddle.device.cuda.device_count() > 0 else 1)"],
-            env=env, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=180,
-        )
-        return r.returncode == 0
-    except Exception:  # noqa: BLE001
-        return False
+    return train_env.paddle_cuda_ok(py, env)
 
 
-def run_training(job: Job, cfg_path: Path, env: dict) -> int:
+def run_training(job: Job, cfg_path: Path, env: dict, py: Path) -> int:
     repo = job.root / ".paddle_train_repo"
-    cmd = [sys.executable, "tools/train.py", "-c", str(cfg_path)]
+    cmd = [str(py), "tools/train.py", "-c", str(cfg_path)]
     _log("运行: " + " ".join(cmd) + f"  (cwd={repo})")
     r = subprocess.run(cmd, cwd=str(repo), env=env)
     return int(r.returncode or 0)
@@ -328,13 +288,13 @@ def _infer_weights_present(infer_dir: Path) -> bool:
     return False
 
 
-def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path) -> Path:
+def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path, py: Path) -> Path:
     """导出 inference 模型。先默认（PIR），若只落了 inference.yml 再试旧 IR 模式（export_with_pir=False）。"""
     repo = job.root / ".paddle_train_repo"
     model_dir = job.root / "runs" / "models" / job.dir.name
     infer_dir = model_dir / "inference"
     pretrained = str(best_model.with_suffix(""))  # 去掉扩展名
-    base_cmd = [sys.executable, "tools/export_model.py", "-c", str(cfg_path),
+    base_cmd = [str(py), "tools/export_model.py", "-c", str(cfg_path),
                 "-o", f"Global.pretrained_model={pretrained}",
                 f"Global.save_inference_dir={infer_dir}"]
     attempts = [base_cmd, base_cmd + ["Global.export_with_pir=False"]]
@@ -403,15 +363,17 @@ def main(job_dir_str: str) -> int:
         job.update(message="生成训练配置…")
         cfg_path = build_config(job, stats)
         _log("配置已生成: " + str(cfg_path))
-        env = _train_env(job)
-        ok, info = _check_runtime(job, env)
+        py = train_env.resolve_train_python(job.root)
+        _log("训练解释器: " + str(py))
+        env = _train_env(job, py)
+        ok, info = _check_runtime(job, env, py)
         _log("运行环境: " + info)
         if not ok:
             raise RuntimeError("训练环境不可用（需要 paddlepaddle-gpu）：" + info)
-        if not _paddle_cuda(env):
-            raise RuntimeError("当前 paddle 为 CPU 版，已禁止 CPU 训练：请安装 paddlepaddle-gpu 到 .paddle_gpu_env")
+        if not _paddle_cuda(env, py):
+            raise RuntimeError("当前 paddle 为 CPU 版，已禁止 CPU 训练：请在 conda 环境安装 paddlepaddle-gpu")
         job.update(message="训练中…")
-        code = run_training(job, cfg_path, env)
+        code = run_training(job, cfg_path, env, py)
         if code != 0:
             raise RuntimeError(f"tools/train.py 退出码 {code}，见日志")
         best = _find_best_model(job.dir / "output")
@@ -419,7 +381,7 @@ def main(job_dir_str: str) -> int:
             raise RuntimeError("训练结束但未找到 model 产物（best_accuracy/latest）")
         best_acc = _parse_best_accuracy(log_path.read_text(encoding="utf-8", errors="replace"))
         job.update(message="导出 inference 模型…")
-        infer_dir = export_inference(job, cfg_path, env, best)
+        infer_dir = export_inference(job, cfg_path, env, best, py)
         model_dir = job.root / "runs" / "models" / job.dir.name
         meta = {
             "id": job.dir.name,
