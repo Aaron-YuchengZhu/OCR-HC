@@ -2123,6 +2123,32 @@
   }
   if (els.recropBtn) els.recropBtn.addEventListener('click', recropCurrent);
 
+  // 清理表头/废格：按行级约束取消表头行/废行，避免逐格重拆无效
+  async function pruneInvalidRows() {
+    if (!state.batchId || state.busy) return;
+    if (!window.confirm('按拆格约束清理本批次的表头行/废行？对应待核对格将标为已取消（留审计，可撤销）。')) return;
+    setBusy(true);
+    try {
+      const payload = await api(`/api/batch/${encodeURIComponent(state.batchId)}/prune-rows`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const d = payload.data || {};
+      showMessage(d.cancelled
+        ? `已清理 ${d.cancelled} 个表头/废格，剩余待核对 ${d.remaining_pending}`
+        : '没有需要清理的表头/废格', 'ok');
+      await refreshBatch({ resetIndex: true });
+      await loadBatches();
+    } catch (err) {
+      showMessage('清理表头/废格失败：' + formatApiError(err), 'warn');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pruneBtn = document.getElementById('pruneRowsBtn');
+  if (pruneBtn) pruneBtn.addEventListener('click', pruneInvalidRows);
+
   function updateCrop() {
     drawCrop();
   }

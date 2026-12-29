@@ -1023,6 +1023,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_batch_delete(parts[2], body)
             if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "reocr":
                 return self._handle_batch_reocr(parts[2], body)
+            if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "prune-rows":
+                return self._handle_batch_prune_rows(parts[2])
             if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "geometry-audit":
                 return self._handle_geometry_audit(parts[2], body)
             if parts == ["api", "dict", "confirm"]:
@@ -1504,6 +1506,28 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{record_id}", {"record_id": record_id})
         old = _parse_bbox(row["bbox"])
         kind = row["image_kind"]
+        from .. import grid_constraints  # noqa: PLC0415
+        rcon = _open_read(self._store())
+        try:
+            peers = [
+                dict(x) for x in rcon.execute(
+                    """SELECT r.image_path, r.grid_row, r.field_name, r.raw_ocr, r.field_type
+                       FROM review_records r JOIN images i ON i.image_id = r.image_id
+                       WHERE r.batch_id = ? AND r.image_path = ? AND r.grid_row = ?""",
+                    (row["batch_id"], row["image_path"], row["grid_row"]),
+                ).fetchall()
+            ]
+        finally:
+            rcon.close()
+        verdict = grid_constraints.classify_rows(peers, kind=kind).get(
+            (row["image_path"], int(row["grid_row"]))
+        )
+        if verdict and verdict[0] != "valid":
+            raise FeedbackError(
+                "RECROP_INVALID_ROW",
+                f"本行被拆格约束判为{verdict[0]}（{verdict[1]}），重拆此格无效；请用「清理表头/废格」",
+                {"label": verdict[0], "reason": verdict[1]},
+            )
         grids = self._geometry()._get_grids()
         new_bbox = None
         source = ""
@@ -1545,6 +1569,65 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 finally:
                     wcon.close()
         self._ok({"record_id": record_id, "old_bbox": old, "bbox": new_bbox, "changed": changed, "source": source})
+
+    def _handle_batch_prune_rows(self, batch_id: str):
+        """按拆格约束清理表头行/废行：把对应 pending 记录标为 cancelled（留审计，可撤销）。"""
+        from .. import grid_constraints  # noqa: PLC0415
+        root = self._root()
+        con = _open_read(self._store())
+        try:
+            _require_active_batch(con, batch_id)
+            rows = [
+                dict(r)
+                for r in con.execute(
+                    """SELECT r.record_id, r.image_path, r.grid_row, r.field_name, r.raw_ocr,
+                              r.field_type, r.review_status, i.kind AS image_kind
+                       FROM review_records r JOIN images i ON i.image_id = r.image_id
+                       WHERE r.batch_id = ? AND r.review_status = 'pending'
+                       ORDER BY r.image_path, r.grid_row, r.grid_col""",
+                    (batch_id,),
+                ).fetchall()
+            ]
+        finally:
+            con.close()
+        per_image: dict[tuple[str, str], list[dict]] = {}
+        for r in rows:
+            per_image.setdefault((r["image_path"], r["image_kind"]), []).append(r)
+        verdicts: dict[tuple[str, int], tuple[str, str]] = {}
+        for (image_path, kind), group in per_image.items():
+            verdicts.update(grid_constraints.classify_rows(group, kind=kind))
+        invalid = [k for k, v in verdicts.items() if v[0] != "valid"]
+        cancel_ids = {
+            r["record_id"] for r in rows
+            if verdicts.get((r["image_path"], int(r["grid_row"])), ("valid", ""))[0] != "valid"
+        }
+        with _WRITE_LOCK:
+            wcon = _open_write(self._store())
+            try:
+                for r in rows:
+                    if r["record_id"] not in cancel_ids:
+                        continue
+                    label, reason = verdicts[(r["image_path"], int(r["grid_row"]))]
+                    review_mod.decide(
+                        wcon, root, r["record_id"], "cancel",
+                        reason=f"拆格约束：{reason}", reviewer="constraint",
+                    )
+            finally:
+                wcon.close()
+        con = _open_read(self._store())
+        try:
+            summary = batch_summary(con, batch_id)
+        finally:
+            con.close()
+        self._ok({
+            "batch_id": batch_id,
+            "cancelled": len(cancel_ids),
+            "invalid_rows": [
+                {"image_path": k[0], "grid_row": k[1], "label": verdicts[k][0], "reason": verdicts[k][1]}
+                for k in sorted(invalid)
+            ],
+            "remaining_pending": summary.get("pending_work", summary.get("pending", 0)),
+        })
 
     # -- 上传新表（识别 → 入库 → 可选 VLM / golden 整表标注） ----------------
     def _handle_upload(self, body: dict):
