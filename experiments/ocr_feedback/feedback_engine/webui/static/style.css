@@ -33,11 +33,11 @@
   --violet: #52489A;
   --violet-soft: #EDEBFA;
 
-  --radius: 10px;
-  --radius-sm: 7px;
-  --shadow-card: 0 1px 2px rgba(22, 33, 43, .05);
-  --shadow-pop: 0 14px 34px rgba(22, 33, 43, .14), 0 2px 6px rgba(22, 33, 43, .08);
-  --focus: 0 0 0 3px rgba(29, 78, 122, .24);
+  --radius: 4px;
+  --radius-sm: 4px;
+  --shadow-card: none;
+  --shadow-pop: 0 6px 18px rgba(22, 33, 43, .16);
+  --focus: 0 0 0 2px rgba(29, 78, 122, .28);
 }
 
 [data-theme="dark"] {
@@ -68,8 +68,8 @@
   --violet-soft: #242047;
 
   --shadow-card: none;
-  --shadow-pop: 0 16px 40px rgba(0, 0, 0, .5);
-  --focus: 0 0 0 3px rgba(127, 180, 232, .3);
+  --shadow-pop: 0 6px 18px rgba(0, 0, 0, .45);
+  --focus: 0 0 0 2px rgba(127, 180, 232, .35);
 }
 
 * { box-sizing: border-box; }
@@ -258,7 +258,6 @@ main:focus { outline: none; }
   gap: 18px; margin-bottom: 18px;
 }
 .view-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-.view-sub { margin-top: 5px; font-size: 13px; color: var(--ink-2); max-width: 62ch; }
 .view-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
 /* ---------------------------------------------------------------- 批次 */
@@ -860,3 +859,48 @@ main:focus { outline: none; }
 .wait-track { flex: 1; height: 4px; border-radius: 999px; background: rgba(255,255,255,.25); overflow: hidden; }
 .wait-fill { display: block; height: 100%; width: 35%; border-radius: 999px; background: #fff; transition: width .25s ease; }
 .wait-fill.indeterminate { width: 35%; animation: ocr-indet 1.3s linear infinite; }
+
+/* ----------------------------------------------------------------
+   收敛：方角 / 无阴影 / 无多余标签 / 用布局表达关系 / 卡片不等大
+   ---------------------------------------------------------------- */
+.badge, .train-status, .rec-tag, .dict-tab-count,
+.dict-card-cat, .dict-card-tag, .progress-bar, .progress-fill,
+.batch-progress-track, .batch-progress-fill, .wait-track, .wait-fill,
+.dot, .segmented, .filter-chip { border-radius: 3px !important; }
+.badge:empty, .flag-chips:empty, .small-note:empty { display: none !important; }
+.panel, .batch-card, .metric-card, .empty-state, .upload-drop,
+.train-job-item, .train-advice, .onto-fields, .dict-empty, .dict-card {
+  border-radius: 4px;
+  box-shadow: none;
+}
+/* 不框套框：面板内的次级块只靠留白与细线分层 */
+.panel .panel, .panel .metric-card { border-color: var(--line); }
+.upload-panel .upload-opts-col { border: 0; background: transparent; padding: 0; }
+
+/* 卡片不等大：最新批次与首个指标占双列，其余紧凑排列 */
+@media (min-width: 900px) {
+  .batch-card:first-child { grid-column: span 2; }
+  .batch-card:first-child .source-table { font-size: 18px; }
+  .metrics-grid .metric-card:first-child { grid-column: span 2; }
+}
+.metrics-grid .metric-card { padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; }
+.metrics-grid .metric-card:first-child { border-bottom: 2px solid var(--primary-bg); }
+
+/* 等待条：贴在顶栏下方，细线进度，不遮导航、不发光、不投影 */
+.wait-bar {
+  top: 56px; z-index: 40; height: 30px; padding: 0 18px;
+  box-shadow: none; border-bottom: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink);
+}
+.wait-bar .wait-track { height: 2px; background: var(--sunken); }
+.wait-bar .wait-fill { background: var(--primary-bg); }
+.wait-spinner { border-color: var(--line-strong); border-top-color: var(--primary-bg); }
+.batch-card.has-pending, .train-job-item.selected, .list-row.selected td:first-child {
+  border-left: 3px solid var(--primary-bg);
+  box-shadow: none;
+}
+.train-job-item.selected { background: var(--surface-2); }
+.train-model-row { border-bottom: 1px solid var(--line); }
+.train-models-head { margin-bottom: 4px; }
+.train-job-item .job-ops button { border-color: transparent; background: transparent; }
+.train-job-item .job-ops button:hover { border-color: var(--line); background: var(--sunken); }

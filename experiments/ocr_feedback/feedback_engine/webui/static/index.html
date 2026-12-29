@@ -86,7 +86,6 @@
       <div class="view-head">
         <div>
           <h1>标注批次</h1>
-          <p class="view-sub">上传表照片，OCR 自动识别后进入校对。每确认一格，裁图就按真值重命名归档。</p>
         </div>
         <div class="view-head-actions">
           <button id="uploadToggleBtn" class="btn primary" type="button" aria-expanded="false" aria-controls="uploadPanel"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>上传新表</span></button>
@@ -101,7 +100,7 @@
             <label id="uploadDropZone" class="upload-drop" for="upImages">
               <svg class="icon upload-drop-icon" aria-hidden="true"><use href="#i-upload"/></svg>
               <span class="upload-drop-title">把表照片拖到这里，或点击选择</span>
-              <span class="upload-drop-hint">支持 .jpg / .jpeg，可多选；上传后自动 OCR，识别完直接进入校对</span>
+              <span class="upload-drop-hint">拍歪、纸张弯折也能传，确认前可逐格微调</span>
               <input id="upImages" type="file" multiple accept=".jpg,.jpeg" class="upload-file-input">
             </label>
             <ul id="upFileList" class="upload-file-list" aria-label="已选择的表照片"></ul>
@@ -121,7 +120,6 @@
               <label class="field">组<input id="upGroup" type="text" placeholder="如 E"></label>
             </div>
             <div class="upload-submit">
-              <span class="muted small-note">确认后的数据会自动计入训练数据集</span>
               <button id="upSubmitBtn" class="btn primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>上传并识别</span></button>
             </div>
           </div>
@@ -145,11 +143,9 @@
       <details id="metricsPanel" class="panel metrics-panel">
         <summary class="metrics-summary">
           <strong>效果指标</strong>
-          <span id="metricsBrief" class="muted small-note">预填准确率</span>
         </summary>
         <div class="metrics-body">
           <div class="metrics-head">
-            <span class="muted small-note">已隔离错位批次不计入</span>
             <span class="metrics-head-actions">
               <button id="metricsRebuildBtn" class="btn small ghost" type="button" title="按当前纠错记忆重建待核对记录的候选">重建记忆候选</button>
               <button id="metricsRefreshBtn" class="btn small ghost" type="button">刷新</button>
@@ -166,7 +162,6 @@
       <div class="view-head">
         <div>
           <h1>训练</h1>
-          <p class="view-sub">用已确认的复核数据微调识别模型（PaddleOCR rec）。数据集来自 runs/training/rec_gt.txt，已删除的批次不计入。</p>
         </div>
         <div class="view-head-actions">
           <button id="trainRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
@@ -179,10 +174,7 @@
 
       <section class="panel train-launch">
         <div class="train-launch-head">
-          <div>
-            <h2>开始一轮训练</h2>
-            <p class="muted small-note">已按当前设备和数据量自动推荐参数；直接点「开始训练」即可，需要时再展开高级设置。</p>
-          </div>
+          <h2>开始一轮训练</h2>
           <button id="trainStartBtn" class="btn primary train-start-btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>开始训练</span></button>
         </div>
         <div id="trainRecommend" class="train-rec"></div>
@@ -231,7 +223,6 @@
       <div class="view-head">
         <div>
           <h1>识别</h1>
-          <p class="view-sub">用指定模型对一张表照片跑一遍识别，逐行逐格核对——用来验证模型效果（只读，不写入复核库）。</p>
         </div>
       </div>
       <div id="ocrError" class="alert error hidden" role="alert"></div>
@@ -422,7 +413,7 @@
           </div>
 
           <div class="wb-inspector">
-            <div class="block-title">候选值 <span class="muted small-note">不自动预填 · 点击填入后可修改</span></div>
+            <div class="block-title">候选值</div>
             <div id="candidatesBox" class="candidates"></div>
             <div id="quickDictPanel" class="quick-dict-panel hidden" role="dialog" aria-label="实时加字典">
               <div class="quick-dict-head">
@@ -476,7 +467,7 @@
     <!-- ============================ 设置 · 本体归一 ============================ -->
     <section id="ontologyView" class="view hidden">
       <div class="view-head">
-        <div><h1>本体归一</h1><p class="view-sub">把同一字段的多种写法归并到一个标准值；只改标准值，不动人工复核字面值。</p></div>
+        <div><h1>本体归一</h1></div>
         <div class="view-head-actions">
           <button id="ontoInitBtn" class="btn small" type="button">按生产词典初始化</button>
           <button id="ontoRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
@@ -509,7 +500,7 @@
     <!-- ============================ 设置 · 识别规则 ============================ -->
     <section id="settingsView" class="view hidden">
       <div class="view-head">
-        <div><h1>识别规则</h1><p class="view-sub">决定哪些行属于表格正文，以及每列允许出现什么字符。</p></div>
+        <div><h1>识别规则</h1></div>
         <div class="view-head-actions">
           <button id="settingsSaveBtn" class="btn small primary" type="button">保存设置</button>
           <button id="settingsApplyBtn" class="btn small" type="button">保存并应用到批次</button>
@@ -540,7 +531,7 @@
     <!-- ============================ 设置 · 自动交付 ============================ -->
     <section id="deliveryView" class="view hidden">
       <div class="view-head">
-        <div><h1>自动交付</h1><p class="view-sub">每次确认后自动同步：裁图按复核值归档、真值字形字典、Paddle 训练清单。</p></div>
+        <div><h1>自动交付</h1></div>
         <div class="view-head-actions">
           <button id="deliverySyncBtn" class="btn small primary" type="button">立即同步</button>
           <button id="deliveryRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
@@ -563,7 +554,7 @@
     <!-- ============================ 设置 · 映射词典 ============================ -->
     <section id="dictView" class="view hidden">
       <div class="view-head">
-        <div><h1>映射词典</h1><p class="view-sub">OCR 手写简写 → 正确值。复习通过后作为候选提示。</p></div>
+        <div><h1>映射词典</h1></div>
       </div>
       <div class="dict-tabs" role="tablist" aria-label="字典分组">
         <button id="dictTabPending" class="dict-tab active" data-bucket="pending" type="button" role="tab" aria-selected="true">待处理 <span class="dict-tab-count" id="dictCountPending">0</span></button>

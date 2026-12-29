@@ -130,7 +130,6 @@
     batchSelCount: $('batchSelCount'),
     batchClearSelBtn: $('batchClearSelBtn'),
     metricsPanel: $('metricsPanel'),
-    metricsBrief: $('metricsBrief'),
     metricsRefreshBtn: $('metricsRefreshBtn'),
     metricsRebuildBtn: $('metricsRebuildBtn'),
     metricsCards: $('metricsCards'),
@@ -259,7 +258,7 @@
   let waitPending = 0;
   let waitTimer = null;
   let waitManual = false;
-  function setWait(label, pct) {
+  function setWait(label, pct, manual = false) {
     const bar = document.getElementById('waitBar');
     if (!bar) return;
     if (!label) {
@@ -267,7 +266,7 @@
       if (waitPending === 0) bar.classList.add('hidden');
       return;
     }
-    waitManual = true;
+    waitManual = manual;
     bar.classList.remove('hidden');
     const txt = document.getElementById('waitText');
     if (txt) txt.textContent = label;
@@ -280,11 +279,17 @@
   }
   function waitStart(label) {
     waitPending += 1;
-    if (waitPending === 1 && !waitManual) waitTimer = setTimeout(() => setWait(label || '处理中…', null), 250);
+    if (waitPending === 1 && !waitManual) {
+      waitTimer = setTimeout(() => setWait(label || '处理中…', null, false), 250);
+    }
   }
   function waitEnd() {
     waitPending = Math.max(0, waitPending - 1);
-    if (waitPending === 0 && !waitManual) { clearTimeout(waitTimer); waitTimer = null; setWait(''); }
+    if (waitPending === 0 && !waitManual) {
+      clearTimeout(waitTimer);
+      waitTimer = null;
+      setWait('');
+    }
   }
 
   async function api(path, options = {}) {
@@ -2978,6 +2983,7 @@
   function switchView(name) {
     if (window.__setSettingsMenuOpen) window.__setSettingsMenuOpen(false);
     state.view = name;
+    if (!waitManual) setWait('');   // 切页时清掉可能残留的自动等待条
     els.batchesView.classList.toggle('hidden', name !== 'batches');
     if (els.trainView) els.trainView.classList.toggle('hidden', name !== 'train');
     if (els.ocrView) els.ocrView.classList.toggle('hidden', name !== 'ocr');
@@ -3648,7 +3654,6 @@
         metricCard('人工矫正率', fmtPct(o.correction_rate),
           `${o.corrected ?? 0}/${scope.decided_records ?? 0} 格 · 已隔离 ${scope.blocked_records ?? 0} 条`),
       );
-      els.metricsBrief.textContent = `预填 ${fmtPct(o.prefill && o.prefill.accuracy)} · OCR ${fmtPct(o.raw_ocr && o.raw_ocr.accuracy)} · 记忆命中 ${fmtPct(m.hit_rate)}`;
       const src = o.prefill_by_source || {};
       const rows = Object.entries(src).map(([name, s]) =>
         `<tr><td>${escapeHtml(name)}</td><td class="num">${s.hit}/${s.total}</td><td class="num">${fmtPct(s.accuracy)}</td></tr>`).join('');
@@ -3659,7 +3664,6 @@
       els.metricsDetail.innerHTML = `<div>${escapeHtml(data.note || '')}</div>` +
         `<table><thead><tr><th>预填来源</th><th class="num">命中/总数</th><th class="num">准确率</th></tr></thead><tbody>${rows}</tbody></table>` + advice;
     } catch (err) {
-      els.metricsBrief.textContent = '指标加载失败';
       els.metricsDetail.textContent = '无法加载效果指标：' + formatApiError(err);
     }
   }
@@ -4062,11 +4066,11 @@
         b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
         ops.appendChild(b);
       };
-      op('✎', '重命名', () => renameTrainJob(j));
-      if (!active) op('▶', '启动此任务', () => startExistingTrainJob(j));
-      if (active) op('⏱', '定时结束', () => scheduleTrainStop(j));
-      if (j.scheduled_stop_at) op('⏱✕', '取消定时结束', () => cancelTrainSchedule(j));
-      op('✕', '删除任务', () => deleteTrainJob(j));
+      op('改名', '重命名', () => renameTrainJob(j));
+      if (!active) op('启动', '启动此任务', () => startExistingTrainJob(j));
+      if (active) op('定时', '定时结束', () => scheduleTrainStop(j));
+      if (j.scheduled_stop_at) op('取消定时', '取消定时结束', () => cancelTrainSchedule(j));
+      op('删除', '删除任务', () => deleteTrainJob(j));
       item.appendChild(ops);
       els.trainJobs.appendChild(item);
     }
@@ -4160,10 +4164,10 @@
         const acc = (typeof m.best_accuracy === 'number') ? m.best_accuracy : null;
         c.textContent = `${m.samples || 0} 样本 · best acc ${acc === null ? '?' : (acc * 100).toFixed(1) + '%'} · ${fmtTrainTime(m.created_at)}`;
         row.append(a, c, b);
-        if (acc !== null) {
+        if (acc !== null && acc < 0.7) {
           const tag = document.createElement('span');
-          tag.className = 'rec-tag ' + (acc < 0.7 ? 'bad' : (acc < 0.85 ? 'mid' : 'good'));
-          tag.textContent = (acc < 0.7 ? '不推荐实测' : (acc < 0.85 ? '可试用' : '推荐实测')) + ` · 预计成功率约 ${Math.round(acc * 100)}%`;
+          tag.className = 'rec-tag bad';
+          tag.textContent = '准确率偏低';
           row.append(tag);
         }
         if (m.ready === false) {
@@ -4180,7 +4184,7 @@
   async function reexportModel(id, btn) {
     if (!id || (btn && btn.disabled)) return;
     if (btn) btn.disabled = true;
-    setWait(`准备导出 ${id}…`, 0);
+    setWait(`准备导出 ${id}…`, 0, true);
     showViewAlert(els.trainError, els.trainMessage, `正在重新导出 ${id} 的 inference 模型…`, 'info');
     try {
       const p = await api('/api/train/models/' + encodeURIComponent(id) + '/export-job', {
@@ -4192,7 +4196,7 @@
         await new Promise((r) => setTimeout(r, 500));
         const q = (await api('/api/train/export-jobs/' + encodeURIComponent(eid))).data || {};
         const pct = Number(q.pct) || 0;
-        setWait(`导出 ${id} · ${q.stage || '进行中'} ${pct}%`, pct);
+        setWait(`导出 ${id} · ${q.stage || '进行中'} ${pct}%`, pct, true);
         if (q.status === 'done') { finished = q; break; }
         if (q.status === 'error') throw new Error(q.message || '导出失败');
       }
