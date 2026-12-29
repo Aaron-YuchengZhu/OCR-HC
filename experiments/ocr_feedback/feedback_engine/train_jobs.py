@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -362,8 +363,162 @@ def stop_job(root: Path, job_id: str) -> dict:
     job["status"] = "stopped"
     job["finished_at"] = _now()
     job["message"] = "已手动停止"
+    job.pop("scheduled_stop_at", None)
     _write_json(job_dir / "job.json", job)
+    _cancel_timer(job_id)
     return {"ok": True, "killed": killed}
+
+
+_TIMERS: dict[str, threading.Timer] = {}
+_TIMER_LOCK = threading.Lock()
+
+
+def _cancel_timer(job_id: str) -> None:
+    with _TIMER_LOCK:
+        t = _TIMERS.pop(job_id, None)
+    if t is not None:
+        t.cancel()
+
+
+def _scheduled_stop_worker(root_str: str, job_id: str) -> None:
+    _cancel_timer(job_id)
+    try:
+        stop_job(Path(root_str), job_id)
+        job_dir = _job_dir(Path(root_str), job_id)
+        job = _read_json(job_dir / "job.json")
+        if isinstance(job, dict):
+            job["status"] = "stopped"
+            job["message"] = "已定时结束"
+            _write_json(job_dir / "job.json", job)
+    except Exception:  # noqa: BLE001 - 定时线程不得拖垮服务
+        pass
+
+
+def rename_job(root: Path, job_id: str, name: str) -> dict:
+    job_dir = _job_dir(root, job_id)
+    job = _load_job(job_dir)
+    if job is None:
+        raise FileNotFoundError(job_id)
+    clean = str(name or "").strip()[:60]
+    if not clean:
+        raise ValueError("任务名称不能为空")
+    job["name"] = clean
+    _write_json(job_dir / "job.json", job)
+    return job
+
+
+def start_job(root: Path, job_id: str) -> dict:
+    """重启已停止/失败的任务（复用原 job_dir 的 dataset / config.yml）。"""
+    root = Path(root).resolve()
+    job_dir = _job_dir(root, job_id)
+    job = _load_job(job_dir)
+    if job is None:
+        raise FileNotFoundError(job_id)
+    if job.get("status") in ACTIVE_STATUSES:
+        return {"ok": False, "message": "任务已在运行中"}
+    if not (job_dir / "config.yml").is_file():
+        return {"ok": False, "message": "任务配置缺失，无法重启（请新建训练任务）"}
+    for other in list_jobs(root):
+        if other.get("id") != job_id and other.get("status") in ACTIVE_STATUSES:
+            return {"ok": False, "message": f"已有训练任务在进行中：{other.get('id')}"}
+    job["status"] = "queued"
+    job["started_at"] = None
+    job["finished_at"] = None
+    job["message"] = "重新启动中…"
+    job.pop("scheduled_stop_at", None)
+    _write_json(job_dir / "job.json", job)
+    with _SPAWN_LOCK:
+        pid = _spawn(root, job_dir)
+        job["pid"] = pid
+        job["status"] = "running" if pid else "error"
+        job["started_at"] = _now() if pid else None
+        if not pid:
+            job["message"] = "重启失败：无法启动训练子进程"
+        _write_json(job_dir / "job.json", job)
+    return {"ok": bool(pid), "job": job}
+
+
+def delete_job(root: Path, job_id: str, *, delete_model: bool = False) -> dict:
+    root = Path(root).resolve()
+    job_dir = _job_dir(root, job_id).resolve()
+    if job_dir.parent != (root / TRAINS_REL).resolve():
+        raise ValueError("非法任务目录")
+    job = _load_job(job_dir)
+    if job is None:
+        raise FileNotFoundError(job_id)
+    if job.get("status") in ACTIVE_STATUSES:
+        stop_job(root, job_id)
+    _cancel_timer(job_id)
+    shutil.rmtree(job_dir)
+    model_deleted = False
+    if delete_model:
+        mdir = (root / MODELS_REL / job_id).resolve()
+        if mdir.is_dir() and mdir.parent == (root / MODELS_REL).resolve():
+            shutil.rmtree(mdir)
+            model_deleted = True
+    return {"ok": True, "deleted": job_id, "model_deleted": model_deleted}
+
+
+def schedule_stop(root: Path, job_id: str, *, at: str | None = None,
+                  after_minutes: float | None = None) -> dict:
+    """设置定时结束：到点后停止训练子进程（写 stopped 状态）。"""
+    job_dir = _job_dir(root, job_id)
+    job = _load_job(job_dir)
+    if job is None:
+        raise FileNotFoundError(job_id)
+    if job.get("status") not in ACTIVE_STATUSES:
+        return {"ok": False, "message": "任务不在运行中，无法设置定时结束"}
+    if at:
+        dt = datetime.fromisoformat(str(at))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=TZ)
+    elif after_minutes is not None:
+        dt = datetime.now(TZ) + timedelta(minutes=float(after_minutes))
+    else:
+        raise ValueError("需要指定 at 或 after_minutes")
+    delay = (dt - datetime.now(TZ)).total_seconds()
+    if delay <= 0:
+        raise ValueError("定时结束时间必须晚于当前时间")
+    job["scheduled_stop_at"] = dt.isoformat(timespec="seconds")
+    _write_json(job_dir / "job.json", job)
+    _cancel_timer(job_id)
+    timer = threading.Timer(delay, _scheduled_stop_worker, (str(Path(root).resolve()), job_id))
+    timer.daemon = True
+    with _TIMER_LOCK:
+        _TIMERS[job_id] = timer
+    timer.start()
+    return {"ok": True, "scheduled_stop_at": job["scheduled_stop_at"]}
+
+
+def cancel_schedule(root: Path, job_id: str) -> dict:
+    job_dir = _job_dir(root, job_id)
+    job = _load_job(job_dir)
+    if job is None:
+        raise FileNotFoundError(job_id)
+    _cancel_timer(job_id)
+    job.pop("scheduled_stop_at", None)
+    _write_json(job_dir / "job.json", job)
+    return {"ok": True}
+
+
+def restore_schedules(root: Path) -> None:
+    """服务重启后恢复尚未到期的定时结束。"""
+    now = datetime.now(TZ)
+    for job in list_jobs(root):
+        at = job.get("scheduled_stop_at")
+        jid = job.get("id")
+        if not at or not jid or job.get("status") not in ACTIVE_STATUSES:
+            continue
+        try:
+            dt = datetime.fromisoformat(str(at))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=TZ)
+            if dt <= now:
+                stop_job(root, jid)
+                continue
+            schedule_stop(root, jid, at=dt.isoformat())
+        except Exception:  # noqa: BLE001
+            continue
 
 
 def list_models(root: Path) -> list[dict]:

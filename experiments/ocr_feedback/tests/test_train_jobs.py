@@ -55,3 +55,43 @@ class TrainJobsAdviceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrainJobsManageTest(unittest.TestCase):
+    def _make_job(self, root: Path, job_id: str = "t_0101_0000_aaaa", status: str = "done"):
+        d = root / "runs" / "trains" / job_id
+        d.mkdir(parents=True, exist_ok=True)
+        job = {"id": job_id, "name": "旧名称", "status": status, "created_at": "2026-12-29T00:00:00+08:00",
+               "started_at": None, "finished_at": None, "message": "", "params": {"epochs": 10}, "pid": None}
+        (d / "job.json").write_text(__import__("json").dumps(job, ensure_ascii=False), encoding="utf-8")
+        return d
+
+    def test_rename_and_delete(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            d = self._make_job(root)
+            renamed = train_jobs.rename_job(root, d.name, "新名称")
+            self.assertEqual(renamed["name"], "新名称")
+            self.assertEqual(train_jobs.get_job(root, d.name)["name"], "新名称")
+            res = train_jobs.delete_job(root, d.name)
+            self.assertTrue(res["ok"])
+            self.assertFalse(d.exists())
+
+    def test_schedule_stop(self):
+        import time
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            d = self._make_job(root, status="running")
+            res = train_jobs.schedule_stop(root, d.name, after_minutes=0.01)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["scheduled_stop_at"])
+            for _ in range(30):
+                if (d / "job.json").exists():
+                    j = __import__("json").loads((d / "job.json").read_text(encoding="utf-8"))
+                    if j.get("status") == "stopped":
+                        break
+                time.sleep(0.1)
+            j = __import__("json").loads((d / "job.json").read_text(encoding="utf-8"))
+            self.assertEqual(j["status"], "stopped")
+            self.assertEqual(j["message"], "已定时结束")
+            self.assertNotIn("scheduled_stop_at", j)

@@ -66,3 +66,18 @@ def test_classify_rows_groups_by_image_and_row():
 def test_hard_kind_not_classified():
     records = [{"image_path": "a.jpg", "grid_row": 1, **_rec("炉号", "炉号")}]
     assert gc.classify_rows(records, kind="hard") == {}
+
+
+def test_snap_bbox_uses_row_and_col_consensus():
+    records = []
+    # 同行 y=[100,180]、同列 x=[200,320] 的多数格
+    for row in (1, 2):
+        for col in (0, 1, 2):
+            records.append({"image_path": "a.jpg", "grid_row": row, "grid_col": col,
+                            "bbox": [200 + col * 120, 100 + (row - 1) * 80,
+                                     320 + col * 120, 180 + (row - 1) * 80]})
+    # 单格拆歪
+    records[2]["bbox"] = [250, 130, 400, 220]
+    out = gc.snap_bbox(records, image_path="a.jpg", grid_row=1, grid_col=2,
+                       current=records[2]["bbox"])
+    assert out == [440, 100, 560, 180]

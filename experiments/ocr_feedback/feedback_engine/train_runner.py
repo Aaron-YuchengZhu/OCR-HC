@@ -288,13 +288,15 @@ def _infer_weights_present(infer_dir: Path) -> bool:
     return False
 
 
-def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path, py: Path) -> Path:
+def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path, py: Path,
+                     progress=None) -> Path:
     """导出 inference 模型。
 
     走自研的静态图导出通道（feedback_engine/export_static.py），而不是 PaddleOCR
     官方的 tools/export_model.py：官方通道依赖 paddle 的 save 算子写盘，在 Windows
     含中文路径下会静默失败，导出目录里只剩 inference.yml。
     导出必须放在独立子进程里跑，因为它需要在 import paddle 之前设置环境变量。
+    ``progress(pct, stage)`` 可选，用于 WebUI 实时展示导出进度。
     """
     repo = job.root / ".paddle_train_repo"
     model_dir = job.root / "runs" / "models" / job.dir.name
@@ -309,9 +311,26 @@ def export_inference(job: Job, cfg_path: Path, env: dict, best_model: Path, py: 
         "--out", str(model_dir),
     ]
     _log("导出 inference 模型: " + " ".join(cmd))
+    phases = (
+        ("权重加载完成", 30), ("静态图构建完成", 55), ("参数同步", 75),
+        ("临时目录产物", 90), ("导出完成", 100),
+    )
+    if progress:
+        progress(5, "启动导出进程")
     try:
-        r = subprocess.run(cmd, cwd=str(repo), env=env)
-        rc = int(r.returncode or 0)
+        with subprocess.Popen(
+            cmd, cwd=str(repo), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
+        ) as proc:
+            for line in proc.stdout or []:
+                text = line.rstrip()
+                if text:
+                    _log(text)
+                if progress:
+                    for kw, pct in phases:
+                        if kw in text:
+                            progress(pct, kw)
+            rc = int(proc.wait() or 0)
     except Exception as exc:  # noqa: BLE001
         _log(f"export_cli 启动失败：{exc}")
         rc = -1

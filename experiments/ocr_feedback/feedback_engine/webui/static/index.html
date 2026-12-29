@@ -18,6 +18,11 @@
 </head>
 <body>
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
+  <div id="waitBar" class="wait-bar hidden" role="status" aria-live="polite">
+    <span class="wait-spinner" aria-hidden="true"></span>
+    <span id="waitText">处理中…</span>
+    <span class="wait-track"><span id="waitFill" class="wait-fill"></span></span>
+  </div>
 
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
@@ -393,6 +398,14 @@
                 <span id="flagsBox" class="flag-chips"></span>
                 <button id="recropBtn" class="btn small ghost recrop-btn" type="button" title="裁图拆歪/裁到别处时：按表格线重新定位本格并重画裁图">重拆此格</button>
                 <button id="pruneRowsBtn" class="btn small ghost recrop-btn" type="button" title="按拆格约束取消本批次的表头行/废行（留审计，可撤销）">清理表头/废格</button>
+                <span class="bbox-nudge" title="裁图错位时手动微调（每次 6 像素）">
+                  <button id="nudgeUp" type="button" title="上移">↑</button>
+                  <button id="nudgeDown" type="button" title="下移">↓</button>
+                  <button id="nudgeLeft" type="button" title="左移">←</button>
+                  <button id="nudgeRight" type="button" title="右移">→</button>
+                  <button id="nudgeExpand" type="button" title="外扩">＋</button>
+                  <button id="nudgeShrink" type="button" title="内缩">－</button>
+                </span>
               </div>
               <div id="fieldRuleHint" class="field-rule-hint hidden"></div>
               <div id="fieldValueError" class="field-value-error hidden" role="alert"></div>

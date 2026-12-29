@@ -68,6 +68,10 @@ _WRITE_LOCK = threading.Lock()
 _UPLOAD_JOBS: dict[str, dict] = {}
 _UPLOAD_JOBS_LOCK = threading.Lock()
 
+# 模型导出任务注册表（异步 + 进度百分比）
+_EXPORT_JOBS: dict[str, dict] = {}
+_EXPORT_JOBS_LOCK = threading.Lock()
+
 
 # ---------------------------------------------------------------------------
 # store helpers (same pattern as feedback_engine.cli)
@@ -604,6 +608,12 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 if job is None:
                     raise FeedbackError("JOB_NOT_FOUND", f"训练任务不存在：{parts[3]}", {"job_id": parts[3]})
                 return self._ok(job)
+            if len(parts) == 4 and parts[:3] == ["api", "train", "export-jobs"]:
+                with _EXPORT_JOBS_LOCK:
+                    ejob = dict(_EXPORT_JOBS.get(parts[3]) or {})
+                if not ejob:
+                    raise FeedbackError("JOB_NOT_FOUND", f"导出任务不存在：{parts[3]}", {"job_id": parts[3]})
+                return self._ok(ejob)
             if parts == ["api", "train", "models"]:
                 models = train_jobs.list_models(self._root())
                 for m in models:
@@ -930,6 +940,28 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             if len(parts) == 5 and parts[:3] == ["api", "train", "jobs"] and parts[4] == "stop":
                 res = train_jobs.stop_job(self._root(), parts[3])
                 return self._ok(res)
+            if len(parts) == 5 and parts[:3] == ["api", "train", "jobs"] and parts[4] in (
+                "rename", "start", "delete", "schedule-stop", "cancel-schedule"
+            ):
+                job_id, action = parts[3], parts[4]
+                if action == "rename":
+                    name = str(body.get("name") or "").strip()
+                    if not name:
+                        raise FeedbackError("VALIDATION_ERROR", "名称不能为空", {"path": "name"})
+                    return self._ok({"job": train_jobs.rename_job(self._root(), job_id, name)})
+                if action == "start":
+                    return self._ok(train_jobs.start_job(self._root(), job_id))
+                if action == "delete":
+                    return self._ok(train_jobs.delete_job(
+                        self._root(), job_id, delete_model=bool(body.get("delete_model"))
+                    ))
+                if action == "schedule-stop":
+                    return self._ok(train_jobs.schedule_stop(
+                        self._root(), job_id,
+                        at=body.get("at"), after_minutes=body.get("after_minutes"),
+                    ))
+                if action == "cancel-schedule":
+                    return self._ok(train_jobs.cancel_schedule(self._root(), job_id))
             if parts == ["api", "ocr", "test"]:
                 category = str(body.get("category") or "").strip()
                 name = str(body.get("name") or "image.jpg")
@@ -942,25 +974,19 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 job = ocr_test.start_job(self._root(), category, name, data_b64, model_id)
                 return self._ok({"job": {"id": job["id"], "status": job["status"]}})
             if len(parts) == 5 and parts[:3] == ["api", "train", "models"] and parts[4] == "export":
-                # 重新导出 inference 模型（训练后导出目录缺权重时用）
-                job_id = parts[3]
-                jd = self._root() / "runs" / "trains" / job_id
-                if not (jd / "job.json").is_file():
-                    raise FeedbackError("JOB_NOT_FOUND", f"训练任务不存在：{job_id}", {"job_id": job_id})
-                from .. import train_env as tenv  # noqa: PLC0415
-                from .. import train_runner as tr  # noqa: PLC0415
-                tjob = tr.Job(jd)
-                py = tenv.resolve_train_python(self._root())
-                cfg = jd / "config.yml"
-                best = tr._find_best_model(jd / "output") or None
-                if best is None or not cfg.is_file():
-                    raise FeedbackError("MODEL_NOT_FOUND", "找不到可导出的训练权重（output/best_accuracy）或 config.yml", {"job_id": job_id})
-                env = tr._train_env(tjob, py)
-                infer = tr.export_inference(tjob, cfg, env, best, py)
-                ready = ocr_test._model_weights_ready(infer)
-                if not ready:
-                    raise FeedbackError("EXPORT_FAILED", "导出命令执行了但目录里仍没有权重文件（inference.pdiparams/.pdmodel），见 runs/trains/<id>/log.txt", {"job_id": job_id})
-                return self._ok({"ok": True, "inference_dir": infer.relative_to(self._root()).as_posix() if infer.is_relative_to(self._root()) else str(infer)})
+                return self._ok({"ok": True, **self._export_model_sync(parts[3])})
+            if len(parts) == 5 and parts[:3] == ["api", "train", "models"] and parts[4] == "export-job":
+                eid = "exp_" + uuid.uuid4().hex[:12]
+                ejob = {
+                    "job_id": eid, "model_id": parts[3], "status": "running",
+                    "pct": 0, "stage": "排队中", "message": "", "inference_dir": "",
+                }
+                with _EXPORT_JOBS_LOCK:
+                    _EXPORT_JOBS[eid] = ejob
+                t = threading.Thread(target=self._export_worker, args=(ejob,), daemon=True,
+                                     name=f"export-{eid}")
+                t.start()
+                return self._ok({"job_id": eid, "status": "running"})
             if len(parts) == 4 and parts[:3] == ["api", "train", "models"] and parts[3] == "export-all":
                 # 一键导出：所有还没权重文件的模型都重新导出
                 from .. import train_env as tenv  # noqa: PLC0415
@@ -999,6 +1025,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_record_recheck(body)
             if parts == ["api", "record", "recrop"]:
                 return self._handle_record_recrop(body)
+            if parts == ["api", "record", "bbox"]:
+                return self._handle_record_bbox(body)
             if parts == ["api", "record", "flag"]:
                 return self._handle_record_flag(body)
             if parts == ["api", "upload"]:
@@ -1532,10 +1560,31 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         new_bbox = None
         source = ""
         if kind == "daily":
-            ev = self._evidence_bbox_for(row)
+            # 1) 同行 y 众数 + 同列 x 众数：单格被拆歪时拉回网格约束
+            box_rows = []
+            rcon = _open_read(self._store())
+            try:
+                box_rows = [
+                    dict(x) for x in rcon.execute(
+                        """SELECT r.image_path, r.grid_row, r.grid_col, r.bbox
+                           FROM review_records r JOIN images i ON i.image_id = r.image_id
+                           WHERE r.batch_id = ? AND r.image_path = ?""",
+                        (row["batch_id"], row["image_path"]),
+                    ).fetchall()
+                ]
+            finally:
+                rcon.close()
+            consensus = grid_constraints.snap_bbox(
+                box_rows, image_path=row["image_path"],
+                grid_row=int(row["grid_row"]), grid_col=int(row["grid_col"]), current=old,
+            )
+            if consensus is not None and (old is None or max(abs(a - b) for a, b in zip(consensus, old)) > 4):
+                new_bbox, source = consensus, "row_col_consensus"
+            # 2) 众数与当前一致时，回退 evidence 原始 bbox
+            ev = self._evidence_bbox_for(row) if new_bbox is None else None
             if ev is not None:
                 new_bbox, source = ev, "evidence"
-            elif old is not None:
+            elif new_bbox is None and old is not None:
                 try:
                     grid = grids._grid(row["image_path"], kind)
                     ys = list(grid.get("ys") or [])
@@ -1569,6 +1618,86 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 finally:
                     wcon.close()
         self._ok({"record_id": record_id, "old_bbox": old, "bbox": new_bbox, "changed": changed, "source": source})
+
+    def _handle_record_bbox(self, body: dict):
+        """人工微调单格 bbox：支持直接给 bbox 或给 dx/dy/dw/dh 增量。"""
+        record_id = body.get("record_id")
+        if not isinstance(record_id, str) or not record_id.strip():
+            raise FeedbackError("VALIDATION_ERROR", "record_id 必须是非空字符串", {"path": "record_id"})
+        con = _open_read(self._store())
+        try:
+            row = con.execute("SELECT bbox FROM review_records WHERE record_id=?", (record_id,)).fetchone()
+        finally:
+            con.close()
+        if row is None:
+            raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{record_id}", {"record_id": record_id})
+        old = _parse_bbox(row["bbox"])
+        if "bbox" in body:
+            raw = body["bbox"]
+            if not isinstance(raw, (list, tuple)) or len(raw) != 4:
+                raise FeedbackError("VALIDATION_ERROR", "bbox 必须是 4 个整数", {"path": "bbox"})
+            try:
+                new = [int(v) for v in raw]
+            except (TypeError, ValueError):
+                raise FeedbackError("VALIDATION_ERROR", "bbox 必须是 4 个整数", {"path": "bbox"}) from None
+        elif old is not None:
+            try:
+                dx = int(body.get("dx") or 0)
+                dy = int(body.get("dy") or 0)
+                dw = int(body.get("dw") or 0)
+                dh = int(body.get("dh") or 0)
+            except (TypeError, ValueError):
+                raise FeedbackError("VALIDATION_ERROR", "dx/dy/dw/dh 必须是整数", {"path": "dx"}) from None
+            new = [old[0] + dx - dw, old[1] + dy - dh, old[2] + dx + dw, old[3] + dy + dh]
+        else:
+            raise FeedbackError("BBOX_ERROR", "当前记录没有 bbox，无法微调")
+        if new[2] - new[0] < 12 or new[3] - new[1] < 8:
+            raise FeedbackError("VALIDATION_ERROR", "微调后格子过小", {"bbox": new})
+        with _WRITE_LOCK:
+            wcon = _open_write(self._store())
+            try:
+                wcon.execute("UPDATE review_records SET bbox=? WHERE record_id=?",
+                             (json.dumps(new), record_id))
+            finally:
+                wcon.close()
+        self._ok({"record_id": record_id, "old_bbox": old, "bbox": new, "changed": old != new})
+
+    def _export_model_sync(self, job_id: str, progress=None) -> dict:
+        """同步导出单模型，progress(pct, stage) 上报阶段进度。"""
+        from .. import train_env as tenv  # noqa: PLC0415
+        from .. import train_runner as tr  # noqa: PLC0415
+        root = self._root()
+        jd = root / "runs" / "trains" / job_id
+        if not (jd / "job.json").is_file():
+            raise FeedbackError("JOB_NOT_FOUND", f"训练任务不存在：{job_id}", {"job_id": job_id})
+        tjob = tr.Job(jd)
+        py = tenv.resolve_train_python(root)
+        cfg = jd / "config.yml"
+        best = tr._find_best_model(jd / "output") or None
+        if best is None or not cfg.is_file():
+            raise FeedbackError("MODEL_NOT_FOUND", "找不到可导出的训练权重（output/best_accuracy）或 config.yml",
+                                {"job_id": job_id})
+        env = tr._train_env(tjob, py)
+        infer = tr.export_inference(tjob, cfg, env, best, py, progress=progress)
+        if not ocr_test._model_weights_ready(infer):
+            raise FeedbackError("EXPORT_FAILED", "导出命令执行了但目录里仍没有权重文件（inference.pdiparams/.pdmodel），见 runs/trains/<id>/log.txt",
+                                {"job_id": job_id})
+        return {"inference_dir": infer.relative_to(root).as_posix() if infer.is_relative_to(root) else str(infer)}
+
+    def _export_worker(self, ejob: dict):
+        def progress(pct, stage):
+            ejob["pct"] = int(pct)
+            ejob["stage"] = str(stage)
+        try:
+            res = self._export_model_sync(ejob["model_id"], progress=progress)
+            ejob["inference_dir"] = res["inference_dir"]
+            ejob["status"] = "done"
+            ejob["pct"] = 100
+            ejob["stage"] = "完成"
+        except Exception as exc:  # noqa: BLE001
+            ejob["status"] = "error"
+            ejob["stage"] = "失败"
+            ejob["message"] = f"{type(exc).__name__}: {exc}"
 
     def _handle_batch_prune_rows(self, batch_id: str):
         """按拆格约束清理表头行/废行：把对应 pending 记录标为 cancelled（留审计，可撤销）。"""
@@ -2506,6 +2635,7 @@ def main(argv=None) -> int:
     try:
         root = _resolve_root_lenient(args.root)
         store = resolve_store_root(root, args.store)
+        train_jobs.restore_schedules(root)
         server = create_server(root, store, port=args.port)
     except FeedbackError as err:
         sys.stderr.write(f"启动失败：{err.code}: {err.message}\n")

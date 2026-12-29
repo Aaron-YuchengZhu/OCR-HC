@@ -64,6 +64,49 @@ def is_junk_row(records: list[dict]) -> bool:
     return not has_number
 
 
+def _mode(values: list[int]) -> int:
+    """取众数；并列时取中位数，避免单格离群值带偏整行。"""
+    if not values:
+        raise ValueError("empty values")
+    counts: dict[int, int] = {}
+    for v in values:
+        counts[int(v)] = counts.get(int(v), 0) + 1
+    top = max(counts.values())
+    cands = sorted(k for k, c in counts.items() if c == top)
+    return cands[len(cands) // 2]
+
+
+def snap_bbox(records: list[dict], *, image_path: str, grid_row: int, grid_col: int,
+              current: list[int] | None = None) -> list[int] | None:
+    """用同行 y 众数 + 同列 x 众数复位错位单格。
+
+    表格是规整网格：某一格被拆歪时，同行其他格的 y 边界与同列其他格的 x 边界
+    就是它的正确坐标。证据 bbox 本身错位时，这个约束能把它拉回网格。
+    """
+    row_boxes = [
+        r["bbox"] for r in records
+        if r.get("image_path") == image_path and int(r.get("grid_row") or 0) == int(grid_row)
+        and isinstance(r.get("bbox"), (list, tuple)) and len(r["bbox"]) == 4
+    ]
+    col_boxes = [
+        r["bbox"] for r in records
+        if r.get("image_path") == image_path and int(r.get("grid_col") or 0) == int(grid_col)
+        and isinstance(r.get("bbox"), (list, tuple)) and len(r["bbox"]) == 4
+    ]
+    if not row_boxes and not col_boxes:
+        return None
+    try:
+        x0 = _mode([b[0] for b in col_boxes]) if col_boxes else (current[0] if current else None)
+        x1 = _mode([b[2] for b in col_boxes]) if col_boxes else (current[2] if current else None)
+        y0 = _mode([b[1] for b in row_boxes]) if row_boxes else (current[1] if current else None)
+        y1 = _mode([b[3] for b in row_boxes]) if row_boxes else (current[3] if current else None)
+    except (TypeError, ValueError):
+        return None
+    if None in (x0, x1, y0, y1) or x1 - x0 < 8 or y1 - y0 < 8:
+        return None
+    return [int(x0), int(y0), int(x1), int(y1)]
+
+
 def classify_rows(records: list[dict], *, kind: str = "daily") -> dict[tuple[str, int], tuple[str, str]]:
     """按 (image_path, grid_row) 分组，返回 {key: (label, reason)}。
 

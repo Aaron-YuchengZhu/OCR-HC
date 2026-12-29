@@ -687,6 +687,144 @@ def daily_lines(img):
     return ys, xs
 
 
+# ---------- 拍歪/纸张弯折：局部曲线网格 + 双通道融合（2026-12-29） ----------
+# 全局投影只能给每条横/竖线一个平均坐标，纸面弯折时同一行不同列的真实格线
+# 会偏离 20~55px，平裁会把上一行手写字带进本格。全图透视矫正只修平面倾斜，
+# 修不了非线性弯折；死板按直线裁又会切掉出格手写。这里对每条格线做局部采样
+# 得到交点网格 (X[i,j], Y[i,j])，逐格做透视矫形，并只在平裁结果弱时启用，
+# 用置信度优势决定是否替换——直图纸零开销，弯折图不吃亏。
+
+def _line_masks_local(img):
+    """横线/竖线形态学响应图，供局部交点定位。"""
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    bw = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_MEAN_C,
+                               cv2.THRESH_BINARY_INV, 31, 12)
+    h, w = bw.shape
+    dh = cv2.dilate(bw, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 11)))
+    mh = cv2.morphologyEx(dh, cv2.MORPH_OPEN,
+                          cv2.getStructuringElement(cv2.MORPH_RECT, (max(200, w // 12), 1)))
+    mv = cv2.morphologyEx(bw, cv2.MORPH_OPEN,
+                          cv2.getStructuringElement(cv2.MORPH_RECT, (1, 60)))
+    return mh.astype(np.float32), mv.astype(np.float32)
+
+
+def _smooth_grid_line(a, conf, limit):
+    """3 点中值平滑 + 偏移钳位，防止手写笔画把网格点带飞。"""
+    out = a.copy()
+    for k in range(1, len(a) - 1):
+        if conf[k] > 0:
+            out[k] = np.median([a[k - 1], a[k], a[k + 1]])
+    return np.clip(out, a - limit, a + limit)
+
+
+def local_grid_points(img, ys, xs):
+    """求每个格线交点 (i,j) 的局部曲线坐标 X/Y 与弯折幅度 bend。
+
+    在全局交点附近的小窗里，用横/竖线形态学响应的峰值定位真实线位；
+    平滑 + 限幅 + 单调约束后返回。bend = 平均绝对偏移（px），
+    小于 8px 说明纸面基本平直，不必启用局部矫形。
+    """
+    mh, mv = _line_masks_local(img)
+    H, W = mh.shape
+    ny, nx = len(ys), len(xs)
+    ry = float(np.median(np.diff(ys))) if ny > 1 else 60.0
+    rx = float(np.median(np.diff(xs))) if nx > 1 else 100.0
+    dy = min(45, int(ry * 0.45))
+    dx = min(28, int(rx * 0.40))
+    wy = max(6, min(22, int(ry * 0.28)))
+    wx = max(6, min(24, int(rx * 0.25)))
+    gy = np.array(ys, dtype=np.float64)
+    gx = np.array(xs, dtype=np.float64)
+    Y = np.tile(gy[:, None], (1, nx))
+    X = np.tile(gx[None, :], (ny, 1))
+    conf_y = np.zeros((ny, nx), dtype=np.float64)
+    conf_x = np.zeros((ny, nx), dtype=np.float64)
+    for i, y0 in enumerate(ys):
+        for j, x0 in enumerate(xs):
+            xa, xb = max(0, int(x0) - wx), min(W, int(x0) + wx + 1)
+            ya, yb = max(0, int(y0) - dy), min(H, int(y0) + dy + 1)
+            if xa < xb and ya < yb:
+                win = mh[ya:yb, xa:xb]
+                prof = win.sum(axis=1)
+                k = int(np.argmax(prof))
+                if prof[k] >= max(8.0, 0.45 * (xb - xa) * (float(win.max()) * 0.35)):
+                    Y[i, j] = ya + k
+                    conf_y[i, j] = prof[k]
+            ya2, yb2 = max(0, int(y0) - wy), min(H, int(y0) + wy + 1)
+            xa2, xb2 = max(0, int(x0) - dx), min(W, int(x0) + dx + 1)
+            if xa2 < xb2 and ya2 < yb2:
+                win = mv[ya2:yb2, xa2:xb2]
+                prof = win.sum(axis=0)
+                k = int(np.argmax(prof))
+                if prof[k] >= max(8.0, 0.45 * (yb2 - ya2) * (float(win.max()) * 0.35)):
+                    X[i, j] = xa2 + k
+                    conf_x[i, j] = prof[k]
+    for i in range(ny):
+        Y[i] = _smooth_grid_line(Y[i], conf_y[i], dy)
+    for j in range(nx):
+        X[:, j] = _smooth_grid_line(X[:, j], conf_x[:, j], dx)
+    for i in range(ny):
+        for j in range(1, nx):
+            if X[i, j] - X[i, j - 1] < 8:
+                X[i, j] = X[i, j - 1] + 8
+    for j in range(nx):
+        for i in range(1, ny):
+            if Y[i, j] - Y[i - 1, j] < 8:
+                Y[i, j] = Y[i - 1, j] + 8
+    # 用「同一横线沿 x 的纵向跨度」中位数表征弯折，避免整体倾斜或单点噪声误触发
+    bend = float(np.percentile(np.ptp(Y, axis=1), 60))
+    return {"X": X, "Y": Y, "bend": bend}
+
+
+def rectify_cell(img, quad, pad=0.0):
+    """把局部四边形格矫形成正向矩形。pad>0 向外扩以兜住出格手写，<0 内缩去格线。"""
+    p = np.array(quad, dtype=np.float64)       # TL, TR, BR, BL
+    top = p[1] - p[0]
+    bot = p[2] - p[3]
+    left = p[3] - p[0]
+    right = p[2] - p[1]
+    w = (np.linalg.norm(top) + np.linalg.norm(bot)) / 2
+    h = (np.linalg.norm(left) + np.linalg.norm(right)) / 2
+    ux = top / max(np.linalg.norm(top), 1e-6) + bot / max(np.linalg.norm(bot), 1e-6)
+    ux /= max(np.linalg.norm(ux), 1e-6)
+    uy = left / max(np.linalg.norm(left), 1e-6) + right / max(np.linalg.norm(right), 1e-6)
+    uy /= max(np.linalg.norm(uy), 1e-6)
+    ex, ey = ux * (w * pad), uy * (h * pad)
+    src = np.array([p[0] - ex - ey, p[1] + ex - ey,
+                    p[2] + ex + ey, p[3] - ex + ey], dtype=np.float32)
+    ow = max(16, int(round(w * (1 + 2 * pad))))
+    oh = max(16, int(round(h * (1 + 2 * pad))))
+    scale = min(2.0, max(1.0, 220.0 / max(ow, 1)))
+    ow2, oh2 = int(round(ow * scale)), int(round(oh * scale))
+    dst = np.array([[0, 0], [ow2 - 1, 0], [ow2 - 1, oh2 - 1], [0, oh2 - 1]], dtype=np.float32)
+    M = cv2.getPerspectiveTransform(src, dst)
+    return cv2.warpPerspective(img, M, (ow2, oh2), flags=cv2.INTER_CUBIC,
+                               borderMode=cv2.BORDER_REPLICATE)
+
+
+def _cell_quad(grid, i, j):
+    X, Y = grid["X"], grid["Y"]
+    return [(X[i, j], Y[i, j]), (X[i, j + 1], Y[i, j + 1]),
+            (X[i + 1, j + 1], Y[i + 1, j + 1]), (X[i + 1, j], Y[i + 1, j])]
+
+
+def rectified_cell_text(rec, img, grid, i, j, baseline):
+    """平裁弱时启用局部矫形双视图；只有置信度明显胜出（或平裁空）才替换。"""
+    t1, s1, a1 = baseline
+    quad = _cell_quad(grid, i, j)
+    best = ("", 0.0, False)
+    for pad in (-0.04, 0.03):
+        cand = cell_text(rec, rectify_cell(img, quad, pad=pad))
+        if cand[1] > best[1]:
+            best = cand
+    t2, s2, a2 = best
+    if not t1 and t2 and s2 >= 0.5:
+        return t2, s2, a2
+    if t1 and t2 and s2 > s1 + 0.10:
+        return t2, s2, a2
+    return baseline
+
+
 # 表头印刷锚点 → 逻辑列号（PROFILES["B"]["cols"] 序号）
 # 优先级按「离数字结果块的距离」排：检验数量就在数字块第一列，最权威；
 # 镜片种类/加工要求紧邻其左；订单编号最靠左、且常与合并的「镀膜工号」表头串读，
@@ -795,9 +933,17 @@ def dr_extract(path, rec, use_anchors=True):
         shift, col_map, detail = detect_col_shift(img, ys, xs)
     else:
         shift, col_map, detail = 0, "fallback", "baseline (anchors disabled)"
+    # 纸张弯折矫形默认关闭（OCRHC_DEWARP=1 启用）：单张未标注弯折图实测
+    # 平均置信度 +11.7%、空格 18→14，但长手写订单编号存在语义回退，
+    # 需在标注集上 A/B 验证后再决定是否默认开启。
+    dewarp_on = os.environ.get("OCRHC_DEWARP", "0").strip().lower() in ("1", "true", "yes")
+    grid = local_grid_points(img, ys, xs) if (use_anchors and dewarp_on) else None
+    bent = grid is not None and grid["bend"] >= 25.0
+    bend_pad = int(min(45, grid["bend"])) if bent else 0
     rows = []
     for i in range(len(ys) - 1):
-        if _band_is_blank(img, ys[i] + 3, ys[i + 1] - 3, xs):
+        if _band_is_blank(img, max(0, ys[i] + 3 - bend_pad),
+                          min(img.shape[0], ys[i + 1] - 3 + bend_pad), xs):
             continue  # 空行：免逐格 OCR（以前空白行也要跑 22 格 × 3 视图 → 整张表几十秒）
         cells = {}
         cell_boxes = {}
@@ -810,7 +956,11 @@ def dr_extract(path, rec, use_anchors=True):
             if y1 - y0 < 8 or x1 - x0 < 8:
                 continue
             cell_boxes[cols[logical]] = [x0, y0, x1, y1]
-            t, s, agree = cell_text(rec, img[y0:y1, x0:x1])
+            base = cell_text(rec, img[y0:y1, x0:x1])
+            if bent and (not base[0] or base[1] < 0.85):
+                t, s, agree = rectified_cell_text(rec, img, grid, i, j, base)
+            else:
+                t, s, agree = base
             if not t:
                 continue
             num = parse_number(t) if cols[logical] in nums else None
@@ -852,7 +1002,9 @@ def dr_extract(path, rec, use_anchors=True):
             _EXTRACT_GEOM_HOOK(os.path.basename(path), row_no, i, cell_boxes)
     return {"file": os.path.basename(path), "kind": kind, "rows": rows,
             "n_lines": [len(ys), len(xs)], "line_fix": [0, 0],
-            "col_map": col_map, "col_shift": shift, "anchor_detail": detail}
+            "col_map": col_map, "col_shift": shift, "anchor_detail": detail,
+            "bend": round(grid["bend"], 1) if grid else 0.0,
+            "dewarp": bool(bent)}
 
 
 def qty_of(cells):

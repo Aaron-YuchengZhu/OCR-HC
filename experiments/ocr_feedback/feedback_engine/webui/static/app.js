@@ -256,33 +256,70 @@
   // ------------------------------------------------------------------
   // API helpers
   // ------------------------------------------------------------------
+  // 全局等待提示：任意请求超过 250ms 自动显示转圈 + 进度条，避免长等待无反馈
+  let waitPending = 0;
+  let waitTimer = null;
+  let waitManual = false;
+  function setWait(label, pct) {
+    const bar = document.getElementById('waitBar');
+    if (!bar) return;
+    if (!label) {
+      waitManual = false;
+      if (waitPending === 0) bar.classList.add('hidden');
+      return;
+    }
+    waitManual = true;
+    bar.classList.remove('hidden');
+    const txt = document.getElementById('waitText');
+    if (txt) txt.textContent = label;
+    const fill = document.getElementById('waitFill');
+    if (fill) {
+      const indeterminate = pct === null || pct === undefined;
+      fill.classList.toggle('indeterminate', indeterminate);
+      if (!indeterminate) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    }
+  }
+  function waitStart(label) {
+    waitPending += 1;
+    if (waitPending === 1 && !waitManual) waitTimer = setTimeout(() => setWait(label || '处理中…', null), 250);
+  }
+  function waitEnd() {
+    waitPending = Math.max(0, waitPending - 1);
+    if (waitPending === 0 && !waitManual) { clearTimeout(waitTimer); waitTimer = null; setWait(''); }
+  }
+
   async function api(path, options = {}) {
-    let res;
+    waitStart();
     try {
-      res = await fetch(path, options);
-    } catch (networkErr) {
-      const err = new Error('网络请求失败：' + networkErr.message);
-      err.code = 'NETWORK_ERROR';
-      throw err;
+      let res;
+      try {
+        res = await fetch(path, options);
+      } catch (networkErr) {
+        const err = new Error('网络请求失败：' + networkErr.message);
+        err.code = 'NETWORK_ERROR';
+        throw err;
+      }
+      let payload = null;
+      try {
+        payload = await res.json();
+      } catch (parseErr) {
+        const err = new Error(`服务响应不是 JSON（HTTP ${res.status}）`);
+        err.code = 'BAD_RESPONSE';
+        throw err;
+      }
+      if (!res.ok || !payload || payload.ok !== true) {
+        const raw = (payload && payload.error) || {};
+        let _msg = raw.message || raw.code || `请求失败（HTTP ${res.status}）`;
+        if (raw.code === 'USAGE' && /未知接口/.test(String(_msg))) _msg += '（服务端可能是旧进程，请重启 WebUI 后刷新本页）';
+        const err = new Error(_msg);
+        err.code = raw.code || `HTTP_${res.status}`;
+        err.details = raw.details || {};
+        throw err;
+      }
+      return payload;
+    } finally {
+      waitEnd();
     }
-    let payload = null;
-    try {
-      payload = await res.json();
-    } catch (parseErr) {
-      const err = new Error(`服务响应不是 JSON（HTTP ${res.status}）`);
-      err.code = 'BAD_RESPONSE';
-      throw err;
-    }
-    if (!res.ok || !payload || payload.ok !== true) {
-      const raw = (payload && payload.error) || {};
-      let _msg = raw.message || raw.code || `请求失败（HTTP ${res.status}）`;
-      if (raw.code === 'USAGE' && /未知接口/.test(String(_msg))) _msg += '（服务端可能是旧进程，请重启 WebUI 后刷新本页）';
-      const err = new Error(_msg);
-      err.code = raw.code || `HTTP_${res.status}`;
-      err.details = raw.details || {};
-      throw err;
-    }
-    return payload;
   }
 
   function formatApiError(err) {
@@ -2149,6 +2186,42 @@
   const pruneBtn = document.getElementById('pruneRowsBtn');
   if (pruneBtn) pruneBtn.addEventListener('click', pruneInvalidRows);
 
+  // 单格裁图手动微调：原图弯折/拍歪导致自动网格错位时逐格复位
+  async function nudgeBbox(dx, dy, dw = 0, dh = 0) {
+    const cur = state.current;
+    if (!cur || state.busy) return;
+    setBusy(true);
+    try {
+      const payload = await api('/api/record/bbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record_id: cur.record_id, dx, dy, dw, dh }),
+      });
+      const d = payload.data || {};
+      if (Array.isArray(d.bbox) && d.bbox.length === 4) {
+        cur.bbox = d.bbox;
+        cur.bbox_error = null;
+        cur.bbox_source = 'recorded';
+        const twin = (state.allItems || []).find((x) => x.record_id === cur.record_id);
+        if (twin) { twin.bbox = d.bbox; twin.bbox_error = null; twin.bbox_source = 'recorded'; }
+      }
+      updateCrop();
+      showMessage('已微调裁图：' + JSON.stringify(d.bbox), 'ok');
+    } catch (err) {
+      showMessage('微调裁图失败：' + formatApiError(err), 'warn');
+    } finally {
+      setBusy(false);
+      if (state.currentInput) state.currentInput.focus({ preventScroll: true });
+    }
+  }
+  for (const [id, args] of Object.entries({
+    nudgeUp: [0, -6], nudgeDown: [0, 6], nudgeLeft: [-6, 0], nudgeRight: [6, 0],
+    nudgeExpand: [0, 0, 6, 4], nudgeShrink: [0, 0, -6, -4],
+  })) {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener('click', () => nudgeBbox(...args));
+  }
+
   function updateCrop() {
     drawCrop();
   }
@@ -3902,9 +3975,11 @@
       return;
     }
     for (const j of trainState.jobs) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'train-job-item' + (j.id === trainState.selected ? ' selected' : '');
+      const item = document.createElement('div');
+      item.className = 'train-job-item' + (j.id === trainState.selected ? ' selected' : '');
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'job-main';
       const st = document.createElement('span');
       st.className = 'train-status ' + (j.status || '');
       st.textContent = TRAIN_STATUS_LABEL[j.status] || j.status || '';
@@ -3914,10 +3989,62 @@
       const sub = document.createElement('span');
       sub.className = 'job-sub';
       sub.textContent = fmtTrainTime(j.created_at) + (j.params && j.params.epochs ? ` · ${j.params.epochs}ep` : '');
-      btn.append(st, nm, sub);
-      btn.addEventListener('click', () => { trainState.selected = j.id; renderTrainJobs(); refreshTrainJobDetail(); });
-      els.trainJobs.appendChild(btn);
+      main.append(st, nm, sub);
+      main.addEventListener('click', () => { trainState.selected = j.id; renderTrainJobs(); refreshTrainJobDetail(); });
+      item.appendChild(main);
+      const ops = document.createElement('div');
+      ops.className = 'job-ops';
+      const active = j.status === 'queued' || j.status === 'running';
+      const op = (text, title, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text; b.title = title;
+        b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+        ops.appendChild(b);
+      };
+      op('✎', '重命名', () => renameTrainJob(j));
+      if (!active) op('▶', '启动此任务', () => startExistingTrainJob(j));
+      if (active) op('⏱', '定时结束', () => scheduleTrainStop(j));
+      if (j.scheduled_stop_at) op('⏱✕', '取消定时结束', () => cancelTrainSchedule(j));
+      op('✕', '删除任务', () => deleteTrainJob(j));
+      item.appendChild(ops);
+      els.trainJobs.appendChild(item);
     }
+  }
+  async function trainJobAction(j, action, body, okMsg) {
+    try {
+      const p = await api(`/api/train/jobs/${encodeURIComponent(j.id)}/${action}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+      });
+      const d = p.data || {};
+      showViewAlert(els.trainError, els.trainMessage, d.message && !d.ok ? d.message : okMsg, d.ok === false ? 'warn' : 'ok');
+      await loadTrainJobs();
+      if (trainState.selected === j.id) await refreshTrainJobDetail();
+    } catch (err) {
+      showViewAlert(els.trainError, els.trainMessage, `${okMsg}失败：${formatApiError(err)}`, 'error');
+    }
+  }
+  function renameTrainJob(j) {
+    const name = window.prompt('新的任务名称：', j.name || j.id);
+    if (!name || !name.trim() || name.trim() === j.name) return;
+    trainJobAction(j, 'rename', { name: name.trim() }, '已重命名');
+  }
+  function deleteTrainJob(j) {
+    if (!window.confirm(`确认删除训练任务「${j.name || j.id}」？此操作不可撤销。`)) return;
+    const delModel = window.confirm('是否同时删除该任务的模型产物目录？\n确定 = 同时删除，取消 = 仅删除任务记录');
+    trainJobAction(j, 'delete', { delete_model: delModel }, '已删除任务');
+  }
+  function startExistingTrainJob(j) {
+    trainJobAction(j, 'start', {}, '已重新启动任务');
+  }
+  function scheduleTrainStop(j) {
+    const v = window.prompt('多少分钟后自动结束训练？', '20');
+    if (!v) return;
+    const mins = Number(v);
+    if (!Number.isFinite(mins) || mins <= 0) { window.alert('请输入正数分钟'); return; }
+    trainJobAction(j, 'schedule-stop', { after_minutes: mins }, `已设置 ${mins} 分钟后自动结束`);
+  }
+  function cancelTrainSchedule(j) {
+    trainJobAction(j, 'cancel-schedule', {}, '已取消定时结束');
   }
   async function refreshTrainJobDetail() {
     if (!trainState.selected) { showEl(els.trainJobDetail, false); return; }
@@ -3926,7 +4053,8 @@
       const j = p.data || {};
       showEl(els.trainJobDetail, true);
       els.trainJobTitle.textContent = (j.name || j.id) + ' ';
-      els.trainJobMeta.textContent = `${TRAIN_STATUS_LABEL[j.status] || j.status || ''} · ${j.id} · ${j.message || ''}`;
+      const sched = j.scheduled_stop_at ? ` · 定时结束 ${fmtTrainTime(j.scheduled_stop_at)}` : '';
+      els.trainJobMeta.textContent = `${TRAIN_STATUS_LABEL[j.status] || j.status || ''} · ${j.id} · ${j.message || ''}${sched}`;
       els.trainJobLog.textContent = j.log_tail || '(暂无日志)';
       els.trainJobLog.scrollTop = els.trainJobLog.scrollHeight;
       els.trainJobStopBtn.classList.toggle('hidden', !(j.status === 'queued' || j.status === 'running'));
@@ -3996,16 +4124,29 @@
   async function reexportModel(id, btn) {
     if (!id || (btn && btn.disabled)) return;
     if (btn) btn.disabled = true;
+    setWait(`准备导出 ${id}…`, 0);
     showViewAlert(els.trainError, els.trainMessage, `正在重新导出 ${id} 的 inference 模型…`, 'info');
     try {
-      await api('/api/train/models/' + encodeURIComponent(id) + '/export', {
+      const p = await api('/api/train/models/' + encodeURIComponent(id) + '/export-job', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       });
+      const eid = p.data && p.data.job_id;
+      let finished = null;
+      for (let i = 0; i < 240; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        const q = (await api('/api/train/export-jobs/' + encodeURIComponent(eid))).data || {};
+        const pct = Number(q.pct) || 0;
+        setWait(`导出 ${id} · ${q.stage || '进行中'} ${pct}%`, pct);
+        if (q.status === 'done') { finished = q; break; }
+        if (q.status === 'error') throw new Error(q.message || '导出失败');
+      }
+      if (!finished) throw new Error('导出超时');
       showViewAlert(els.trainError, els.trainMessage, '已重新导出模型：' + id, 'ok');
       await loadTrainModels();
     } catch (err) {
       showViewAlert(els.trainError, els.trainMessage, '重新导出失败：' + formatApiError(err), 'error');
     } finally {
+      setWait('');
       if (btn) btn.disabled = false;
     }
   }
