@@ -947,22 +947,26 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 jd = self._root() / "runs" / "trains" / job_id
                 if not (jd / "job.json").is_file():
                     raise FeedbackError("JOB_NOT_FOUND", f"训练任务不存在：{job_id}", {"job_id": job_id})
+                from .. import train_env as tenv  # noqa: PLC0415
                 from .. import train_runner as tr  # noqa: PLC0415
                 tjob = tr.Job(jd)
+                py = tenv.resolve_train_python(self._root())
                 cfg = jd / "config.yml"
                 best = tr._find_best_model(jd / "output") or None
                 if best is None or not cfg.is_file():
                     raise FeedbackError("MODEL_NOT_FOUND", "找不到可导出的训练权重（output/best_accuracy）或 config.yml", {"job_id": job_id})
-                env = tr._train_env(tjob)
-                infer = tr.export_inference(tjob, cfg, env, best)
+                env = tr._train_env(tjob, py)
+                infer = tr.export_inference(tjob, cfg, env, best, py)
                 ready = ocr_test._model_weights_ready(infer)
                 if not ready:
                     raise FeedbackError("EXPORT_FAILED", "导出命令执行了但目录里仍没有权重文件（inference.pdiparams/.pdmodel），见 runs/trains/<id>/log.txt", {"job_id": job_id})
                 return self._ok({"ok": True, "inference_dir": infer.relative_to(self._root()).as_posix() if infer.is_relative_to(self._root()) else str(infer)})
             if len(parts) == 4 and parts[:3] == ["api", "train", "models"] and parts[3] == "export-all":
                 # 一键导出：所有还没权重文件的模型都重新导出
+                from .. import train_env as tenv  # noqa: PLC0415
                 from .. import train_runner as tr  # noqa: PLC0415
                 root = self._root()
+                py = tenv.resolve_train_python(root)
                 results = []
                 for m in train_jobs.list_models(root):
                     mid = str(m.get("id") or "")
@@ -980,8 +984,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                         if best is None or not cfg.is_file():
                             results.append({"id": mid, "ok": False, "error": "缺 config.yml 或训练权重"})
                             continue
-                        env = tr._train_env(tjob)
-                        tr.export_inference(tjob, cfg, env, best)
+                        env = tr._train_env(tjob, py)
+                        tr.export_inference(tjob, cfg, env, best, py)
                         ok = ocr_test._model_weights_ready(infer)
                         results.append({"id": mid, "ok": ok, "error": "" if ok else "导出后仍无权重文件（见日志）"})
                     except Exception as exc:  # noqa: BLE001
