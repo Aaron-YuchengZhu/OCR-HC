@@ -210,8 +210,24 @@ def _is_stats_empty(value) -> bool:
     return str(value if value is not None else "").strip().lower() in _EMPTY_STATS_VALUES
 
 
+_STATS_CORE_NUM_FIELDS = ("检验数量", "A", "B", "C", "返工", "报废", "加硬合格", "加硬报废", "留片")
+_STATS_NUM_RE = re.compile(r"^\d+(?:\.\d+)?$")
+
+
+def _has_core_numeric_data(group: list[dict]) -> bool:
+    """真实数据行即使镀膜工号/炉号漏读，检验数量/A 等核心数字格仍会有值。"""
+    for it in group:
+        if it["field_name"] not in _STATS_CORE_NUM_FIELDS:
+            continue
+        for key in ("final_value", "raw_ocr"):
+            v = str(it.get(key) or "").strip()
+            if _STATS_NUM_RE.fullmatch(v):
+                return True
+    return False
+
+
 def _mark_stats_rows(items: list[dict]) -> None:
-    """标记镀膜表统计行：三格关键字段任意两个为空（含缺字段）→ 该行其余格大概率为手写统计，不识别。"""
+    """标记镀膜表统计行：关键字段两格为空，且核心数字格全无有效数字。"""
     # 整批出现过镀膜工号或炉号才启用（加硬表无这些字段，不受影响）
     if not any(it["field_name"] in ("镀膜工号", "炉号") for it in items):
         return
@@ -219,6 +235,8 @@ def _mark_stats_rows(items: list[dict]) -> None:
     for it in items:
         by_row.setdefault((it["image_path"], it["grid_row"]), []).append(it)
     for group in by_row.values():
+        if _has_core_numeric_data(group):
+            continue
         by_field = {it["field_name"]: it for it in group}
         empty_count = 0
         for fname in STATS_KEY_FIELDS:
@@ -228,7 +246,7 @@ def _mark_stats_rows(items: list[dict]) -> None:
         if empty_count >= 2:
             for it in group:
                 it["stats_row"] = True
-                it["stats_reason"] = "镀膜工号/完成检验工号/炉号 三格中任意两个为空，判为统计行（默认不识别）"
+                it["stats_reason"] = "关键字段两格为空且核心数字格无有效数值，判为统计行（默认不识别）"
 
 
 _ALNUM_FIELD_RE = re.compile(r"^[A-Za-z0-9]+$")
@@ -1027,6 +1045,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_record_recrop(body)
             if parts == ["api", "record", "bbox"]:
                 return self._handle_record_bbox(body)
+            if parts == ["api", "record", "reject-row"]:
+                return self._handle_record_reject_row(body)
             if parts == ["api", "record", "flag"]:
                 return self._handle_record_flag(body)
             if parts == ["api", "upload"]:
@@ -1661,6 +1681,35 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             finally:
                 wcon.close()
         self._ok({"record_id": record_id, "old_bbox": old, "bbox": new, "changed": old != new})
+
+    def _handle_record_reject_row(self, body: dict):
+        """舍弃当前整行（拆表废行/误拆行）：逐格标为已拒绝，保留审计可撤销。"""
+        record_id = body.get("record_id")
+        if not isinstance(record_id, str) or not record_id.strip():
+            raise FeedbackError("VALIDATION_ERROR", "record_id 必须是非空字符串", {"path": "record_id"})
+        reason = body.get("reason") or "拆表废行，人工舍弃"
+        with _WRITE_LOCK:
+            con = _open_write(self._store())
+            try:
+                row = con.execute(
+                    "SELECT batch_id, image_id, grid_row FROM review_records WHERE record_id=?",
+                    (record_id,),
+                ).fetchone()
+                if row is None:
+                    raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{record_id}")
+                targets = [r[0] for r in con.execute(
+                    "SELECT record_id FROM review_records "
+                    "WHERE batch_id=? AND image_id=? AND grid_row=? AND review_status='pending'",
+                    (row["batch_id"], row["image_id"], row["grid_row"]),
+                ).fetchall()]
+                for rid in targets:
+                    review_mod.decide(
+                        con, self._root(), rid, "reject",
+                        reason=str(reason), source="manual",
+                    )
+            finally:
+                con.close()
+        self._ok({"record_id": record_id, "grid_row": row["grid_row"], "rejected": len(targets)})
 
     def _export_model_sync(self, job_id: str, progress=None) -> dict:
         """同步导出单模型，progress(pct, stage) 上报阶段进度。"""

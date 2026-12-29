@@ -481,3 +481,39 @@ class TestRootResolution(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStatsRowGuard(unittest.TestCase):
+    def test_real_row_with_core_number_not_hidden(self):
+        from feedback_engine.webui import server
+        items = [
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "炉号", "raw_ocr": "1", "final_value": "1"},
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "检验数量", "raw_ocr": "110", "final_value": "110"},
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "A", "raw_ocr": "109", "final_value": "109"},
+        ]
+        server._mark_stats_rows(items)
+        self.assertFalse(any(it.get("stats_row") for it in items))
+
+    def test_empty_stats_row_still_hidden(self):
+        from feedback_engine.webui import server
+        items = [
+            {"image_path": "a.jpg", "grid_row": 9, "field_name": "炉号", "raw_ocr": "-", "final_value": "-"},
+            {"image_path": "a.jpg", "grid_row": 9, "field_name": "检验数量", "raw_ocr": "合计", "final_value": "合计"},
+        ]
+        server._mark_stats_rows(items)
+        self.assertTrue(all(it.get("stats_row") for it in items))
+
+
+class TestRowOps(WebuiBase):
+    def test_reject_row(self):
+        _, host, port = self._start_server()
+        r6 = next(r for r in self.records if r["grid_row"] == 6)
+        st, _, _, obj = self._request(port, "POST", "/api/record/reject-row",
+                                      {"record_id": r6["record_id"]})
+        self.assertEqual(st, 200)
+        self.assertEqual(obj["data"]["rejected"], 3)
+        got = self.con.execute(
+            "SELECT review_status FROM review_records WHERE batch_id=? AND grid_row=6",
+            (self.batch_id,),
+        ).fetchall()
+        self.assertTrue(all(x[0] == "rejected" for x in got))

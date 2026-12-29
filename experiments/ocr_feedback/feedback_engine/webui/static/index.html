@@ -297,6 +297,7 @@
           <span><kbd>Enter</kbd> 确认并下一格</span>
           <span><kbd>↑</kbd><kbd>↓</kbd> 换格</span>
           <span><kbd>S</kbd> 暂存</span>
+          <span><kbd>X</kbd> 舍弃</span>
           <span><kbd>F</kbd> 标记</span>
           <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 批量确认</span>
           <span><kbd>Esc</kbd> 关闭面板</span>
@@ -313,6 +314,7 @@
               <button id="nextBtn" class="btn small ghost icon-btn" type="button" title="下一格 ↓" aria-label="下一格"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
             <button id="confirmBtn" class="btn primary" type="button" title="确认当前格（Enter）">确认 <kbd>Enter</kbd></button>
+            <button id="discardBtn" class="btn danger" type="button" title="舍弃当前格：拆表废格/无效格，标为已拒绝（可撤销）">舍弃</button>
             <button id="skipBtn" class="btn ghost" type="button" title="暂存待定（S）">暂存</button>
             <span id="positionText" class="position" aria-live="polite"></span>
           </div>
@@ -388,6 +390,7 @@
                 <span id="flagsBox" class="flag-chips"></span>
                 <button id="recropBtn" class="btn small ghost recrop-btn" type="button" title="裁图拆歪/裁到别处时：按表格线重新定位本格并重画裁图">重拆此格</button>
                 <button id="pruneRowsBtn" class="btn small ghost recrop-btn" type="button" title="按拆格约束取消本批次的表头行/废行（留审计，可撤销）">清理表头/废格</button>
+                <button id="rejectRowBtn" class="btn small danger" type="button" title="舍弃当前整行（拆表废行，留审计可撤销）">舍弃本行</button>
                 <span class="bbox-nudge" title="裁图错位时手动微调：点一下走一步，按住连续慢移；步长可改">
                   <button id="nudgeUp" type="button" title="上移（按住连续慢移）">↑</button>
                   <button id="nudgeDown" type="button" title="下移（按住连续慢移）">↓</button>

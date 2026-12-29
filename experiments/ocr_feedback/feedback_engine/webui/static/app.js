@@ -110,6 +110,7 @@
     listRows: $('listRows'),
     flaggedToggle: $('flaggedToggle'),
     confirmBtn: $('confirmBtn'),
+    discardBtn: $('discardBtn'),
     skipBtn: $('skipBtn'),
     prevBtn: $('prevBtn'),
     nextBtn: $('nextBtn'),
@@ -1110,8 +1111,9 @@
     const disabled = state.busy || !hasCurrent;
     const decided = Boolean(state.current && state.current.review_status && state.current.review_status !== 'pending');
     const isDeferred = Boolean(state.current && state.current.deferred);
-    for (const btn of [els.confirmBtn]) {
-      btn.disabled = disabled;
+    for (const btn of [els.confirmBtn, els.discardBtn,
+                       document.getElementById('rejectRowBtn')]) {
+      if (btn) btn.disabled = disabled;
     }
     // 同一个按钮两用：普通 pending → 「暂存」；暂存区里的记录 → 「退回待核对」
     els.skipBtn.textContent = isDeferred ? '退回待核对' : '暂存';
@@ -2791,10 +2793,32 @@
   });
 
   els.confirmBtn.addEventListener('click', () => decideCurrent());
+  if (els.discardBtn) els.discardBtn.addEventListener('click', () => doDecide('reject'));
   els.skipBtn.addEventListener('click', () => {
     const isDeferred = Boolean(state.current && state.current.deferred);
     doDecide(isDeferred ? 'release' : 'skip');
   });
+  async function rowOp(path, body, label, okText) {
+    if (state.busy || !state.current) return;
+    setBusy(true);
+    try {
+      const d = (await api(path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record_id: state.current.record_id, ...body }),
+      })).data || {};
+      showMessage(okText(d), 'ok');
+      await refreshBatch({ resetIndex: true });
+      await loadBatches();
+    } catch (err) {
+      showMessage(`${label}失败：${formatApiError(err)}`, 'warn');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const rejectRowBtn = document.getElementById('rejectRowBtn');
+  if (rejectRowBtn) rejectRowBtn.addEventListener('click', () =>
+    rowOp('/api/record/reject-row', { reason: '拆表废行，人工舍弃' }, '舍弃本行',
+      (d) => `已舍弃本行 ${d.rejected || 0} 格（留审计，可撤销）`));
   if (els.workflowHelpBtn && els.workflowHelp) {
     els.workflowHelpBtn.addEventListener('click', () => {
       const open = els.workflowHelp.classList.contains('hidden');
@@ -2925,6 +2949,11 @@
       const cur = state.current;
       const flagBtn = state.index >= 0 ? els.listRows.querySelector(`tr[data-idx="${state.index}"] .flag-btn`) : null;
       if (cur && flagBtn) toggleFlag(cur, flagBtn);
+      return;
+    }
+    if (key === 'x' || key === 'X') {
+      e.preventDefault();
+      if (els.discardBtn) els.discardBtn.click();
     }
   });
 
