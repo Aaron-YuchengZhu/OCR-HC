@@ -18,6 +18,7 @@ import tempfile
 import threading
 import unittest
 import uuid
+import urllib.request
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -517,3 +518,52 @@ class TestRowOps(WebuiBase):
             (self.batch_id,),
         ).fetchall()
         self.assertTrue(all(x[0] == "rejected" for x in got))
+
+
+class TestInnerRecheckAutoVoid(unittest.TestCase):
+    def test_empty_inner_recheck_auto_rejects(self):
+        from unittest import mock
+        import cv2
+        import numpy as np
+        from feedback_engine.db import initialize, open_db
+        from feedback_engine.ingest import ingest_evidence
+
+        tmp = Path(tempfile.mkdtemp(prefix="ocrhc_recheck_"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        store = root / "experiments" / "ocr_feedback" / "store"
+        con = open_db(store)
+        self.addCleanup(con.close)
+        initialize(con)
+        ev = _make_evidence(root)
+        num = next(r for r in ev["records"] if r["field_type"] == "number")
+        num["raw_ocr"] = "L"
+        num["final_value"] = "L"
+        num["suggested_candidates"] = [{"value": "", "source": "vlm:test", "reason": "VLM 判为空"}]
+        res = ingest_evidence(con, root, ev, source_label="test")
+        rid = con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND field_type='number' LIMIT 1",
+            (res["batch_id"],),
+        ).fetchone()[0]
+
+        geom = webui_server.GeometryProvider(root, grids=_FakeGrids(root))
+        srv = webui_server.create_server(root, store, port=0, geometry=geom)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        port = srv.server_address[1]
+        empty_rec = lambda img: type("R", (), {"txts": [], "scores": []})()
+
+        def fake_mod(self):
+            return type("M", (), {"cv2": _FakeCv2(),
+                                  "load_rec": staticmethod(lambda: empty_rec)})()
+
+        with mock.patch.object(cv2, "resize", side_effect=lambda im, *a, **k: im),              mock.patch.object(_FakeGrids, "mod", fake_mod):
+            body = json.dumps({"record_id": rid}).encode("utf-8")
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/record/recheck",
+                                         data=body, headers={"Content-Type": "application/json"}, method="POST")
+            obj = json.load(urllib.request.urlopen(req))
+        self.assertTrue(obj["data"]["auto_rejected"])
+        status = con.execute("SELECT review_status FROM review_records WHERE record_id=?", (rid,)).fetchone()[0]
+        self.assertEqual(status, "rejected")

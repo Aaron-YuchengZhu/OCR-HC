@@ -1411,7 +1411,11 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         self._ok({"record_id": record_id, "flagged": new_flagged})
 
     def _handle_record_recheck(self, body: dict):
-        """外框线误识二次检查：bbox 向内收缩后重跑单格 OCR，只给候选，不自动改值。"""
+        """外框线误识二次检查：bbox 向内收缩后重跑单格 OCR（rapid 或 vlm）。
+
+        rapid 内缩重检无结果且 VLM 也无有效候选时，自动舍弃该格（留审计可撤销），
+        不再把明显的框线误识/空格推回人工核对队列。
+        """
         import cv2
 
         record_id = body.get("record_id")
@@ -1422,6 +1426,9 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             inset = 0.18
         inset = max(0.08, min(0.35, inset))
+        engine = str(body.get("engine") or "rapid").strip().lower()
+        if engine not in ("rapid", "vlm"):
+            raise FeedbackError("VALIDATION_ERROR", "engine 必须是 rapid 或 vlm", {"path": "engine"})
         con = _open_read(self._store())
         try:
             row = con.execute(
@@ -1457,33 +1464,82 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         if ch < 90:
             scale = 2 if ch < 55 else 1.5
             crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-        with _WRITE_LOCK:
-            rec = getattr(self.server, "_recheck_rec", None)
-            if rec is None:
-                rec = grids.mod().load_rec()
-                self.server._recheck_rec = rec
-            res = rec(crop)
-        txts = list(getattr(res, "txts", None) or [])
-        scores = list(getattr(res, "scores", None) or [])
-        # 数字格只保留数字/0.5/空值形态；内缩后误读到表头汉字（如「报废」「亮点」）直接丢弃
-        num_like = re.compile(
-            r"^(?:-?\d+(?:\.\d+)?|\d+(?:\.{1,}|氵|シ|：|;|；|。)|\.+|0[^\d.]*|NA|[-－—/\\]+)$",
-            re.IGNORECASE,
-        )
-        cands = [
-            {"value": str(t).strip(), "score": round(float(s), 3)}
-            for t, s in zip(txts, scores)
-            if str(t).strip() and num_like.fullmatch(str(t).strip())
-        ]
-        cands.sort(key=lambda c: -c["score"])
+        cands = []
+        engine_error = None
+        if engine == "vlm":
+            from .. import vlm as vlm_mod  # noqa: PLC0415
+            try:
+                api_key = vlm_mod.get_api_key(self._root())
+                prompt = vlm_mod._build_prompt(row["field_name"], row["field_type"],
+                                               int(row["grid_row"]), row["image_kind"])
+                ok, buf = cv2.imencode(".jpg", crop)
+                if ok:
+                    messages = [{"role": "user", "content": [
+                        {"type": "image_url",
+                         "image_url": {"url": vlm_mod.encode_image_bytes(buf.tobytes(), "image/jpeg")}},
+                        {"type": "text", "text": prompt},
+                    ]}]
+                    model = os.environ.get("VLM_MODEL") or vlm_mod.DEFAULT_MODEL
+                    res = vlm_mod.chat(model, messages, api_key, max_tokens=2048)
+                    raw_val = vlm_mod._parse_opinion(res["content"], row["field_name"])
+                    val = (vlm_mod._normalize_number_text(raw_val, grids.mod())
+                           if row["field_type"] == "number" else raw_val)
+                    if val:
+                        cands = [{"value": str(val), "score": 1.0}]
+            except Exception as exc:  # noqa: BLE001 - VLM 调用失败退回候选由人工判断
+                engine_error = f"{type(exc).__name__}: {exc}"
+        else:
+            with _WRITE_LOCK:
+                rec = getattr(self.server, "_recheck_rec", None)
+                if rec is None:
+                    rec = grids.mod().load_rec()
+                    self.server._recheck_rec = rec
+                res = rec(crop)
+            txts = list(getattr(res, "txts", None) or [])
+            scores = list(getattr(res, "scores", None) or [])
+            # 数字格只保留数字/0.5/空值形态；内缩后误读到表头汉字（如「报废」「亮点」）直接丢弃
+            num_like = re.compile(
+                r"^(?:-?\d+(?:\.\d+)?|\d+(?:\.{1,}|氵|シ|：|;|；|。)|\.+|0[^\d.]*|NA|[-－—/\\]+)$",
+                re.IGNORECASE,
+            )
+            cands = [
+                {"value": str(t).strip(), "score": round(float(s), 3)}
+                for t, s in zip(txts, scores)
+                if str(t).strip() and num_like.fullmatch(str(t).strip())
+            ]
+            cands.sort(key=lambda c: -c["score"])
+        # 内缩重检无结果且 VLM 也无有效候选 → 明显是框线误识/空格，自动舍弃
+        auto_rejected = False
+        if engine == "rapid" and not cands and row["review_status"] == "pending":
+            try:
+                opinions = json.loads(row["suggested_candidates"] or "[]")
+            except (TypeError, ValueError):
+                opinions = []
+            has_vlm_value = any(str(o.get("value") or "").strip() for o in opinions
+                                if isinstance(o, dict))
+            if not has_vlm_value:
+                with _WRITE_LOCK:
+                    wcon = _open_write(self._store())
+                    try:
+                        review_mod.decide(
+                            wcon, self._root(), record_id, "reject",
+                            reason="内缩重检无结果且 VLM 判空（框线误识/空格），自动舍弃",
+                            source="manual",
+                        )
+                    finally:
+                        wcon.close()
+                auto_rejected = True
         self._ok({
             "record_id": record_id,
             "original": row["raw_ocr"],
             "bbox": bbox,
             "inner_bbox": inner,
             "inset": inset,
+            "engine": engine,
             "candidates": cands,
             "best": cands[0] if cands else None,
+            "auto_rejected": auto_rejected,
+            "engine_error": engine_error,
         })
 
     def _evidence_bbox_for(self, row) -> list[int] | None:

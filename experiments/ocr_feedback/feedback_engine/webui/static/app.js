@@ -1511,17 +1511,24 @@
     return cur && cur.field_type === 'number' && BORDER_LINE_RAW.has(String(cur.raw_ocr || '').trim());
   }
   const recheckToken = { v: 0 };
-  async function maybeRecheck(cur) {
+  async function maybeRecheck(cur, engine = 'rapid') {
     if (!needsRecheck(cur)) { state.recheck = null; return; }
     const token = ++recheckToken.v;
     try {
       const payload = await api('/api/record/recheck', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ record_id: cur.record_id }),
+        body: JSON.stringify({ record_id: cur.record_id, engine }),
       });
       if (token !== recheckToken.v || !state.current || state.current.record_id !== cur.record_id) return;
       const d = payload.data || {};
+      if (d.auto_rejected) {
+        state.recheck = null;
+        showMessage('内缩重检无结果且 VLM 判空，已自动舍弃该格（留审计，可撤销）', 'ok');
+        await refreshBatch({ resetIndex: true });
+        await loadBatches();
+        return;
+      }
       state.recheck = d;
       updateCrop();
       const cands = (d.candidates || []).slice(0, 3);
@@ -1530,8 +1537,15 @@
         btn.type = 'button';
         btn.className = 'candidate recheck-suggest';
         btn.textContent = '内缩重检：无结果（可能是外框线/空格）';
-        btn.title = '原框疑似外框线，内缩后未识别到字符；请按纸表人工判断';
+        btn.title = '原框疑似外框线，内缩后未识别到字符';
         els.candidatesBox.appendChild(btn);
+        const vbtn = document.createElement('button');
+        vbtn.type = 'button';
+        vbtn.className = 'candidate recheck-suggest';
+        vbtn.textContent = 'VLM 内缩重检';
+        vbtn.title = '把内缩后的中间区域交给 VLM 再判一次（较慢，需配置 VLM）';
+        vbtn.addEventListener('click', () => maybeRecheck(cur, 'vlm'));
+        els.candidatesBox.appendChild(vbtn);
         return;
       }
       for (const c of cands) {
@@ -1540,7 +1554,7 @@
         btn.className = 'candidate recheck-suggest';
         const src = document.createElement('span');
         src.className = 'candidate-source';
-        src.textContent = '内缩重检';
+        src.textContent = d.engine === 'vlm' ? 'VLM 内缩重检' : '内缩重检';
         const val = document.createElement('span');
         val.className = 'candidate-value';
         val.textContent = `${c.value} ${Math.round(c.score * 100)}%`;
