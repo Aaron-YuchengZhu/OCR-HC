@@ -1,10 +1,14 @@
 # 第三方依赖（PIL 等，可 pip 安装，不入库）
 _pkgs/
+# 本地密钥（GLM VLM API key 等），勿入库
+.env
 # Python 缓存
 __pycache__/
 *.pyc
 # 临时目录（沙箱下部分空目录锁定无法删除）
 .tmp/
+# WebUI 校正素材库（本地私有，不入库）
+runs/corpus/
 # 自检输出 / Office 锁文件
 _selftest_out/
 ~$*.xlsx
@@ -17,3 +21,41 @@ dist/
 *.spec
 # 打包产物 exe 超 GitHub 100MB 单文件限制，不入库；用发布页或网盘分发
 *.exe
+
+# ===== 本地训练环境（pip --target 隔离目录，可重建，不入库）=====
+.paddle_env/
+.paddle_gpu_env/
+.paddleocr_env/
+.paddle_train_deps/
+.paddle_train_repo/
+.paddle_train_env/
+
+# ===== 模型权重与训练产物（超 100MB 单文件限制，不入库）=====
+runs/trains/
+runs/models/
+runs/pretrained/
+runs/paddle_rec_dataset/
+*.pdparams
+*.pdopt
+*.pdstates
+*.pdiparams
+*.pdmodel
+*.onnx
+
+# ===== 运行时可再生的中间产物 =====
+runs/labeled/
+runs/webui_uploads/
+runs/webui_reocr/
+runs/empty_pkgs/
+runs/test_*/
+runs/audit_20261224/check_crops/
+runs/audit_20261224/strips/
+
+# ===== 临时目录与备份 =====
+experiments/ocr_feedback/_tmp_*/
+experiments/ocr_feedback/_t2_accept_tmp/
+experiments/ocr_feedback/experiments/
+*.csv.bak-*
+*.db.bak-*
+*.db-wal
+*.db-shm

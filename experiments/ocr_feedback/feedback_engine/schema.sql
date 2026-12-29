@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS batches (
   ocr_engine       TEXT,                        -- 'exe:<sha8>' | 'source:<sha8>' | 'fixture:<name>'
   evidence_schema  TEXT NOT NULL,               -- 如 'ocr_evidence/v1'
   created_at       TEXT NOT NULL,
-  note             TEXT
+  note             TEXT,
+  deleted_at       TEXT                          -- 软删除时间；删除后从列表隐藏，追加审计表不动
 );
 
 CREATE TABLE IF NOT EXISTS images (
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS review_records (
   crop_path             TEXT,
   grid_row              INTEGER NOT NULL DEFAULT 0 CHECK (grid_row >= 0),
   grid_col              INTEGER NOT NULL DEFAULT 0 CHECK (grid_col >= 0),
+  bbox                  TEXT,                   -- 提取时记录的真实格坐标 [x0,y0,x1,y1]（JSON）
   field_name            TEXT NOT NULL,
   field_type            TEXT NOT NULL CHECK (field_type IN ('number','text','header','derived')),
   raw_ocr               TEXT NOT NULL,
@@ -230,3 +232,48 @@ CREATE TABLE IF NOT EXISTS knowledge_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ki_active ON knowledge_items(active, item_type);
+
+CREATE TABLE IF NOT EXISTS dict_csv_candidates (
+  candidate_id      TEXT PRIMARY KEY,
+  record_id         TEXT NOT NULL,
+  batch_id          TEXT NOT NULL,
+  field_name        TEXT NOT NULL,
+  ocr_raw           TEXT NOT NULL,
+  ocr_raw_norm      TEXT NOT NULL,
+  truth             TEXT NOT NULL,
+  suggested_category TEXT NOT NULL,
+  status            TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending','approved','rejected','ambiguous')),
+  evidence_json     TEXT NOT NULL DEFAULT '{}',
+  decision_source   TEXT,
+  created_at        TEXT NOT NULL,
+  updated_at        TEXT NOT NULL,
+  reviewer          TEXT,
+  approved_at       TEXT,
+  rejected_at       TEXT,
+  reject_reason     TEXT,
+  csv_backup_path   TEXT,
+  selftest_result   TEXT,
+  note              TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_dcc_status ON dict_csv_candidates(status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_dcc_norm ON dict_csv_candidates(suggested_category, ocr_raw_norm);
+CREATE INDEX IF NOT EXISTS idx_dcc_record ON dict_csv_candidates(record_id);
+
+-- 用户人工标记（⚑ 待处理/待复核标记，区别于 OCR 自动 flags；只追加新表，不动既有结构）
+CREATE TABLE IF NOT EXISTS user_flags (
+  record_id     TEXT PRIMARY KEY REFERENCES review_records(record_id),
+  flagged       INTEGER NOT NULL DEFAULT 1,
+  note          TEXT,
+  reviewer      TEXT,
+  updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_uf_flagged ON user_flags(flagged, updated_at DESC);
+
+-- 记忆隔离：坐标错位批次的人工确认结果不得进入纠错记忆/few-shot/训练导出
+CREATE TABLE IF NOT EXISTS memory_blocklist (
+  record_id  TEXT PRIMARY KEY,
+  reason     TEXT,
+  created_at TEXT NOT NULL
+);

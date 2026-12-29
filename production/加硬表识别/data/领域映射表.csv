@@ -143,3 +143,57 @@ UV规整,uv3g,UV3G,加硬表识别/data/加工名称缩写.csv UV截止类,发�
 组合闭集参考,UV闭集 UV++/UV400/UV PLUS/UV406,闭集依据（非逐串映射）,2026年12月份发货计划和生产12-4-1.xlsx 存货名列,UV++ 7132次；仅作规范化闭集/组合吸附依据
 待人工判断·多值歧义,PH,（歧义：PHC / PSHHT）,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 E组第11行↔生产记录表1129夜班.jpg第15行=PHC；sheet29 F组第9行↔1129白班.jpg第13行=PSHHT；sheet29 F组第15行↔1129白班.jpg第19行=PSHHT；sheet30 F组第13行↔1130白班.jpg第17行=PSHHT。多值歧义(PHC×1/PSHHT×3)，不硬映射，原样返回+uncertain
 待人工判断·多值歧义,22,（歧义：EMI / 凸PEMI）,golden/11月加硬生产记录表.xlsx,golden/11月加硬生产记录表.xlsx sheet29 F组第4行↔1129白班.jpg第8行=EMI；sheet29 F组第8行↔1129白班.jpg第12行=EMI；sheet30 F组第4行↔1130白班.jpg第8行=EMI；sheet30 F组第5行↔1130白班.jpg第9行=EMI；sheet30 F组第16行↔1130白班.jpg第20行=凸PEMI。多值歧义(EMI×4/凸PEMI×1)，不硬映射，原样返回+uncertain
+镜片种类整串映射（新增·高频错例）,1.67-8FG2,1.67MR-8非球面,, 第None行 record_id=manual，人工核对 1.67-8FG2→1.67MR-8非球面（manual_add）
+镜片种类整串映射（新增·高频错例）,1.672-10iay,1.672MR-10非球,, 第None行 record_id=manual，人工核对 1.672-10iay→1.672MR-10非球（manual_add）
+镜片种类整串映射（新增·高频错例）,1.602-81：PLu,1.60MR-8球模PLUS,, 第None行 record_id=manual，人工核对 1.602-81：PLu→1.60MR-8球模PLUS（manual_add）
+镜片种类整串映射（新增·高频错例）,1.602-8班1,1.60MR-8球模,, 第None行 record_id=manual，人工核对 1.602-8班1→1.60MR-8球模（manual_add）
+镜片种类整串映射（新增·高频错例）,1.491stur400,1.499 球模 uv400,, 第None行 record_id=manual，人工核对 1.491stur400→1.499 球模 uv400（manual_add）
+镜片种类整串映射（新增·高频错例）,1.672-8非,1.67MR-8非球面,, 第None行 record_id=manual，人工核对 1.672-8非→1.67MR-8非球面（manual_add）
+加工要求映射（新增·高频错例）,Rn,PSH,, 第None行 record_id=manual，人工核对 Rn→PSH（manual_add）
+加工要求映射（新增·高频错例）,Pav,PSH,, 第None行 record_id=manual，人工核对 Pav→PSH（manual_add）
+加工要求映射（新增·高频错例）,13m,PSH,, 第None行 record_id=manual，人工核对 13m→PSH（manual_add）
+加工要求映射（新增·高频错例）,m,PSH,, 第None行 record_id=manual，人工核对 m→PSH（manual_add）
+加工要求映射（新增·高频错例）,Pmy,PSH,, 第None行 record_id=manual，人工核对 Pmy→PSH（manual_add）
+镜片种类整串映射（新增·高频错例）,1.602851Pm,1.60MR-8球UV++,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第1行 record_id=rr_3a7db47ca8c22c64，人工核对 1.602851Pm→1.60MR-8球UV++（人工修正）
+加工要求映射（新增·高频错例）,pyc,PHC,, 第None行 record_id=manual，人工核对 pyc→PHC（manual_add）
+镜片尾映射,1.6以-81,1.60MR-8球,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第3行 record_id=rr_ce122bb6786f83f8，人工核对 1.6以-81→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.672-10,1.67MR-10非球,, 第None行 record_id=manual，人工核对 1.672-10→1.67MR-10非球（manual_add）
+加工要求映射（新增·高频错例）,P,PSH,, 第None行 record_id=manual，人工核对 P→PSH（manual_add）
+加工要求映射（新增·高频错例）,PH,PSH,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第13行 record_id=rr_957f7d7c9ca096b9，人工核对 PH→PSH（人工修正）
+镜片种类整串映射（新增·高频错例）,1.601-8=1,1.60MR-8球,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第14行 record_id=rr_09c5e13a2cc5a400，人工核对 1.601-8=1→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.602-85u,1.60MR-8球UV++,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第2行 record_id=rr_4be11e0f3cc71ec9，人工核对 1.602-85u→1.60MR-8球UV++（人工修正）
+加工要求映射（新增·高频错例）,psy,PSH,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第8行 record_id=rr_48f1d659f83cf4c0，人工核对 psy→PSH（人工修正）
+镜片尾映射,1.6y-851,1.60MR-8球,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第9行 record_id=rr_1c5daccb243b253d，人工核对 1.6y-851→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.672-101/,1.67MR-10非UV++,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第12行 record_id=rr_8eb918827266d69d，人工核对 1.672-101/→1.67MR-10非UV++（人工修正）
+镜片种类整串映射（新增·高频错例）,1.608科,1.60MR-8球模,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg,runs/webui_reocr/20261223_220107_reocr_b85e5a5dc942/加硬生产记录表/生产记录表1130白班.jpg 第17行 record_id=rr_198ad293e5152655，人工核对 1.608科→1.60MR-8球模（人工修正）
+镜片种类整串映射（新增·高频错例）,1.602-8uP,1.60MR-8球模UV++PLUS,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第2行 record_id=rr_e3ddbadb7049129d，人工核对 1.602-8uP→1.60MR-8球模UV++PLUS（confirm）
+镜片种类整串映射（新增·高频错例）,1.6028,1.60MR-8球模UV++,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第3行 record_id=rr_2fd183dcee2c1ccb，人工核对 1.6028→1.60MR-8球模UV++（confirm）
+镜片种类整串映射（新增·高频错例）,1.6028vy,1.60MR-8球UV++,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第4行 record_id=rr_4591d17c4f9adef5，人工核对 1.6028vy→1.60MR-8球UV++（confirm）
+镜片种类整串映射（新增·高频错例）,1.602-852,1.60MR-8球,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第8行 record_id=rr_826c3930a2ee9d5d，人工核对 1.602-852→1.60MR-8球（confirm）
+镜片种类整串映射（新增·高频错例）,1.628致,1.60MR-8球,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第9行 record_id=rr_70be395914d8d9fe，人工核对 1.628致→1.60MR-8球（confirm）
+镜片种类整串映射（新增·高频错例）,1.62-8斗技,1.60MR-8球模,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第12行 record_id=rr_542e1abb5878c25a，人工核对 1.62-8斗技→1.60MR-8球模（confirm）
+镜片种类整串映射（新增·高频错例）,1.602-82,1.60MR-8非,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第13行 record_id=rr_f76ad970f6c7ff7e，人工核对 1.602-82→1.60MR-8非（confirm）
+镜片种类整串映射（新增·高频错例）,1.672-101,1.67MR-10非,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第14行 record_id=rr_e66c451ad3db1ac0，人工核对 1.672-101→1.67MR-10非（confirm）
+镜片种类整串映射（新增·高频错例）,1.672-1012,1.67MR-10非,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg,runs/test_1129/加硬生产记录表/生产记录表1129白班.jpg 第16行 record_id=rr_51bf53f29e221bf0，人工核对 1.672-1012→1.67MR-10非（confirm）
+镜片种类整串映射（新增·高频错例）,1.60ve-84,1.60MR-8非,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第1行 record_id=rr_40eaf4b77d582e45，人工核对 1.60ve-84→1.60MR-8非（人工修正）
+镜片尾映射,1.6om-3P,1.60MR-8球,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第3行 record_id=rr_fae30d9de53b806b，人工核对 1.6om-3P→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60m-878,1.60MR-8球,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第11行 record_id=rr_b3330f936146112c，人工核对 1.60m-878→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60,1.60MR-8球,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第17行 record_id=rr_34575c9a9c4e5ef6，人工核对 1.60→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.67v2—71,1.67MR-7非,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第14行 record_id=rr_c2523befeee57b49，人工核对 1.67v2—71→1.67MR-7非（人工修正）
+镜片尾映射,1.6m球,1.60MR-8球,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第15行 record_id=rr_6c12ff042af043f8，人工核对 1.6m球→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60m2-838,1.60MR-8球,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg,runs/webui_uploads/20261228_121226_up_77628c547e8d/加硬生产记录表/生产记录表1127夜班.jpg 第16行 record_id=rr_75ce545c34850f25，人工核对 1.60m2-838→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.67m-71,1.67MR-7非,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第1行 record_id=rr_606444f2f7bef433，人工核对 1.67m-71→1.67MR-7非（人工修正）
+镜片种类整串映射（新增·高频错例）,1.67m—7非,1.67MR-7非,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第3行 record_id=rr_52be4aef25c0d328，人工核对 1.67m—7非→1.67MR-7非（人工修正）
+镜片种类整串映射（新增·高频错例）,1.608球推,1.60MR-8球模,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第8行 record_id=rr_b473dc9020b53ca0，人工核对 1.608球推→1.60MR-8球模（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60-8,1.60MR-8球,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第18行 record_id=rr_0fad1471cae99ff4，人工核对 1.60-8→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.67m2-7北,1.67MR-7非,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第13行 record_id=rr_2bf2d80d8f7d73de，人工核对 1.67m2-7北→1.67MR-7非（人工修正）
+镜片种类整串映射（新增·高频错例）,1.608,1.60MR-8球,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg,runs/webui_uploads/20261228_123441_up_674a965c3df3/加硬生产记录表/生产记录表1128夜班.jpg 第9行 record_id=rr_274af6916bab17b0，人工核对 1.608→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60v2 -82,1.60MR-8非,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第1行 record_id=rr_b6d9529e82fe22c5，人工核对 1.60v2 -82→1.60MR-8非（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60m2-8km2,1.60MR-8非UV++,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第6行 record_id=rr_b7183fe6899c3fac，人工核对 1.60m2-8km2→1.60MR-8非uv++（人工修正）
+镜片种类整串映射（新增·高频错例）,1.67va 10,1.67MR-10球模,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第8行 record_id=rr_acffbadd5cfcaca0，人工核对 1.67va 10→1.67MR-10球模（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60m-8,1.60MR-8球,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第9行 record_id=rr_8687f2e2200c5268，人工核对 1.60m-8→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.602-81P,1.60MR-8非UV++PLUS,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第10行 record_id=rr_b7070af9897a3249，人工核对 1.602-81P→1.60MR-8非uv++Plus（人工修正）
+镜片种类整串映射（新增·高频错例）,1.60 -5mPm,1.60MR-8非PLUS,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第12行 record_id=rr_c06b281a26d89127，人工核对 1.60 -5mPm→1.60MR-8非Plus（人工修正）
+镜片种类整串映射（新增·高频错例）,1.600-87,1.60MR-8球,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第18行 record_id=rr_fd1c7617078fbac6，人工核对 1.600-87→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.602 8,1.60MR-8球,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第19行 record_id=rr_2ae94d0007a087da，人工核对 1.602 8→1.60MR-8球（人工修正）
+镜片种类整串映射（新增·高频错例）,1.602 -8 2,1.60MR-8球,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg,runs/webui_uploads/20261228_155215_up_c5915c932456/加硬生产记录表/生产记录表1129夜班.jpg 第20行 record_id=rr_6c2dc342a132245c，人工核对 1.602 -8 2→1.60MR-8球（人工修正）

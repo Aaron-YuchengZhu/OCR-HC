@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="手写生产表 OCR 训练标注台">
+  <title>OCR-HC 校对台</title>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('ocrhc_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (_) { /* ignore */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="#" id="brandHome" aria-label="回到批次列表">
+        <span class="brand-seal" aria-hidden="true">校</span>
+        <span class="brand-name">OCR-HC <span class="brand-sub">校对台</span></span>
+      </a>
+    </div>
+
+    <div id="batchHeader" class="batch-header hidden">
+      <button id="backBtn" class="btn ghost small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>批次</span></button>
+      <span id="batchTitle" class="batch-title"></span>
+    </div>
+
+    <div class="topbar-right">
+      <nav class="nav-primary" aria-label="主导航">
+        <button id="navBatchesBtn" class="nav-link active" type="button" aria-current="page">批次</button>
+        <button id="navTrainBtn" class="nav-link" type="button">训练</button>
+        <button id="navOcrBtn" class="nav-link" type="button">识别</button>
+      </nav>
+      <div class="menu-wrap">
+        <button id="settingsMenuBtn" class="btn ghost small icon-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="navMenu">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>设置</span>
+        </button>
+        <div id="navMenu" class="nav-menu hidden" role="menu" aria-label="设置">
+          <button id="navOntologyBtn" class="nav-menu-item" type="button" role="menuitem"><span class="nav-menu-title">本体归一</span><span class="nav-menu-desc">按字段归并同义写法</span></button>
+          <button id="navSettingsBtn" class="nav-menu-item" type="button" role="menuitem"><span class="nav-menu-title">识别规则</span><span class="nav-menu-desc">表外区域与列级语法</span></button>
+          <button id="navDeliveryBtn" class="nav-menu-item" type="button" role="menuitem"><span class="nav-menu-title">自动交付</span><span class="nav-menu-desc">重命名裁图与训练字典</span></button>
+          <button id="navDictBtn" class="nav-menu-item" type="button" role="menuitem"><span class="nav-menu-title">映射词典</span><span class="nav-menu-desc">OCR 简写 → 正确值</span></button>
+        </div>
+      </div>
+      <button id="themeToggleBtn" class="btn ghost small icon-text" type="button" aria-label="切换暗色模式" aria-pressed="false" title="切换主题"><svg class="icon" aria-hidden="true"><use id="themeIconUse" href="#i-moon"/></svg><span id="themeToggleLabel">暗色</span></button>
+    </div>
+  </header>
+
+  <main id="mainContent" tabindex="-1">
+    <!-- ============================ 批次 ============================ -->
+    <section id="batchesView" class="view">
+      <div class="view-head">
+        <div>
+          <h1>标注批次</h1>
+          <p class="view-sub">上传表照片，OCR 自动识别后进入校对。每确认一格，裁图就按真值重命名归档。</p>
+        </div>
+        <div class="view-head-actions">
+          <button id="uploadToggleBtn" class="btn primary" type="button" aria-expanded="false" aria-controls="uploadPanel"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>上传新表</span></button>
+        </div>
+      </div>
+
+      <div id="datasetSummary" class="dataset-summary" role="status" aria-live="polite"></div>
+
+      <div id="uploadPanel" class="panel upload-panel hidden">
+        <div class="upload-layout">
+          <div class="upload-drop-col">
+            <label id="uploadDropZone" class="upload-drop" for="upImages">
+              <svg class="icon upload-drop-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span class="upload-drop-title">把表照片拖到这里，或点击选择</span>
+              <span class="upload-drop-hint">支持 .jpg / .jpeg，可多选；上传后自动 OCR，识别完直接进入校对</span>
+              <input id="upImages" type="file" multiple accept=".jpg,.jpeg" class="upload-file-input">
+            </label>
+            <ul id="upFileList" class="upload-file-list" aria-label="已选择的表照片"></ul>
+          </div>
+          <div class="upload-opts-col">
+            <label class="field">表类型
+              <select id="upCategory">
+                <option value="hard">加硬生产记录表</option>
+                <option value="daily">加硬镀膜镜片检验日报表</option>
+              </select>
+            </label>
+            <label class="up-check"><input id="upVlmToggle" type="checkbox"> 跑 VLM 候选（较慢）</label>
+            <label class="up-check"><input id="upGoldenToggle" type="checkbox"> 同时上传成品表（批量标注）</label>
+            <div id="upGoldenFields" class="up-golden-fields hidden">
+              <label class="field">成品 xlsx<input id="upGoldenXlsx" type="file" accept=".xlsx"></label>
+              <label class="field">sheet<input id="upSheet" type="text" placeholder="如 27"></label>
+              <label class="field">组<input id="upGroup" type="text" placeholder="如 E"></label>
+            </div>
+            <div class="upload-submit">
+              <span class="muted small-note">确认后的数据会自动计入训练数据集</span>
+              <button id="upSubmitBtn" class="btn primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>上传并识别</span></button>
+            </div>
+          </div>
+        </div>
+        <div id="upProgress" class="batch-progress hidden" role="status" aria-live="polite">
+          <div class="batch-progress-head">
+            <span id="upProgressText" class="batch-progress-text"></span>
+            <span id="upProgressPct" class="batch-progress-pct"></span>
+          </div>
+          <div class="batch-progress-track"><span id="upProgressFill" class="batch-progress-fill"></span></div>
+        </div>
+        <div id="upStatus" class="alert hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="batchActionStatus" class="alert hidden" role="status" aria-live="polite"></div>
+      <input id="reuploadInput" type="file" multiple accept=".jpg,.jpeg" class="hidden" aria-label="选择重传的表照片">
+      <div id="batchesError" class="alert error hidden" role="alert"></div>
+
+      <div id="batchRows" class="batch-cards"></div>
+
+      <details id="metricsPanel" class="panel metrics-panel">
+        <summary class="metrics-summary">
+          <strong>效果指标</strong>
+          <span id="metricsBrief" class="muted small-note">预填准确率</span>
+        </summary>
+        <div class="metrics-body">
+          <div class="metrics-head">
+            <span class="muted small-note">已隔离错位批次不计入</span>
+            <span class="metrics-head-actions">
+              <button id="metricsRebuildBtn" class="btn small ghost" type="button" title="按当前纠错记忆重建待核对记录的候选">重建记忆候选</button>
+              <button id="metricsRefreshBtn" class="btn small ghost" type="button">刷新</button>
+            </span>
+          </div>
+          <div id="metricsCards" class="metrics-grid" aria-live="polite"></div>
+          <div id="metricsDetail" class="metrics-detail"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============================ 训练 ============================ -->
+    <section id="trainView" class="view hidden">
+      <div class="view-head">
+        <div>
+          <h1>训练</h1>
+          <p class="view-sub">用已确认的复核数据微调识别模型（PaddleOCR rec）。数据集来自 runs/training/rec_gt.txt，已删除的批次不计入。</p>
+        </div>
+        <div class="view-head-actions">
+          <button id="trainRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
+        </div>
+      </div>
+      <div id="trainError" class="alert error hidden" role="alert"></div>
+      <div id="trainMessage" class="alert hidden" role="status" aria-live="polite"></div>
+
+      <div id="trainOverview" class="metrics-grid"></div>
+
+      <section class="panel train-launch">
+        <div class="train-launch-head">
+          <div>
+            <h2>开始一轮训练</h2>
+            <p class="muted small-note">已按当前设备和数据量自动推荐参数；直接点「开始训练」即可，需要时再展开高级设置。</p>
+          </div>
+          <button id="trainStartBtn" class="btn primary train-start-btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>开始训练</span></button>
+        </div>
+        <div id="trainRecommend" class="train-rec"></div>
+        <details class="train-advanced">
+          <summary>高级设置</summary>
+          <div class="train-form">
+            <label class="field">任务名<input id="trainName" type="text" placeholder="自动生成"></label>
+            <label class="field">训练轮数 epochs<input id="trainEpochs" type="number" min="1" max="500" value="30"></label>
+            <label class="field">验证集比例<input id="trainValRatio" type="number" min="0" max="0.4" step="0.05" value="0.1"></label>
+            <label class="field">测试集比例<input id="trainTestRatio" type="number" min="0" max="0.4" step="0.05" value="0.1"></label>
+            <label class="field">批大小 batch<input id="trainBatchSize" type="number" min="4" max="256" step="4" value="32"></label>
+            <label class="field">学习率 lr<input id="trainLr" type="number" min="0.00001" max="0.01" step="0.0001" value="0.0005"></label>
+            <label class="field train-wide">预训练模型（自动读取，可改）<input id="trainPretrained" type="text" placeholder="runs/pretrained/.../best_accuracy.pdparams"></label>
+          </div>
+        </details>
+      </section>
+
+      <div class="train-grid">
+        <section class="panel train-jobs">
+          <h2>训练任务</h2>
+          <div id="trainJobs"></div>
+        </section>
+        <section id="trainJobDetail" class="panel train-detail hidden">
+          <div class="train-detail-head">
+            <div><strong id="trainJobTitle"></strong> <span id="trainJobMeta" class="muted small-note"></span></div>
+            <button id="trainJobStopBtn" class="btn small danger" type="button">停止任务</button>
+          </div>
+          <div class="train-advice hidden" id="trainAdvice">
+            <span id="trainAdviceText"></span>
+            <button id="trainAdviceBtn" class="btn small primary" type="button">按建议再训一轮</button>
+          </div>
+          <pre id="trainJobLog" class="train-log"></pre>
+        </section>
+      </div>
+
+      <section class="panel train-models">
+        <div class="train-models-head">
+          <h2>模型版本</h2>
+          <button id="trainExportAllBtn" class="btn small" type="button">一键导出未就绪模型</button>
+        </div>
+        <div id="trainModels"></div>
+      </section>
+    </section>
+
+    <!-- ============================ 识别 ============================ -->
+    <section id="ocrView" class="view hidden">
+      <div class="view-head">
+        <div>
+          <h1>识别</h1>
+          <p class="view-sub">用指定模型对一张表照片跑一遍识别，逐行逐格核对——用来验证模型效果（只读，不写入复核库）。</p>
+        </div>
+      </div>
+      <div id="ocrError" class="alert error hidden" role="alert"></div>
+      <div id="ocrMessage" class="alert hidden" role="status" aria-live="polite"></div>
+
+      <section class="panel ocr-form">
+        <div class="ocr-form-row">
+          <label class="field">表照片（.jpg）<input id="ocrFile" type="file" accept=".jpg,.jpeg"></label>
+          <label class="field">表类型
+            <select id="ocrCategory">
+              <option value="hard">加硬生产记录表</option>
+              <option value="daily">加硬镀膜镜片检验日报表</option>
+            </select>
+          </label>
+          <label class="field">模型<select id="ocrModel"></select></label>
+          <button id="ocrStartBtn" class="btn primary" type="button">开始识别</button>
+        </div>
+        <div id="ocrProgress" class="batch-progress hidden" role="status" aria-live="polite">
+          <div class="batch-progress-head">
+            <span id="ocrProgressText" class="batch-progress-text"></span>
+            <span id="ocrProgressPct" class="batch-progress-pct"></span>
+          </div>
+          <div class="batch-progress-track"><span id="ocrProgressFill" class="batch-progress-fill indeterminate"></span></div>
+        </div>
+        <div id="ocrStatus" class="ocr-status muted small-note"></div>
+      </section>
+
+      <section class="panel ocr-result">
+        <div id="ocrSummary" class="muted small-note"></div>
+        <div id="ocrTableWrap" class="table-wrap"></div>
+      </section>
+    </section>
+
+    <!-- ============================ 校对 ============================ -->
+    <section id="reviewView" class="view hidden">
+      <div class="review-top">
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span id="batchSubtitle" class="batch-subtitle"></span>
+            <span id="progressText" class="progress-text" aria-live="polite"></span>
+          </div>
+          <div class="progress-bar" id="progressBar" role="progressbar" aria-label="核对进度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <span class="seg seg-confirmed" id="segConfirmed"></span>
+            <span class="seg seg-corrected" id="segCorrected"></span>
+            <span class="seg seg-keep" id="segKeep"></span>
+            <span class="seg seg-rejected" id="segRejected"></span>
+            <span class="seg seg-pending" id="segPending"></span>
+          </div>
+          <div class="progress-legend" id="progressLegend"></div>
+        </div>
+        <ol class="flow-steps" aria-label="工作流">
+          <li class="flow-step done"><span class="flow-num">1</span>识别</li>
+          <li class="flow-step current"><span class="flow-num">2</span>核对</li>
+          <li class="flow-step"><span class="flow-num">3</span>重命名归档</li>
+        </ol>
+      </div>
+
+      <div id="goldenBanner" class="golden-banner hidden"><span>已自动交付</span></div>
+      <div id="reviewError" class="alert error hidden" role="alert"></div>
+      <div id="reviewMessage" class="alert hidden" role="status" aria-live="polite"></div>
+
+      <div id="batchProgress" class="batch-progress hidden" role="status" aria-live="polite">
+        <div class="batch-progress-head">
+          <span id="batchProgressText" class="batch-progress-text"></span>
+          <span id="batchProgressPct" class="batch-progress-pct"></span>
+        </div>
+        <div class="batch-progress-track"><span id="batchProgressFill" class="batch-progress-fill"></span></div>
+      </div>
+
+      <div id="workflowHelp" class="workflow-help hidden" role="region" aria-label="快捷键">
+        <div class="shortcut-grid">
+          <span><kbd>Enter</kbd> 确认并下一格</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> 换格</span>
+          <span><kbd>S</kbd> 暂存</span>
+          <span><kbd>F</kbd> 标记</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 批量确认</span>
+          <span><kbd>Esc</kbd> 关闭面板</span>
+        </div>
+      </div>
+
+      <section class="panel list-panel">
+        <img id="sourceImage" alt="" draggable="false" style="display:none">
+
+        <div class="list-toolbar">
+          <div class="action-group">
+            <div class="nav-group">
+              <button id="prevBtn" class="btn small ghost icon-btn" type="button" title="上一格 ↑" aria-label="上一格"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+              <button id="nextBtn" class="btn small ghost icon-btn" type="button" title="下一格 ↓" aria-label="下一格"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            </div>
+            <button id="confirmBtn" class="btn primary" type="button" title="确认当前格（Enter）">确认 <kbd>Enter</kbd></button>
+            <button id="skipBtn" class="btn ghost" type="button" title="暂存待定（S）">暂存</button>
+            <span id="positionText" class="position" aria-live="polite"></span>
+          </div>
+
+          <div class="action-group filters">
+            <label class="select-label">状态
+              <select id="statusSelect">
+                <option value="pending" selected>待核对</option>
+                <option value="deferred">暂存待定</option>
+                <option value="decided">已核对</option>
+                <option value="all">全部</option>
+              </select>
+            </label>
+            <label class="select-label">排序
+              <select id="orderSelect">
+                <option value="table" selected>表顺序</option>
+                <option value="priority">可疑优先</option>
+              </select>
+            </label>
+            <label class="order-label"><input id="flaggedToggle" type="checkbox"> 只看标记</label>
+          </div>
+
+          <div class="action-group selection-group">
+            <button id="batchConfirmBtn" class="btn small primary hidden" type="button" title="批量确认勾选行">批量确认 <span id="batchSelCount">0</span></button>
+            <button id="batchClearSelBtn" class="btn small ghost hidden" type="button">清空选择</button>
+            <button id="quickDictBtn" class="btn small quick-dict-btn hidden" type="button" title="实时加入字典"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>加字典</span></button>
+          </div>
+
+          <span class="toolbar-spacer"></span>
+
+          <details class="more-menu">
+            <summary class="btn small ghost">更多</summary>
+            <div class="more-menu-body">
+              <label class="order-label"><input id="showStatsToggle" type="checkbox"> 显示统计行</label>
+              <label class="order-label"><input id="showOutsideToggle" type="checkbox"> 显示表外小计</label>
+              <button id="wtToggleBtn" class="btn small ghost" type="button" title="批量标注：对照成品表按签名对齐">批量标注</button>
+              <button id="goldenExportBtn" class="btn small ghost" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>查看交付</span></button>
+            </div>
+          </details>
+          <button id="workflowHelpBtn" class="btn small ghost icon-btn" type="button" aria-expanded="false" aria-controls="workflowHelp" title="快捷键" aria-label="快捷键"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+        </div>
+
+        <div id="fieldChips" class="field-chips" aria-label="按列筛选"></div>
+
+        <div class="workbench">
+          <div class="wb-queue">
+            <div class="list-wrap">
+              <table class="list-table">
+                <caption class="sr-only">单元格队列</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="sel-col" title="全选"><input id="selectAllBox" type="checkbox" aria-label="全选当前列表"></th>
+                    <th scope="col" class="flag-col" title="标记" aria-label="标记"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></th>
+                    <th scope="col">字段</th>
+                    <th scope="col">行·列</th>
+                    <th scope="col">OCR原文</th>
+                    <th scope="col">复核值</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody id="listRows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="wb-canvas">
+            <div id="selectedDetail" class="selected-detail">
+              <div class="detail-line">
+                <span id="fieldName" class="field-name"></span>
+                <span id="rowCol" class="badge light"></span>
+                <span id="reviewStatus" class="badge light"></span>
+                <span id="confidence" class="muted small-note"></span>
+                <span id="flagsBox" class="flag-chips"></span>
+                <button id="recropBtn" class="btn small ghost recrop-btn" type="button" title="裁图拆歪/裁到别处时：按表格线重新定位本格并重画裁图">重拆此格</button>
+              </div>
+              <div id="fieldRuleHint" class="field-rule-hint hidden"></div>
+              <div id="fieldValueError" class="field-value-error hidden" role="alert"></div>
+              <div id="warningsBox" class="warnings hidden"></div>
+              <div class="crop-mini-row">
+                <div class="crop-box">
+                  <canvas id="cropCanvas"></canvas>
+                  <div id="cropEmpty" class="crop-empty muted"></div>
+                </div>
+              </div>
+            </div>
+            <div class="hint">Enter 确认 · ↑↓ 换格 · S 暂存 · F 标记 · NA 空值 · 点「候选」查看多源建议</div>
+          </div>
+
+          <div class="wb-inspector">
+            <div class="block-title">候选值 <span class="muted small-note">不自动预填 · 点击填入后可修改</span></div>
+            <div id="candidatesBox" class="candidates"></div>
+            <div id="quickDictPanel" class="quick-dict-panel hidden" role="dialog" aria-label="实时加字典">
+              <div class="quick-dict-head">
+                <strong>实时加字典</strong>
+                <span id="quickDictField" class="badge light"></span>
+                <button id="quickDictCloseIcon" class="icon-btn ghost" type="button" aria-label="关闭" title="关闭"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </div>
+              <div class="quick-dict-body">
+                <label>OCR 识别值<input id="quickDictRaw" type="text" spellcheck="false"></label>
+                <label>正确值<input id="quickDictTruth" type="text" spellcheck="false"></label>
+                <button id="quickDictSave" class="btn small primary" type="button">加入字典</button>
+                <button id="quickDictCancel" class="btn small ghost" type="button">取消</button>
+              </div>
+              <span id="quickDictMsg" class="muted small-note" role="status" aria-live="polite"></span>
+            </div>
+            <details id="metaDetails" class="meta-details">
+              <summary class="muted small-note">原始信息</summary>
+              <dl class="meta-grid">
+                <dt>OCR 原始值</dt><dd id="rawOcr" class="mono"></dd>
+                <dt>original_value</dt><dd id="originalValue" class="mono"></dd>
+              </dl>
+            </details>
+          </div>
+        </div>
+
+        <div id="candidatePopover" class="candidate-popover hidden" role="dialog" aria-label="候选值"></div>
+      </section>
+
+      <section id="wholeTablePanel" class="panel wt-panel hidden" aria-label="批量标注">
+        <div class="wt-head">
+          <strong>批量标注 · 成品表对照</strong>
+          <button id="wtCloseBtn" class="btn small ghost icon-btn" type="button" aria-label="关闭批量标注" title="关闭"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="wt-fields">
+          <label class="field">成品表 <input id="wtXlsx" type="text" class="wt-xlsx" value="data/reference/golden/11月加硬生产记录表.xlsx"></label>
+          <label class="field">sheet <input id="wtSheet" type="text" class="wt-sheet" value="27"></label>
+          <label class="field">组 <input id="wtGroup" type="text" class="wt-group" value="E"></label>
+          <label class="wt-check"><input id="wtOnlyDiff" type="checkbox" checked> 只看差异</label>
+          <button id="wtPreviewBtn" class="btn small" type="button">预览</button>
+          <button id="wtExecuteBtn" class="btn small primary" type="button" disabled>写入候选</button>
+          <button id="wtExecuteTruthBtn" class="btn small primary" type="button" disabled>批量落真值</button>
+        </div>
+        <div id="wtMsg" class="alert hidden" role="status" aria-live="polite"></div>
+        <div id="wtStats" class="muted small-note"></div>
+        <div class="table-wrap wt-wrap">
+          <table class="batch-table"><thead><tr><th scope="col">动作</th><th scope="col">行</th><th scope="col">字段</th><th scope="col">raw</th><th scope="col">当前值</th><th scope="col">成品值</th><th scope="col">状态</th><th scope="col">对齐</th></tr></thead><tbody id="wtRows"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================ 设置 · 本体归一 ============================ -->
+    <section id="ontologyView" class="view hidden">
+      <div class="view-head">
+        <div><h1>本体归一</h1><p class="view-sub">把同一字段的多种写法归并到一个标准值；只改标准值，不动人工复核字面值。</p></div>
+        <div class="view-head-actions">
+          <button id="ontoInitBtn" class="btn small" type="button">按生产词典初始化</button>
+          <button id="ontoRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
+        </div>
+      </div>
+      <div id="ontoError" class="alert error hidden" role="alert"></div>
+      <div id="ontoMessage" class="alert hidden" role="status" aria-live="polite"></div>
+      <div class="onto-layout">
+        <aside class="onto-fields">
+          <div class="block-title">字段</div>
+          <div id="ontoFieldList" class="onto-field-list"></div>
+        </aside>
+        <div class="onto-main">
+          <div class="onto-merge-bar">
+            <label class="field">标准值<input id="ontoCanonical" type="text" list="ontoStandards" spellcheck="false" placeholder="选择或输入标准值"></label>
+            <datalist id="ontoStandards"></datalist>
+            <button id="ontoMergeBtn" class="btn small primary" type="button">合并勾选为标准值</button>
+            <span id="ontoSelCount" class="muted small-note"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="batch-table">
+              <thead><tr><th scope="col" class="sel-col">选</th><th scope="col">复核字面值</th><th scope="col" class="num">次数</th><th scope="col">当前标准值</th></tr></thead>
+              <tbody id="ontoRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ 设置 · 识别规则 ============================ -->
+    <section id="settingsView" class="view hidden">
+      <div class="view-head">
+        <div><h1>识别规则</h1><p class="view-sub">决定哪些行属于表格正文，以及每列允许出现什么字符。</p></div>
+        <div class="view-head-actions">
+          <button id="settingsSaveBtn" class="btn small primary" type="button">保存设置</button>
+          <button id="settingsApplyBtn" class="btn small" type="button">保存并应用到批次</button>
+        </div>
+      </div>
+      <div id="settingsError" class="alert error hidden" role="alert"></div>
+      <div id="settingsMessage" class="alert hidden" role="status" aria-live="polite"></div>
+      <div class="settings-grid">
+        <section class="panel">
+          <h2>识别区域</h2>
+          <label class="setting-check"><input id="ruleStopAnchor" type="checkbox"> 编号与品名同时为空时，该行及后续行停止识别</label>
+          <label class="setting-check"><input id="ruleStatsGuard" type="checkbox"> 自动取消判定为表外的行（不进入核对队列）</label>
+          <label class="field">锚点字段（逗号分隔）<input id="ruleAnchorFields" type="text" spellcheck="false"></label>
+          <label class="field">空值标记（逗号分隔）<input id="ruleEmptyTokens" type="text" spellcheck="false"></label>
+          <label class="field">作用域<select id="ruleScope"><option value="row_and_below">当前行及后续行</option><option value="row_only">仅当前行</option></select></label>
+        </section>
+        <section class="panel">
+          <h2>列级语法</h2>
+          <label class="field">加工要求允许模式<input id="ruleRequirementPattern" type="text" spellcheck="false"></label>
+          <label class="field">偶发颜色/膜色词（逗号分隔）<input id="ruleColorWords" type="text" spellcheck="false"></label>
+          <label class="field">加工要求含数字策略<select id="ruleDigitPolicy"><option value="flag_for_review">标红待人工复核（给候选，不自动放行）</option></select></label>
+          <label class="field">数量/等级允许模式<input id="ruleNumberPattern" type="text" spellcheck="false"></label>
+          <label class="field">应用到批次<select id="settingsBatchSelect"></select></label>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============================ 设置 · 自动交付 ============================ -->
+    <section id="deliveryView" class="view hidden">
+      <div class="view-head">
+        <div><h1>自动交付</h1><p class="view-sub">每次确认后自动同步：裁图按复核值归档、真值字形字典、Paddle 训练清单。</p></div>
+        <div class="view-head-actions">
+          <button id="deliverySyncBtn" class="btn small primary" type="button">立即同步</button>
+          <button id="deliveryRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
+        </div>
+      </div>
+      <div id="deliveryError" class="alert error hidden" role="alert"></div>
+      <div id="deliveryMessage" class="alert hidden" role="status" aria-live="polite"></div>
+      <div id="deliveryCards" class="metrics-grid"></div>
+      <div class="panel delivery-paths">
+        <dl class="meta-grid">
+          <dt>核对表 CSV</dt><dd id="dlvCsv" class="mono"></dd>
+          <dt>按复核值命名裁图</dt><dd id="dlvLabeled" class="mono"></dd>
+          <dt>训练字形字典</dt><dd id="dlvTraining" class="mono"></dd>
+          <dt>Paddle rec_gt.txt</dt><dd id="dlvRecGt" class="mono"></dd>
+          <dt>最近一次决策交付</dt><dd id="dlvLast" class="mono"></dd>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============================ 设置 · 映射词典 ============================ -->
+    <section id="dictView" class="view hidden">
+      <div class="view-head">
+        <div><h1>映射词典</h1><p class="view-sub">OCR 手写简写 → 正确值。复习通过后作为候选提示。</p></div>
+      </div>
+      <div class="dict-tabs" role="tablist" aria-label="字典分组">
+        <button id="dictTabPending" class="dict-tab active" data-bucket="pending" type="button" role="tab" aria-selected="true">待处理 <span class="dict-tab-count" id="dictCountPending">0</span></button>
+        <button id="dictTabReady" class="dict-tab" data-bucket="ready" type="button" role="tab" aria-selected="false">整理好 <span class="dict-tab-count" id="dictCountReady">0</span></button>
+        <button id="dictTabDeleted" class="dict-tab" data-bucket="deleted" type="button" role="tab" aria-selected="false">已删除 <span class="dict-tab-count" id="dictCountDeleted">0</span></button>
+      </div>
+      <div class="dict-filter-bar">
+        <label class="select-label">种类
+          <select id="dictFieldFilter">
+            <option value="">全部种类</option>
+            <option value="镜片种类">镜片种类</option>
+            <option value="加工要求">加工要求</option>
+            <option value="订单编号">订单编号</option>
+            <option value="UV">UV</option>
+            <option value="特殊">特殊（空值等价）</option>
+            <option value="其他">其他</option>
+          </select>
+        </label>
+        <div class="search-field">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="dictSearchInput" class="dict-search" type="search" aria-label="搜索映射" placeholder="搜索映射…" spellcheck="false">
+        </div>
+        <span class="toolbar-spacer"></span>
+        <span id="dictCounts" class="muted small-note"></span>
+        <button id="dictRefreshBtn" class="btn small icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新</span></button>
+        <button id="dictAddToggleBtn" class="btn small primary icon-text" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>添加映射</span></button>
+      </div>
+      <div id="dictAddForm" class="panel dict-add-panel hidden">
+        <div class="dict-add-grid">
+          <label class="field">字段
+            <select id="dictAddField">
+              <option value="镜片种类">镜片种类</option>
+              <option value="加工要求">加工要求</option>
+              <option value="订单编号">订单编号</option>
+              <option value="UV">UV</option>
+              <option value="特殊">特殊（空值等价）</option>
+            </select>
+          </label>
+          <label class="field">工人简写（OCR）<input id="dictAddRaw" type="text" placeholder="如 1.672-10iay / JOP*"></label>
+          <label class="field">正确值<input id="dictAddTruth" type="text" placeholder="如 1.67MR-10非球"></label>
+          <label class="up-check hidden" id="dictDiameterWrap"><input id="dictDiameterFlag" type="checkbox"> 含直径标注</label>
+          <label class="field">备注<input id="dictAddNote" type="text"></label>
+          <button id="dictAddSubmitBtn" class="btn primary" type="button">添加并验证入库</button>
+        </div>
+        <div id="dictAddMsg" class="alert hidden" role="status" aria-live="polite"></div>
+      </div>
+      <div id="dictError" class="alert error hidden" role="alert"></div>
+      <div id="dictMessage" class="alert hidden" role="status" aria-live="polite"></div>
+      <div id="dictCards" class="dict-cards"></div>
+      <p class="muted small-note dict-rules">加工要求：英文大写缩写，可带颜色/膜色标注，不含数字；含数字的识别结果为歧义字形，需对照原图人工确认。</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

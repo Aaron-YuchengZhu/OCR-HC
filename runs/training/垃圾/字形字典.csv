@@ -1,0 +1,14 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+0.5,",",rapidocr,2,runs/corpus/b_02142133008a79cb/rr_d18273527e3d8af1.jpg;runs/corpus/b_463fa141c0cbd964/rr_55d2ba5d5d128b84.jpg
+0.5,0.5,human,4,runs/corpus/b_02142133008a79cb/rr_6f868fe887952296.jpg;runs/corpus/b_02142133008a79cb/rr_d18273527e3d8af1.jpg;runs/corpus/b_463fa141c0cbd964/rr_449d194418bdd2d4.jpg;runs/corpus/b_463fa141c0cbd964/rr_55d2ba5d5d128b84.jpg
+0.5,5,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_55d2ba5d5d128b84.jpg
+0.5,二,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_6f868fe887952296.jpg;runs/corpus/b_463fa141c0cbd964/rr_449d194418bdd2d4.jpg
+1,1,human/rapidocr/vlm_or_rule,14,runs/corpus/b_02142133008a79cb/rr_11b54fb0773e8c46.jpg;runs/corpus/b_02142133008a79cb/rr_240bfe04b504b904.jpg;runs/corpus/b_02142133008a79cb/rr_35dcee545e51065e.jpg;runs/corpus/b_02142133008a79cb/rr_3aa805527f333830.jpg;runs/corpus/b_02142133008a79cb/rr_72eeb1da3011f30d.jpg;runs/corpus/b_02142133008a79cb/rr_f54b8163d8bcae6f.jpg;runs/corpus/b_463fa141c0cbd964/rr_0f5f46634a29c29a.jpg;runs/corpus/b_463fa141c0cbd964/rr_12f70d91592fbaae.jpg;runs/corpus/b_463fa141c0cbd964/rr_58325391b567b122.jpg;runs/corpus/b_463fa141c0cbd964/rr_5b60aba1f1687125.jpg;runs/corpus/b_463fa141c0cbd964/rr_69f00e7471909f3a.jpg;runs/corpus/b_463fa141c0cbd964/rr_70ab42559ea36b4a.jpg;runs/corpus/b_463fa141c0cbd964/rr_82bb4d9e315ff58d.jpg;runs/corpus/b_463fa141c0cbd964/rr_f44b8b762f577029.jpg
+1,L,rapidocr,4,runs/corpus/b_02142133008a79cb/rr_11b54fb0773e8c46.jpg;runs/corpus/b_02142133008a79cb/rr_35dcee545e51065e.jpg;runs/corpus/b_463fa141c0cbd964/rr_0f5f46634a29c29a.jpg;runs/corpus/b_463fa141c0cbd964/rr_5b60aba1f1687125.jpg
+2,2,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_d39f321c769f06d2.jpg
+L,L,human/rapidocr,3,runs/corpus/b_463fa141c0cbd964/rr_466cfffebeecb0ba.jpg;runs/corpus/b_463fa141c0cbd964/rr_72f403ae8bea035a.jpg;runs/corpus/b_463fa141c0cbd964/rr_c3c43312e63e4058.jpg
+V,V,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_6037422521317b6f.jpg
+_,_,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_597dc8b2e7e17b99.jpg
+垃圾,垃圾,human,1,runs/corpus/b_02142133008a79cb/rr_45b380684ee84bab.jpg
+垃圾,片,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_45b380684ee84bab.jpg
+片,片,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_7123b47f5ebf47f0.jpg

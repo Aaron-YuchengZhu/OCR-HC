@@ -1,0 +1,13 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+.,.,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_b278ec424ec138e1.jpg
+0.5,0,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_61fa6551f756be1e.jpg;runs/corpus/b_463fa141c0cbd964/rr_5f65ac4409fce35b.jpg
+0.5,0.5,human,4,runs/corpus/b_02142133008a79cb/rr_51783debd07bbb21.jpg;runs/corpus/b_02142133008a79cb/rr_61fa6551f756be1e.jpg;runs/corpus/b_463fa141c0cbd964/rr_5f65ac4409fce35b.jpg;runs/corpus/b_463fa141c0cbd964/rr_ec914bb355cb2b9b.jpg
+0.5,5,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_51783debd07bbb21.jpg;runs/corpus/b_463fa141c0cbd964/rr_ec914bb355cb2b9b.jpg
+0.5,6,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_ec914bb355cb2b9b.jpg
+1,1,human/rapidocr,13,runs/corpus/b_02142133008a79cb/rr_379a3e0804407c4f.jpg;runs/corpus/b_02142133008a79cb/rr_87d5d8410d8d0bfa.jpg;runs/corpus/b_02142133008a79cb/rr_9e77d3720de01d61.jpg;runs/corpus/b_02142133008a79cb/rr_ac6d2c4e935be834.jpg;runs/corpus/b_02142133008a79cb/rr_d8c9ac1259b40fd3.jpg;runs/corpus/b_02142133008a79cb/rr_f475658c63b37907.jpg;runs/corpus/b_463fa141c0cbd964/rr_07d5b70f9038e6bf.jpg;runs/corpus/b_463fa141c0cbd964/rr_1a1e192300ce6040.jpg;runs/corpus/b_463fa141c0cbd964/rr_4b2d5b9a485debf8.jpg;runs/corpus/b_463fa141c0cbd964/rr_918851ec1cd60b90.jpg;runs/corpus/b_463fa141c0cbd964/rr_a42025008517d1d6.jpg;runs/corpus/b_463fa141c0cbd964/rr_a52a470abae8ac2f.jpg;runs/corpus/b_463fa141c0cbd964/rr_c2963e2091d834ff.jpg
+L,L,human/rapidocr,3,runs/corpus/b_463fa141c0cbd964/rr_a2ab13e4a0d38818.jpg;runs/corpus/b_463fa141c0cbd964/rr_f5bb2d8361ba2647.jpg;runs/corpus/b_463fa141c0cbd964/rr_f69547636e2ca155.jpg
+V,V,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_ceace605afd72511.jpg
+一,一,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_d0811a09b0098444.jpg
+家,家,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_3e563fd74c99a5a7.jpg
+报废,1,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_930a05ca5ef5ea6b.jpg
+报废,报废,human,1,runs/corpus/b_02142133008a79cb/rr_930a05ca5ef5ea6b.jpg

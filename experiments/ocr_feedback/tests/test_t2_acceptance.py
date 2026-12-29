@@ -682,7 +682,7 @@ class TestDecisionsPersistenceAndHistory(AcceptanceBase):
         self.assertFalse(env["ok"])
         self.assertEqual(env["error"]["code"], "INVALID_STATE_TRANSITION")
 
-    def test_05_skip_stays_pending_and_remains_visible(self):
+    def test_05_skip_stays_pending_and_leaves_pending_worklist(self):
         batch = self.setup_ingested()
         rid = self.rid(batch, KEY_487)
 
@@ -691,12 +691,17 @@ class TestDecisionsPersistenceAndHistory(AcceptanceBase):
         d = env["data"]
         self.assertEqual(d["review_status"], "pending")
         self.assertEqual(d["decision_seq"], 0)
+        self.assertTrue(d.get("deferred"))
 
+        # 暂存后：review_status 仍是 pending、不产生 correction，但已移出待核对工作区
         data, items = self.items_by_key(batch)
-        self.assertEqual(data["total"], TOTAL_RECORDS)
-        self.assertIn(KEY_487, items)
-        self.assertEqual(items[KEY_487]["review_status"], "pending")
-        self.assertEqual(items[KEY_487]["final_value"], "487")
+        self.assertEqual(data["total"], TOTAL_RECORDS - 1)
+        self.assertNotIn(KEY_487, items)
+        deferred_data, deferred_items = self.items_by_key(batch, status="deferred")
+        self.assertEqual(deferred_data["total"], 1)
+        self.assertIn(KEY_487, deferred_items)
+        self.assertEqual(deferred_items[KEY_487]["review_status"], "pending")
+        self.assertEqual(deferred_items[KEY_487]["final_value"], "487")
 
         hist = self.history(rid)
         self.assertEqual(hist["corrections_total"], 0)
@@ -707,6 +712,8 @@ class TestDecisionsPersistenceAndHistory(AcceptanceBase):
         self.assertEqual(rc, 0, env)
         self.assertEqual(env["data"]["total"], TOTAL_RECORDS)
         self.assertEqual(env["data"]["pending"], TOTAL_RECORDS)
+        self.assertEqual(env["data"]["deferred"], 1)
+        self.assertEqual(env["data"]["pending_work"], TOTAL_RECORDS - 1)
         self.assertEqual(env["data"]["skipped_events"], 1)
 
         # Skipping twice appends another event but still no correction.
@@ -718,6 +725,20 @@ class TestDecisionsPersistenceAndHistory(AcceptanceBase):
         rc, env, _ = self.cli("review", "summary", "--batch", batch)
         self.assertEqual(rc, 0, env)
         self.assertEqual(env["data"]["skipped_events"], 2)
+
+        # release 把这一格退回待核对工作区
+        rc, env, _ = self.cli("review", "release", "--id", rid, "--reviewer", "tester-a")
+        self.assertEqual(rc, 0, env)
+        self.assertEqual(env["data"]["review_status"], "pending")
+        data, items = self.items_by_key(batch)
+        self.assertEqual(data["total"], TOTAL_RECORDS)
+        self.assertIn(KEY_487, items)
+        _, deferred_items = self.items_by_key(batch, status="deferred")
+        self.assertNotIn(KEY_487, deferred_items)
+        rc, env, _ = self.cli("review", "summary", "--batch", batch)
+        self.assertEqual(rc, 0, env)
+        self.assertEqual(env["data"]["deferred"], 0)
+        self.assertEqual(env["data"]["pending_work"], TOTAL_RECORDS)
 
         # Once decided, skip is no longer allowed.
         rc, env, _ = self.cli("review", "confirm", "--id", rid, "--reviewer", "tester-a")

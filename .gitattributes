@@ -1,0 +1,15 @@
+# 二进制文件，禁止行尾转换/文本差异
+*.db binary
+*.sqlite binary
+*.xlsx binary
+*.xls binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.zip binary
+*.onnx binary
+*.pdparams binary
+*.pdopt binary
+*.pdiparams binary
+*.pdstates binary
+*.pdmodel binary

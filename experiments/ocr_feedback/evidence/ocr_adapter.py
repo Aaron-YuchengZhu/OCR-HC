@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 import time
 from contextlib import redirect_stdout
@@ -115,9 +116,10 @@ def _column_meta(kind: str, mod) -> tuple[list[str], set[str]]:
     return list(prof["cols"]), set(mod.NUM_SET["B"])
 
 
-def build_records(extractions: list[dict], mod, root: Path) -> list[dict]:
+def build_records(extractions: list[dict], mod, root: Path, geom: dict | None = None) -> list[dict]:
     """Turn captured per-cell votes into ocr_evidence/v1 records."""
     records = []
+    geom = geom or {}
     for ex in extractions:
         result = ex.get("result") or {}
         if "rows" not in result:
@@ -143,11 +145,15 @@ def build_records(extractions: list[dict], mod, root: Path) -> list[dict]:
                     conf = call["conf"]
                 views = _views_for(call, mod, field_type == "number")
                 text = str(raw)
+                # 键用 (表类型, 相对路径, 保留行号)，避免不同类别同名图片互相覆盖坐标
+                g = geom.get((ex["kind"], image_rel, int(row["row"]))) or {}
+                bbox = (g.get("boxes") or {}).get(field)
                 records.append(
                     {
                         "image_rel_path": image_rel,
                         "grid_row": int(row["row"]),
                         "grid_col": col_index[field],
+                        "bbox": bbox,
                         "field_name": field,
                         "field_type": field_type,
                         "raw_ocr": text,
@@ -279,7 +285,13 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
     rec_path = (root / RECOGNIZE_REL).resolve()
     recognize_sha = sha256_file(rec_path)
 
-    state = {"calls": [], "extractions": []}
+    state = {"calls": [], "extractions": [], "geom": {}}
+
+    def geom_capture(fname, row_no, band, boxes):
+        state["geom"][("__pending__", fname, int(row_no))] = {"band": int(band), "boxes": boxes}
+
+    orig_hook = getattr(mod, "_EXTRACT_GEOM_HOOK", None)
+    mod._EXTRACT_GEOM_HOOK = geom_capture
     orig_cell = mod.cell_text
     orig_extract = mod.extract
     orig_dr = mod.dr_extract
@@ -301,9 +313,15 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
         tagged._call_idx = idx
         return tagged, score, agree
 
+    def _rebase_geom(kind: str, path: str):
+        image_rel = _rel(Path(path), root)
+        for k in [k for k in state["geom"] if k[0] == "__pending__"]:
+            state["geom"][(kind, image_rel, k[2])] = state["geom"].pop(k)
+
     def extract_capture(path, rec, cats=None):
         state["calls"] = []
         res = orig_extract(path, rec, cats)
+        _rebase_geom("hard", path)
         state["extractions"].append(
             {"kind": "hard", "path": path, "result": res, "calls": state["calls"]}
         )
@@ -312,6 +330,7 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
     def dr_capture(path, rec, use_anchors=True):
         state["calls"] = []
         res = orig_dr(path, rec, use_anchors)
+        _rebase_geom("daily", path)
         state["extractions"].append(
             {"kind": "daily", "path": path, "result": res, "calls": state["calls"]}
         )
@@ -325,11 +344,12 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
         with redirect_stdout(sys.stderr):
             mod.run(str(src), str(out))
     finally:
+        mod._EXTRACT_GEOM_HOOK = orig_hook
         mod.cell_text = orig_cell
         mod.extract = orig_extract
         mod.dr_extract = orig_dr
 
-    records = build_records(state["extractions"], mod, root)
+    records = build_records(state["extractions"], mod, root, geom=state["geom"])
     evidence = {
         "schema": EVIDENCE_SCHEMA,
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),

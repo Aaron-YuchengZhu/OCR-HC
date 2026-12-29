@@ -1,0 +1,6 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+1,1,human/rapidocr,4,runs/corpus/b_463fa141c0cbd964/rr_142d4bc7545137b4.jpg;runs/corpus/b_463fa141c0cbd964/rr_547d9073af89bde2.jpg;runs/corpus/b_463fa141c0cbd964/rr_7d244c5ea9109c33.jpg;runs/corpus/b_463fa141c0cbd964/rr_b0c8447126d42981.jpg
+L,L,human/rapidocr,6,runs/corpus/b_463fa141c0cbd964/rr_24e191933f947324.jpg;runs/corpus/b_463fa141c0cbd964/rr_5061044d2a5a3db1.jpg;runs/corpus/b_463fa141c0cbd964/rr_5193201ef8d3a641.jpg;runs/corpus/b_463fa141c0cbd964/rr_5b5caf56b81af201.jpg;runs/corpus/b_463fa141c0cbd964/rr_8eebf2030f5c50e7.jpg;runs/corpus/b_463fa141c0cbd964/rr_c2d657fef95a37b4.jpg
+一,一,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_a4eaa634938ed806.jpg
+清洗面型,1,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_e2c08567a7e74eb7.jpg
+清洗面型,清洗面型,human,1,runs/corpus/b_02142133008a79cb/rr_e2c08567a7e74eb7.jpg

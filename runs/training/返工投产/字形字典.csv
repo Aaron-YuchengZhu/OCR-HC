@@ -1,0 +1,11 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+1301.5,1301.5,human/rapidocr,1,runs/corpus/b_1290dca09023e824/rr_e6edf3a823ffff64.jpg
+1632,1632,human/rapidocr,2,runs/corpus/b_01597566501cf197/rr_e8f0e0ea950bc2b3.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_875accb8d6e403f9.jpg
+259.5,257.,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_b76ede81fe632920.jpg
+259.5,259.5,human,1,runs/corpus/b_8606d44d285ba5a4/rr_b76ede81fe632920.jpg
+299,299,human/rapidocr,2,runs/corpus/b_1290dca09023e824/rr_37bfa5cccccfca72.jpg;runs/corpus/b_8606d44d285ba5a4/rr_8a633a34d6c694ae.jpg
+543,543,human/rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_09c4e3866c5d6200.jpg
+85,85,human/rapidocr,2,runs/corpus/b_01597566501cf197/rr_9656350eecf59ca1.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_4333fca826a61824.jpg
+855,855,human/rapidocr,1,runs/corpus/b_1290dca09023e824/rr_0bcdb35495e07b21.jpg
+87.5,87.5,human/rapidocr,1,runs/corpus/b_1290dca09023e824/rr_91b8da6cb5abcb6c.jpg
+91,91,human/rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_b66ced7874a67437.jpg

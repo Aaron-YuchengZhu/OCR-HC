@@ -20,6 +20,7 @@ from . import __version__
 from . import candidates as candidates_mod
 from . import knowledge as knowledge_mod
 from . import review as review_mod
+from . import vlm as vlm_mod
 from .db import SCHEMA_VERSION, db_error, db_path_for, initialize, open_db, schema_version_of
 from .errors import API, FeedbackError, error_envelope, ok_envelope
 from .export import INCLUDE_CHOICES, backup_db, build_export, build_knowledge_csv, restore_db
@@ -44,7 +45,7 @@ def _common(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> JsonArgumentParser:
     parser = JsonArgumentParser(prog="feedback", description="OCR-HC Feedback Engine CLI (JSON envelope)")
     _common(parser)
-    groups = parser.add_subparsers(dest="group", metavar="{feedback,review,knowledge}", required=True)
+    groups = parser.add_subparsers(dest="group", metavar="{feedback,review,knowledge,vlm}", required=True)
 
     fb = groups.add_parser("feedback", help="证据入库 / 导出 / 备份", parents=[])
     _common(fb)
@@ -93,7 +94,7 @@ def build_parser() -> JsonArgumentParser:
     p = rv_cmds.add_parser("list", help="列出复核记录（默认仅 pending）", parents=[])
     _common(p)
     p.add_argument("--batch", required=True)
-    p.add_argument("--status", default="pending", help="pending|all|confirmed|corrected|keep_original|rejected|cancelled 或逗号列表")
+    p.add_argument("--status", default="pending", help="pending|deferred|all|confirmed|corrected|keep_original|rejected|cancelled 或逗号列表（pending 默认不含已暂存，deferred 只取已暂存）")
     p.add_argument("--field", default=None)
     p.add_argument("--limit", type=int, default=50)
     p.add_argument("--offset", type=int, default=0)
@@ -135,7 +136,13 @@ def build_parser() -> JsonArgumentParser:
     p.add_argument("--reviewer", default=None)
     p.add_argument("--supersede", action="store_true")
 
-    p = rv_cmds.add_parser("skip", help="跳过（不改状态，只追加 skipped 事件）", parents=[])
+    p = rv_cmds.add_parser("skip", help="暂存（不改 review_status，只追加 skipped 事件；从待核对列表移入暂存区）", parents=[])
+    _common(p)
+    p.add_argument("--id", required=True)
+    p.add_argument("--reason", default=None)
+    p.add_argument("--reviewer", default=None)
+
+    p = rv_cmds.add_parser("release", help="从暂存区退回待核对工作区（追加 released 事件）", parents=[])
     _common(p)
     p.add_argument("--id", required=True)
     p.add_argument("--reason", default=None)
@@ -198,6 +205,19 @@ def build_parser() -> JsonArgumentParser:
     p.add_argument("--id", required=True)
     p.add_argument("--reviewer", required=True)
     p.add_argument("--note", default=None)
+
+    vl = groups.add_parser("vlm", help="GLM VLM 二次识别候选（只写 suggested_candidates，不改 final_value）", parents=[])
+    _common(vl)
+    vl_cmds = vl.add_subparsers(dest="command", metavar="command", required=True)
+
+    p = vl_cmds.add_parser("run", help="对带 OCR 标记的 pending 记录跑 VLM opinion", parents=[])
+    _common(p)
+    p.add_argument("--batch", required=True, help="批次 ID（如 b_01597566501cf197）")
+    p.add_argument("--model", default=None, help=f"GLM 模型（默认 {vlm_mod.DEFAULT_MODEL} 或环境变量 VLM_MODEL）")
+    p.add_argument("--limit", type=int, default=None, help="最多处理多少条记录（按图片/行/列排序）")
+    p.add_argument("--record-id", action="append", default=None, help="只处理指定 record_id（可重复）")
+    p.add_argument("--sleep", type=float, default=vlm_mod.DEFAULT_SLEEP, help="串行调用间隔秒数")
+    p.add_argument("--dry-run", action="store_true", help="只列出目标记录，不调用 VLM、不写库")
 
     return parser
 
@@ -489,6 +509,10 @@ def cmd_review_skip(args, root: Path, store: Path):
     return _decide(args, root, store, "skip")
 
 
+def cmd_review_release(args, root: Path, store: Path):
+    return _decide(args, root, store, "release")
+
+
 def cmd_review_cancel(args, root: Path, store: Path):
     return _decide(args, root, store, "cancel")
 
@@ -599,6 +623,29 @@ def cmd_knowledge_deprecate(args, root: Path, store: Path):
     return data, bool(data.get("idempotent")), None
 
 
+def cmd_vlm_run(args, root: Path, store: Path):
+    con = _open_write(store)
+    try:
+        data = vlm_mod.run_opinions(
+            con,
+            root,
+            args.batch,
+            model=args.model,
+            record_ids=args.record_id,
+            limit=args.limit,
+            dry_run=args.dry_run,
+            sleep_seconds=args.sleep,
+        )
+    finally:
+        con.close()
+    idempotent = (
+        None
+        if args.dry_run
+        else data["candidates_written"] == 0 and data["no_opinion"] == 0 and data["skipped"] == 0
+    )
+    return data, idempotent, data.get("warnings") or None
+
+
 _HANDLERS = {
     ("feedback", "init"): cmd_feedback_init,
     ("feedback", "ingest"): cmd_feedback_ingest,
@@ -613,6 +660,7 @@ _HANDLERS = {
     ("review", "keep-original"): cmd_review_keep_original,
     ("review", "reject"): cmd_review_reject,
     ("review", "skip"): cmd_review_skip,
+    ("review", "release"): cmd_review_release,
     ("review", "cancel"): cmd_review_cancel,
     ("review", "history"): cmd_review_history,
     ("review", "summary"): cmd_review_summary,
@@ -622,6 +670,7 @@ _HANDLERS = {
     ("knowledge", "approve"): cmd_knowledge_approve,
     ("knowledge", "reject"): cmd_knowledge_reject,
     ("knowledge", "deprecate"): cmd_knowledge_deprecate,
+    ("vlm", "run"): cmd_vlm_run,
 }
 
 

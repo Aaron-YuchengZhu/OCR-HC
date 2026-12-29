@@ -1,0 +1,483 @@
+"""Tests for feedback_engine.webui (local review UI + corpus materialization).
+
+Stdlib only; no network, no real OCR. Grid/crop is faked.
+Run from experiments/ocr_feedback:
+    python -B -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import copy
+import csv
+import json
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import threading
+import unittest
+import uuid
+from http.client import HTTPConnection
+from pathlib import Path
+
+FEEDBACK_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = FEEDBACK_DIR.parents[1]
+if str(FEEDBACK_DIR) not in sys.path:
+    sys.path.insert(0, str(FEEDBACK_DIR))
+
+from feedback_engine import review as review_mod  # noqa: E402
+from feedback_engine.corpus import CorpusRecorder, MANIFEST_FIELDS, date_from_image_path  # noqa: E402
+from feedback_engine.db import initialize, open_db  # noqa: E402
+from feedback_engine.ingest import ingest_evidence  # noqa: E402
+from feedback_engine.webui import server as webui_server  # noqa: E402
+
+FIXTURE = FEEDBACK_DIR / "evidence" / "fixtures" / "ocr_evidence_1127.json"
+
+
+class _FakeCv2:
+    IMWRITE_JPEG_QUALITY = 1
+    INTER_CUBIC = 2
+
+    @staticmethod
+    def imencode(ext, img, params=None):
+        # Deterministic tiny payload that still looks like a JPEG header.
+        shape = getattr(img, "shape", None)
+        if shape and len(shape) >= 2:
+            h, w = int(shape[0]), int(shape[1])
+        else:
+            h = len(img)
+            w = len(img[0]) if h else 0
+        payload = b"\xff\xd8FAKEJPEG" + f"{w}x{h}".encode() + b"\xff\xd9"
+
+        class _Buf:
+            def tobytes(self_inner):
+                return payload
+
+        return True, _Buf()
+
+    @staticmethod
+    def resize(img, dsize=None, fx=1, fy=1, interpolation=None):
+        h = max(1, int(round(len(img) * float(fy))))
+        w = max(1, int(round(len(img[0]) * float(fx))))
+        return _FakeImg(h, w, 3)
+
+
+class _FakeImg:
+    """Minimal numpy-like 2D image supporting img[y0:y1, x0:x1] slicing."""
+
+    def __init__(self, h, w, c=3):
+        self.h = h
+        self.w = w
+        self.c = c
+        self.size = h * w * c
+
+    @property
+    def shape(self):
+        return (self.h, self.w, self.c)
+
+    def __getitem__(self, key):
+        if isinstance(key, tuple):
+            ys, xs = key[0], key[1]
+            y0 = 0 if ys.start is None else ys.start
+            y1 = self.h if ys.stop is None else ys.stop
+            x0 = 0 if xs.start is None else xs.start
+            x1 = self.w if xs.stop is None else xs.stop
+            y0 = max(0, min(self.h, int(y0)))
+            y1 = max(0, min(self.h, int(y1)))
+            x0 = max(0, min(self.w, int(x0)))
+            x1 = max(0, min(self.w, int(x1)))
+            return _FakeImg(max(0, y1 - y0), max(0, x1 - x0), self.c)
+        if isinstance(key, int):
+            # Return a fake row so len(img[0]) works.
+            return _FakeImg(1, self.w, self.c)
+        raise TypeError(key)
+
+    def __len__(self):
+        return self.h
+
+
+class _FakeGrids:
+    """Fake grid locator/cropper for tests (no cv2 / no recognize.py)."""
+
+    def __init__(self, root, *, fail_reason=None):
+        self.root = Path(root)
+        self.fail_reason = fail_reason
+        self.calls = []
+
+    def locate(self, rel_path, kind, grid_row, grid_col):
+        self.calls.append(("locate", rel_path, kind, int(grid_row), int(grid_col)))
+        if self.fail_reason:
+            return None, None, self.fail_reason
+        x0 = 100 + int(grid_col) * 50
+        y0 = 200 + int(grid_row) * 30
+        return _FakeImg(2600, 3600), [x0, y0, x0 + 40, y0 + 20], None
+
+    def crop(self, rel_path, kind, grid_row, grid_col):
+        self.calls.append(("crop", rel_path, kind, int(grid_row), int(grid_col)))
+        if self.fail_reason:
+            return None, None, self.fail_reason
+        x0 = 100 + int(grid_col) * 50
+        y0 = 200 + int(grid_row) * 30
+        return b"\xff\xd8\xff\xd9", [x0, y0, x0 + 40, y0 + 20], None
+
+    def _image(self, rel_path):
+        return _FakeImg(2600, 3600)
+
+    def mod(self):
+        return type("M", (), {"cv2": _FakeCv2()})()
+
+
+def _make_root(tmp: Path) -> Path:
+    root = tmp / "root"
+    (root / "production" / "加硬表识别" / "scripts").mkdir(parents=True)
+    (root / "production" / "加硬表识别" / "scripts" / "recognize.py").write_text("# marker\n", encoding="utf-8")
+    return root
+
+
+def _make_evidence(root: Path) -> dict:
+    ev = copy.deepcopy(json.loads(FIXTURE.read_text(encoding="utf-8")))
+    ev["source_dir"] = "runs/src"
+    ev["output_dir"] = "runs/out"
+    img_rel = "runs/src/生产记录表1127夜班.jpg"
+    img_abs = root / img_rel
+    img_abs.parent.mkdir(parents=True, exist_ok=True)
+    img_abs.write_bytes(b"fake-jpg-content-1127")
+    ev["images"] = [
+        {
+            "rel_path": img_rel,
+            "sha256": __import__("hashlib").sha256(b"fake-jpg-content-1127").hexdigest(),
+            "width": 3566,
+            "height": 2478,
+            "kind": "hard",
+        }
+    ]
+    for r in ev["records"]:
+        r["image_rel_path"] = img_rel
+        # 与 _FakeGrids.locate 一致；反映生产路径「提取期真实 bbox 为唯一权威坐标」
+        x0 = 100 + int(r["grid_col"]) * 50
+        y0 = 200 + int(r["grid_row"]) * 30
+        r["bbox"] = [x0, y0, x0 + 40, y0 + 20]
+    ev["records"][0]["business_rule_flags"] = [{"code": "NUM_UNPARSEABLE", "message": "bad", "detail": {}}]
+    ev["records"][0]["confidence"] = 0.2
+    ev["records"][0]["suggested_candidates"] = [{"value": "FIXED", "reason": "vlm", "source": "vlm:glm-4.1v-thinking-flash"}]
+    ev["records"][1]["business_rule_flags"] = [{"code": "OCR_LOW_CONFIDENCE", "message": "low", "detail": {}}]
+    ev["records"][1]["confidence"] = 0.4
+    ev["records"][2]["business_rule_flags"] = []
+    ev["records"][2]["confidence"] = 0.99
+    return ev
+
+
+class WebuiBase(unittest.TestCase):
+    def setUp(self):
+        base = Path(os.environ.get("FEEDBACK_TMP") or (Path(tempfile.gettempdir()) / "ocr_feedback_tests"))
+        base.mkdir(parents=True, exist_ok=True)
+        self.tmp = base / f"webui_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+        self.tmp.mkdir()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.root = _make_root(self.tmp)
+        self.store = self.root / "experiments" / "ocr_feedback" / "store"
+        self.con = open_db(self.store)
+        self.addCleanup(self.con.close)
+        initialize(self.con)
+        self.ev = _make_evidence(self.root)
+        res = ingest_evidence(self.con, self.root, self.ev, source_label="test")
+        self.batch_id = res["batch_id"]
+        self.records = list(
+            self.con.execute(
+                "SELECT record_id, field_name, final_value, grid_row, grid_col, image_path, review_status "
+                "FROM review_records WHERE batch_id=? ORDER BY image_path, grid_row, grid_col, field_name",
+                (self.batch_id,),
+            ).fetchall()
+        )
+        self.assertGreaterEqual(len(self.records), 3)
+
+    def _start_server(self, *, fail_crop_reason=None):
+        geom = webui_server.GeometryProvider(self.root, grids=_FakeGrids(self.root, fail_reason=fail_crop_reason))
+        corpus = CorpusRecorder(self.root, grids=_FakeGrids(self.root, fail_reason=fail_crop_reason))
+        srv = webui_server.create_server(self.root, self.store, port=0, geometry=geom, corpus=corpus)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        host, port = srv.server_address[:2]
+        return srv, host, port
+
+    def _request(self, port, method, path, body=None, headers=None):
+        conn = HTTPConnection("127.0.0.1", port, timeout=10)
+        payload = None
+        hdrs = {"Accept": "application/json"}
+        if headers:
+            hdrs.update(headers)
+        if body is not None:
+            payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            hdrs["Content-Type"] = "application/json; charset=utf-8"
+        conn.request(method, path, body=payload, headers=hdrs)
+        resp = conn.getresponse()
+        raw = resp.read()
+        conn.close()
+        text = raw.decode("utf-8", errors="replace")
+        ctype = resp.getheader("Content-Type") or ""
+        obj = json.loads(text) if "application/json" in ctype else None
+        return resp.status, ctype, text, obj
+
+
+class TestWebuiApi(WebuiBase):
+    def test_index_and_batches(self):
+        _srv, _host, port = self._start_server()
+        status, ctype, text, _obj = self._request(port, "GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn("OCR-HC", text)
+        self.assertIn("标注台", text)
+
+        status, _ctype, _text, obj = self._request(port, "GET", "/api/batches")
+        self.assertEqual(status, 200)
+        self.assertTrue(obj["ok"])
+        batches = obj["data"]["batches"]
+        self.assertEqual(len(batches), 1)
+        b = batches[0]
+        self.assertEqual(b["batch_id"], self.batch_id)
+        self.assertEqual(b["pending"], len(self.records))
+        self.assertEqual(b["source_table"], "生产记录表1127夜班.jpg")
+        self.assertGreaterEqual(b["candidate_count"], 1)
+
+    def test_metrics_accuracy_api(self):
+        _srv, _host, port = self._start_server()
+        status, _ctype, _text, obj = self._request(port, "GET", "/api/metrics/accuracy")
+        self.assertEqual(status, 200)
+        self.assertTrue(obj["ok"])
+        data = obj["data"]
+        self.assertEqual(data["scope"]["decided_records"], 0)
+        self.assertIsNone(data["overall"]["prefill"]["accuracy"])
+        self.assertIn("memory", data)
+        self.assertIn("vlm", data)
+        status, _ctype, _text, obj2 = self._request(
+            port, "GET", f"/api/metrics/accuracy?batch_id={self.batch_id}"
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(obj2["data"]["scope"]["batch_id"], self.batch_id)
+        status, _ctype, _text, _obj3 = self._request(
+            port, "GET", "/api/metrics/accuracy?batch_id=b_not_exist"
+        )
+        self.assertEqual(status, 404)
+
+    def test_priority_order_and_bbox(self):
+        _srv, _host, port = self._start_server()
+        status, _ctype, _text, obj = self._request(
+            port, "GET", f"/api/batch/{self.batch_id}/records?status=pending&order=priority"
+        )
+        self.assertEqual(status, 200)
+        items = obj["data"]["items"]
+        self.assertEqual(len(items), len(self.records))
+        self.assertEqual(items[0]["record_id"], self.records[0]["record_id"])
+        self.assertEqual(items[0]["bbox"][0], 100 + int(items[0]["grid_col"]) * 50)
+        self.assertTrue(items[0]["image_url"].startswith(f"/api/batch/{self.batch_id}/image?path="))
+
+        status, _ctype, _text, obj2 = self._request(
+            port, "GET", f"/api/batch/{self.batch_id}/records?status=pending&order=table"
+        )
+        self.assertEqual(status, 200)
+        ids = [it["record_id"] for it in obj2["data"]["items"]]
+        self.assertEqual(ids, [r["record_id"] for r in self.records])
+
+    def test_decision_flow_writes_corpus_and_manifest(self):
+        _srv, _host, port = self._start_server()
+        r_confirm = self.records[2]["record_id"]
+        r_submit = self.records[0]["record_id"]
+        r_keep = self.records[1]["record_id"]
+        r_skip = self.records[3]["record_id"] if len(self.records) > 3 else self.records[1]["record_id"]
+
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": r_confirm, "action": "confirm"})
+        self.assertEqual(s, 200)
+        self.assertTrue(obj["ok"])
+        self.assertEqual(obj["data"]["decision"]["review_status"], "confirmed")
+        self.assertTrue(obj["data"]["corpus"]["recorded"])
+        self.assertTrue((self.root / "runs" / "corpus" / self.batch_id / f"{r_confirm}.jpg").is_file())
+        # 2026-12-28 规则：@2x 放大图不再对每次决策生成（只在边框线 1/L 重检时内存裁中心图）
+        self.assertFalse((self.root / "runs" / "corpus" / self.batch_id / f"{r_confirm}@2x.jpg").is_file())
+
+        s, _ct, _tx, obj = self._request(
+            port, "POST", "/api/decide", {"record_id": r_submit, "action": "submit", "value": "CORRECTED", "source": "manual"}
+        )
+        self.assertEqual(s, 200)
+        d = obj["data"]["decision"]
+        self.assertEqual(d["review_status"], "corrected")
+        self.assertEqual(d["final_value"], "CORRECTED")
+        self.assertTrue(obj["data"]["corpus"]["recorded"])
+
+        s, _ct, _tx, obj = self._request(
+            port, "POST", "/api/decide", {"record_id": r_keep, "action": "keep-original"}
+        )
+        self.assertEqual(s, 200)
+        self.assertEqual(obj["data"]["decision"]["review_status"], "keep_original")
+
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": r_skip, "action": "skip"})
+        self.assertEqual(s, 200)
+        self.assertEqual(obj["data"]["decision"]["review_status"], "pending")
+        self.assertIsNone(obj["data"]["corpus"])
+
+        con = open_db(self.store)
+        try:
+            row = con.execute("SELECT review_status, final_value FROM review_records WHERE record_id=?", (r_confirm,)).fetchone()
+            self.assertEqual(row["review_status"], "confirmed")
+            row = con.execute("SELECT review_status, final_value FROM review_records WHERE record_id=?", (r_submit,)).fetchone()
+            self.assertEqual(row["review_status"], "corrected")
+            self.assertEqual(row["final_value"], "CORRECTED")
+            row = con.execute("SELECT review_status, final_value, original_value FROM review_records WHERE record_id=?", (r_keep,)).fetchone()
+            self.assertEqual(row["review_status"], "keep_original")
+            self.assertEqual(row["final_value"], row["original_value"])
+            row = con.execute("SELECT review_status FROM review_records WHERE record_id=?", (r_skip,)).fetchone()
+            self.assertEqual(row["review_status"], "pending")
+        finally:
+            con.close()
+
+        manifest = self.root / "runs" / "corpus" / "manifest.csv"
+        self.assertTrue(manifest.is_file())
+        with manifest.open("r", encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual([r["record_id"] for r in rows].count(r_confirm), 1)
+        self.assertEqual([r["record_id"] for r in rows].count(r_submit), 1)
+        self.assertEqual([r["record_id"] for r in rows].count(r_keep), 1)
+        self.assertEqual([r["record_id"] for r in rows].count(r_skip), 0)
+        self.assertEqual(len(rows), 3)
+        by_id = {r["record_id"]: r for r in rows}
+        self.assertEqual(by_id[r_submit]["truth"], "CORRECTED")
+        self.assertEqual(by_id[r_submit]["decision_source"], "manual")
+        self.assertEqual(by_id[r_keep]["decision_source"], "manual")
+        self.assertEqual(by_id[r_submit]["date"], "11.27")
+        self.assertTrue(by_id[r_submit]["crop_path"].endswith(f"{r_submit}.jpg"))
+
+    def test_manifest_idempotent_on_supersede(self):
+        _srv, _host, port = self._start_server()
+        rid = self.records[0]["record_id"]
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": rid, "action": "submit", "value": "A"})
+        self.assertEqual(s, 200)
+        s, _ct, _tx, obj = self._request(
+            port, "POST", "/api/decide", {"record_id": rid, "action": "submit", "value": "B", "supersede": True}
+        )
+        self.assertEqual(s, 200)
+        self.assertEqual(obj["data"]["decision"]["review_status"], "corrected")
+        self.assertEqual(obj["data"]["decision"]["final_value"], "B")
+
+        manifest = self.root / "runs" / "corpus" / "manifest.csv"
+        with manifest.open("r", encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        matches = [r for r in rows if r["record_id"] == rid]
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["truth"], "B")
+
+    def test_golden_banner_when_batch_complete(self):
+        _srv, _host, port = self._start_server()
+        for rec in self.records:
+            s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": rec["record_id"], "action": "confirm"})
+            self.assertEqual(s, 200, obj)
+        s, _ct, _tx, obj = self._request(port, "GET", f"/api/batch/{self.batch_id}/summary")
+        self.assertEqual(s, 200)
+        data = obj["data"]
+        self.assertEqual(data["pending"], 0)
+        self.assertTrue(data["golden_export_ready"])
+        self.assertFalse(data["golden_export_enabled"])
+        status, ctype, body, _obj = self._request(port, "GET", f"/api/batch/{self.batch_id}/export.csv")
+        self.assertEqual(status, 200)
+        self.assertIn("text/csv", ctype)
+        self.assertTrue(body.startswith("\ufeff图片,行,列"))
+        self.assertIn("生产记录表1127夜班.jpg", body)
+
+    def test_image_route_blocks_path_outside_batch(self):
+        _srv, _host, port = self._start_server()
+        img_path = self.ev["images"][0]["rel_path"]
+        s, ctype, body, _obj = self._request(
+            port, "GET", f"/api/batch/{self.batch_id}/image?path={__import__('urllib.parse').parse.quote(img_path, safe='')}"
+        )
+        self.assertEqual(s, 200)
+        self.assertTrue(ctype.startswith("image/"))
+        self.assertGreater(len(body), 0)
+
+        s, _ct, _tx, obj = self._request(port, "GET", f"/api/batch/{self.batch_id}/image?path=../secret.jpg")
+        self.assertEqual(s, 409)
+        self.assertFalse(obj["ok"])
+        self.assertEqual(obj["error"]["code"], "PATH_OUTSIDE_ROOT")
+
+        s, _ct, _tx, obj = self._request(port, "GET", f"/api/batch/{self.batch_id}/image?path=runs/src/other.jpg")
+        self.assertEqual(s, 409)
+        self.assertFalse(obj["ok"])
+        self.assertEqual(obj["error"]["code"], "VALIDATION_ERROR")
+
+    def test_corpus_warning_non_blocking_when_bbox_missing(self):
+        _srv, _host, port = self._start_server()
+        rid = self.records[0]["record_id"]
+        # 模拟旧记录缺 bbox：必须显式跳过素材存盘，禁止按 grid_row 推算
+        self.con.execute("UPDATE review_records SET bbox = NULL WHERE record_id = ?", (rid,))
+        self.con.commit()
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": rid, "action": "confirm"})
+        self.assertEqual(s, 200)
+        self.assertTrue(obj["ok"])
+        self.assertEqual(obj["data"]["decision"]["review_status"], "confirmed")
+        self.assertFalse(obj["data"]["corpus"]["recorded"])
+        codes = [w.get("code") for w in obj["data"]["corpus"]["warnings"]]
+        self.assertIn("CORPUS_BBOX_UNAVAILABLE", codes)
+        self.assertIn("BBOX_MISSING_OR_INVALID", obj["data"]["corpus"]["warnings"][0]["message"])
+        manifest = self.root / "runs" / "corpus" / "manifest.csv"
+        self.assertFalse(manifest.exists())
+
+    def test_undo_reports_not_supported_for_pending_origin(self):
+        _srv, _host, port = self._start_server()
+        rid = self.records[0]["record_id"]
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {"record_id": rid, "action": "confirm"})
+        self.assertEqual(s, 200)
+        s, _ct, _tx, obj = self._request(port, "POST", "/api/undo", {"record_id": rid})
+        self.assertEqual(s, 200)
+        self.assertTrue(obj["ok"])
+        self.assertFalse(obj["data"]["undone"])
+        self.assertFalse(obj["data"]["supported"])
+        con = open_db(self.store)
+        try:
+            row = con.execute("SELECT review_status FROM review_records WHERE record_id=?", (rid,)).fetchone()
+            self.assertEqual(row["review_status"], "confirmed")
+        finally:
+            con.close()
+
+
+class TestCorpusHelpers(unittest.TestCase):
+    def test_date_from_image_path(self):
+        self.assertEqual(date_from_image_path("runs/test/生产记录表1127夜班.jpg"), "11.27")
+        self.assertEqual(date_from_image_path("runs/test_single/加硬镀膜镜片检验日报表/加硬镀膜镜片检验日报表1102A组1机-1.jpg"), "11.02")
+        self.assertEqual(date_from_image_path("no_date.jpg"), "")
+
+    def test_manifest_columns(self):
+        self.assertEqual(
+            MANIFEST_FIELDS,
+            ("record_id", "batch", "field", "truth", "recorder", "date", "crop_path", "decision_source"),
+        )
+
+
+class TestRootResolution(unittest.TestCase):
+    def test_resolve_root_lenient_accepts_inner_dir(self):
+        base = Path(os.environ.get("FEEDBACK_TMP") or (Path(tempfile.gettempdir()) / "ocr_feedback_tests"))
+        base.mkdir(parents=True, exist_ok=True)
+        tmp = base / f"root_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+        tmp.mkdir()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        inner = root / "experiments" / "ocr_feedback"
+        inner.mkdir(parents=True, exist_ok=True)
+        resolved = webui_server._resolve_root_lenient(str(inner))
+        self.assertEqual(resolved, root.resolve())
+        resolved2 = webui_server._resolve_root_lenient(str(root / "experiments"))
+        self.assertEqual(resolved2, root.resolve())
+
+    def test_create_server_rejects_non_local_host(self):
+        base = Path(os.environ.get("FEEDBACK_TMP") or (Path(tempfile.gettempdir()) / "ocr_feedback_tests"))
+        base.mkdir(parents=True, exist_ok=True)
+        tmp = base / f"root_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+        tmp.mkdir()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        store = root / "store"
+        with self.assertRaises(ValueError):
+            webui_server.create_server(root, store, host="0.0.0.0", port=0)
+
+
+if __name__ == "__main__":
+    unittest.main()

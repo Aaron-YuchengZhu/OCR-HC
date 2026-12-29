@@ -97,10 +97,13 @@ def _lens_context(target: str, abbr) -> dict:
             material = name
             break
     lens_type = None
-    for face in ("非球面", "球面", "非", "珠", "球"):
-        if face in target:
-            lens_type = abbr.FACE.get(face)
-            break
+    if "球模" in target and "非" not in target:
+        lens_type = "球面模块"  # 2026-12-28：球=球面基片，球模=球面模块，两类不同
+    else:
+        for face in ("非球面", "球面", "非", "珠", "球"):
+            if face in target:
+                lens_type = abbr.FACE.get(face)
+                break
     diameter = None
     for d in ("65", "70", "75"):
         if target.endswith(d):

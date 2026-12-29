@@ -1,0 +1,17 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+1,1,human/rapidocr,2,runs/corpus/b_463fa141c0cbd964/rr_c43efab39df76dd7.jpg;runs/corpus/b_463fa141c0cbd964/rr_f23331506744314a.jpg
+12B,12B,human,2,runs/corpus/b_02142133008a79cb/rr_0e3d4583d73c8d51.jpg;runs/corpus/b_463fa141c0cbd964/rr_468bb616921206bd.jpg
+12B,143,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_0e3d4583d73c8d51.jpg;runs/corpus/b_463fa141c0cbd964/rr_468bb616921206bd.jpg
+5B,513,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_9937730c2bb80b51.jpg;runs/corpus/b_463fa141c0cbd964/rr_a5b58d787d986af1.jpg
+5B,5B,human/rapidocr,9,runs/corpus/b_02142133008a79cb/rr_0d0cae0212481c8c.jpg;runs/corpus/b_02142133008a79cb/rr_245c325005dda6a3.jpg;runs/corpus/b_02142133008a79cb/rr_5af415c96a9ef658.jpg;runs/corpus/b_02142133008a79cb/rr_9937730c2bb80b51.jpg;runs/corpus/b_463fa141c0cbd964/rr_66dfb14d5f60bab2.jpg;runs/corpus/b_463fa141c0cbd964/rr_a5b58d787d986af1.jpg;runs/corpus/b_463fa141c0cbd964/rr_a5dea063ec1feb3c.jpg;runs/corpus/b_463fa141c0cbd964/rr_d8fb4ce89621f7f7.jpg;runs/corpus/b_463fa141c0cbd964/rr_f9593cf3bbadfd46.jpg
+5B,8B3,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_d8fb4ce89621f7f7.jpg
+6B,6B,human/rapidocr,2,runs/corpus/b_02142133008a79cb/rr_e25b6f574e98a314.jpg;runs/corpus/b_463fa141c0cbd964/rr_47939530af482eaf.jpg
+6c,6c,human/rapidocr,2,runs/corpus/b_02142133008a79cb/rr_186f8ccbdcc19999.jpg;runs/corpus/b_463fa141c0cbd964/rr_582e8a98368ab127.jpg
+6c,k,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_582e8a98368ab127.jpg
+7B,7B,human/rapidocr,2,runs/corpus/b_02142133008a79cb/rr_6d2455d7e8e016ad.jpg;runs/corpus/b_463fa141c0cbd964/rr_f6e4061779634f7f.jpg
+8B,8B,human,1,runs/corpus/b_02142133008a79cb/rr_30cfe22dc0741938.jpg
+8B,8B3,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_30cfe22dc0741938.jpg
+一,一,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_0198237358d48119.jpg
+完成,完成,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_24f28543c28d5c80.jpg
+检验工号,完成,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_415666ef82b77c5d.jpg
+检验工号,检验工号,human,1,runs/corpus/b_02142133008a79cb/rr_415666ef82b77c5d.jpg

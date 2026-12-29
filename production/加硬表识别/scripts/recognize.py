@@ -431,6 +431,11 @@ HEADER_WORDS = ("订单", "编号", "日期", "镜片", "种类", "加工", "要
                 "旋涂", "打底", "合格", "垃圾", "报废", "退膜", "备注", "留片")
 
 
+# 可选几何钩子：仅供 evidence/ocr_adapter 记录每格真实 bbox 与「保留行号→网格带号」映射。
+# 不设置时完全不影响生产识别结果；recognize.py 的输出字节不变。
+_EXTRACT_GEOM_HOOK = None
+
+
 def extract(path, rec, cats=None):
     img = imread_u(path)
     ys, xs0 = lines_v2(img)
@@ -440,12 +445,17 @@ def extract(path, rec, cats=None):
                 "error": f"grid fail ys={len(ys)} xs={len(xs0)}"}
     rows = []
     for i in range(0, len(ys) - 1):
+        _jx = min(len(COLS), len(xs) - 1)
+        if _band_is_blank(img, ys[i] + 3, ys[i + 1] - 3, xs[:_jx + 1]):
+            continue  # 空行：免逐格 OCR
         cells = {}
+        cell_boxes = {}
         for j in range(min(len(COLS), len(xs) - 1)):
             y0, y1 = ys[i] + 3, ys[i + 1] - 3
             x0, x1 = xs[j] + 3, xs[j + 1] - 3
             if y1 - y0 < 10 or x1 - x0 < 10:
                 continue
+            cell_boxes[COLS[j]] = [x0, y0, x1, y1]
             t, s, agree = cell_text(rec, img[y0:y1, x0:x1])
             if not t:
                 continue
@@ -493,7 +503,10 @@ def extract(path, rec, cats=None):
         # 只留加工要求不够：那一列常被读成单个字母 `C`/`s`，是真噪点。
         if not any(cells.get(k, {}).get("text") for k in ("订单编号", "镜片种类")):
             continue
-        rows.append({"row": len(rows) + 1, "cells": cells})
+        row_no = len(rows) + 1
+        rows.append({"row": row_no, "cells": cells})
+        if _EXTRACT_GEOM_HOOK is not None:
+            _EXTRACT_GEOM_HOOK(os.path.basename(path), row_no, i, cell_boxes)
     return {"file": os.path.basename(path), "n_lines": [len(ys), len(xs0)],
             "line_fix": [add, drop], "rows": rows}
 
@@ -735,6 +748,41 @@ def detect_col_shift(img, ys, xs):
     return 0, "fallback", detail or "no anchor"
 
 
+def _daily_row_signal_ok(cells) -> bool:
+    """日报表数据行判据（2026-12-28）：订单编号/镜片种类/加工要求 去噪声后 ≥4 个字符。
+
+    空白行里的线头/斜线/笔迹常被读成 1 / L / _ / 一 等，被当成数字而保留整行 → 几乎空白的
+    日报表被拆出十几行废行。实测合法数据行 sig 8~25 字符，废行 ≤3。
+    """
+    sig = "".join(str((cells.get(f) or {}).get("text") or "") for f in ("订单编号", "镜片种类", "加工要求"))
+    sig = re.sub(r"[\s_\-—.。,，、/\\|:：;；]+|一", "", sig)
+    return len(sig) >= 4
+
+
+def _band_is_blank(img, y0, y1, xs) -> bool:
+    """横带内没有任何明显墨迹 → 空行，整行跳过不再逐格 OCR（空表提速的关键）。
+
+    不能用绝对灰度阈值（这些照片纸面偏暗，g<160 处处都是"墨迹"）；
+    用「比本格中位底色暗 40 以上」的相对占比：实测背景噪声约 0.05~0.10，
+    手写墨迹格 ≥0.15 → 取整行各格最大值 < 0.12 判空行。
+    """
+    if y1 - y0 < 8 or xs is None or len(xs) < 2:
+        return True
+    g = cv2.cvtColor(img[y0:y1], cv2.COLOR_BGR2GRAY)
+    best = 0.0
+    for j in range(len(xs) - 1):
+        c = g[:, xs[j] + 3: xs[j + 1] - 3]
+        if c.size == 0:
+            continue
+        med = float(np.median(c))
+        f = float((c < med - 40).mean())
+        if f > best:
+            best = f
+            if best >= 0.12:
+                return False
+    return best < 0.12
+
+
 def dr_extract(path, rec, use_anchors=True):
     img = imread_u(path)
     kind = "B"  # 本批 33 张全是单机单班（汇总版仅版式参考）
@@ -749,7 +797,10 @@ def dr_extract(path, rec, use_anchors=True):
         shift, col_map, detail = 0, "fallback", "baseline (anchors disabled)"
     rows = []
     for i in range(len(ys) - 1):
+        if _band_is_blank(img, ys[i] + 3, ys[i + 1] - 3, xs):
+            continue  # 空行：免逐格 OCR（以前空白行也要跑 22 格 × 3 视图 → 整张表几十秒）
         cells = {}
+        cell_boxes = {}
         for j in range(len(xs) - 1):
             logical = j - shift
             if logical < 0 or logical >= len(cols):
@@ -758,6 +809,7 @@ def dr_extract(path, rec, use_anchors=True):
             x0, x1 = xs[j] + 3, xs[j + 1] - 3
             if y1 - y0 < 8 or x1 - x0 < 8:
                 continue
+            cell_boxes[cols[logical]] = [x0, y0, x1, y1]
             t, s, agree = cell_text(rec, img[y0:y1, x0:x1])
             if not t:
                 continue
@@ -768,6 +820,22 @@ def dr_extract(path, rec, use_anchors=True):
                                     "agree": agree, "num": num}
         if not cells:
             continue
+        # 2026-12-28：表头行（预印列名被读出来，常被 OCR 截断：『检验』『加工』『镀膜』…）
+        # 旧的 exact 只看 3 列全等，截断后就漏过 → 把打印体当数据行拆进来。改为任意列
+        # 文本是字段名的前缀/全等 ≥3 个就判表头。
+        _hdr = 0
+        for _k, _v in cells.items():
+            _t = re.sub(r"\s+", "", str(_v.get("text") or ""))
+            _kk = re.sub(r"\s+", "", str(_k))
+            if _t and len(_t) >= 2 and (_kk.startswith(_t) or _t.startswith(_kk)):
+                _hdr += 1
+        if _hdr >= 3:
+            continue
+        # 2026-12-28：空白行里的线头/斜线/笔迹常被读成 1 / L / _ / 一 等，被当成数字而保留整行
+        # → 几乎空白的日报表会被拆出十几行废行（如 1102A组1机-2 只有 1 行有效数据却出 19 行）。
+        # 数据行判据：订单编号/镜片种类/加工要求 至少一个有意义（见 _daily_row_signal_ok）。
+        if not _daily_row_signal_ok(cells):
+            continue
         exact = sum(1 for k in ("检验数量", "订单编号", "加工要求")
                     if (cells.get(k, {}).get("text") or "").strip() == k)
         if exact >= 2:
@@ -777,8 +845,11 @@ def dr_extract(path, rec, use_anchors=True):
             continue
         if sum(1 for v in cells.values() if v["num"] is not None) == 0:
             continue
-        rows.append({"row": len(rows) + 1, "cells": cells,
+        row_no = len(rows) + 1
+        rows.append({"row": row_no, "cells": cells,
                      "derived": drules.derive_row(cells)})
+        if _EXTRACT_GEOM_HOOK is not None:
+            _EXTRACT_GEOM_HOOK(os.path.basename(path), row_no, i, cell_boxes)
     return {"file": os.path.basename(path), "kind": kind, "rows": rows,
             "n_lines": [len(ys), len(xs)], "line_fix": [0, 0],
             "col_map": col_map, "col_shift": shift, "anchor_detail": detail}
@@ -1419,10 +1490,19 @@ def gen_table5(data):
     row_counts = []
     wb = Workbook()
     wb.remove(wb.active)
+    # sheet 日期以聚合数据(agg key)为准；summary 文件名日期仅作补充（保持旧行为），
+    # 修复：summary 为空时原来会得到零 sheet 导致保存崩溃（At least one sheet must be visible）
+    dates = sorted({k[0] for k in agg})
     for fname in data["summary"]:
         md = re.search(r"(\d{4})", fname)
-        target_date = "%s.%s" % (md.group(1)[:2], md.group(1)[2:]) if md else ""
-        ws = wb.create_sheet(target_date or "11月")
+        if md:
+            d0 = "%s.%s" % (md.group(1)[:2], md.group(1)[2:])
+            if d0 not in dates:
+                dates.append(d0)
+    if not dates:
+        dates = ["11月"]
+    for target_date in dates:
+        ws = wb.create_sheet(target_date)
         ws.title = ws.title[:31]
         title(ws, "镀膜镜片检验日报表", 22)
         ws.merge_cells("A2:F2"); ws["A2"] = "日期：" + (target_date or "11月")

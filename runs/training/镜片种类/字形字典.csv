@@ -1,0 +1,235 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+1.499 球模 uv400,1.491stur400,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_2515626299da1526.jpg
+1.499 球模 uv400,1.499 球模 uv400,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_2515626299da1526.jpg
+1.499uvPlus,1.499uvPlus,human,1,runs/corpus/b_afe8433dbd6713ea/rr_981886090dd6cd87.jpg
+1.499uvPlus,1.499y,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_981886090dd6cd87.jpg
+1.499球UV400,1.491stur400,rapidocr,1,runs/corpus/b_01597566501cf197/rr_b0acf5e20ca13eb7.jpg
+1.499球UV400,1.499球UV400,human,1,runs/corpus/b_01597566501cf197/rr_b0acf5e20ca13eb7.jpg
+1.499球uv,1.499,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_88d3a1d9934776cd.jpg
+1.499球uv,1.499球uv,human,1,runs/corpus/b_8606d44d285ba5a4/rr_88d3a1d9934776cd.jpg
+1.499球uv400,1.4991400,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_4ae97d14fff0eebe.jpg
+1.499球uv400,1.4997#uv400,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_4ae97d14fff0eebe.jpg
+1.499球uv400,1.499球uv400,human,1,runs/corpus/b_8606d44d285ba5a4/rr_4ae97d14fff0eebe.jpg
+1.60 MR-8,1.60 MR-8,human,4,runs/corpus/b_02142133008a79cb/rr_5cf8722895b1af7c.jpg;runs/corpus/b_02142133008a79cb/rr_8379b6b8d9ce082d.jpg;runs/corpus/b_02142133008a79cb/rr_da35a05d14ab7c0d.jpg;runs/corpus/b_02142133008a79cb/rr_fae0475eef68dd39.jpg
+1.60 MR-8,R1698,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_da35a05d14ab7c0d.jpg
+1.60 MR-8,ocipc60+8,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_5cf8722895b1af7c.jpg
+1.60 MR-8,s 160+8,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_fae0475eef68dd39.jpg
+1.60 MR-8,u10+8,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_8379b6b8d9ce082d.jpg
+1.60 MR-8 球面,1.60 MR-8 球面,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_0c9d31b8983812c8.jpg
+1.60 MR-8 球面,1.60-852,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_0c9d31b8983812c8.jpg
+1.60 非球面MR-8,1.60 非球面MR-8,human,1,runs/corpus/b_02142133008a79cb/rr_fbb9a58ed42e377f.jpg
+1.60 非球面MR-8,SV 1.60m8,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_fbb9a58ed42e377f.jpg
+1.60+8,1.60+8,human,6,runs/corpus/b_02142133008a79cb/rr_a204cceafa6372af.jpg;runs/corpus/b_463fa141c0cbd964/rr_432bedcf76ace791.jpg;runs/corpus/b_463fa141c0cbd964/rr_4468fc7264d44852.jpg;runs/corpus/b_463fa141c0cbd964/rr_c529f035b59602aa.jpg;runs/corpus/b_463fa141c0cbd964/rr_f8bea332a433b394.jpg;runs/corpus/b_463fa141c0cbd964/rr_ff49c62d798ed139.jpg
+1.60+8,1500.160+8,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_432bedcf76ace791.jpg
+1.60+8,1608,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_a204cceafa6372af.jpg;runs/corpus/b_463fa141c0cbd964/rr_f8bea332a433b394.jpg
+1.60+8,R1698,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_4468fc7264d44852.jpg
+1.60+8,cos 160 +8,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_ff49c62d798ed139.jpg
+1.60+8,s 160+8,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_c529f035b59602aa.jpg
+1.60+8,u10+8,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_ff49c62d798ed139.jpg
+1.60+8,√col 160+8,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_c529f035b59602aa.jpg
+1.602-8复渐基,1.602-8复渐基,human/rapidocr,1,runs/corpus/b_1290dca09023e824/rr_3089003d5ca490b4.jpg
+1.602-8球,1.602-852,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_18879304b364e241.jpg
+1.602-8球,1.602-8球,human,2,runs/corpus/b_7a3e1721f0937b9a/rr_18879304b364e241.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_fc02e48076d28479.jpg
+1.602-8球,1.62-8斗技,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_fc02e48076d28479.jpg
+1.602-8球UV,1.602-8球UV,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_23afbdb9953b591c.jpg
+1.602-8球UV,1.6028vy,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_23afbdb9953b591c.jpg
+1.602-8球UV++,1.602-8球UV++,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_5693bcb5e6e91c71.jpg
+1.602-8球UV++,162-8巧int,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_5693bcb5e6e91c71.jpg
+1.602-8球模,1.602-82,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_d96ac84ebcef1a33.jpg
+1.602-8球模,1.602-8球模,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_d96ac84ebcef1a33.jpg
+1.602-8球模UV++,1.602-8球模UV++,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_1c51546ec62ac74f.jpg
+1.602-8球模UV++,1.6028,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_1c51546ec62ac74f.jpg
+1.602-8球模u+Plus,1.602-8uP,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_a3c8d9de762bc5f2.jpg
+1.602-8球模u+Plus,1.602-8球模u+Plus,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_a3c8d9de762bc5f2.jpg
+1.602-8非,1.602-8非,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_fff7ff11670786e0.jpg
+1.602-8非,1.672-101,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_fff7ff11670786e0.jpg
+1.602MR-8球,1.60-852,rapidocr,1,runs/corpus/b_01597566501cf197/rr_a44de2aa7d7a3681.jpg
+1.602MR-8球,1.602MR-8球,human,1,runs/corpus/b_01597566501cf197/rr_a44de2aa7d7a3681.jpg
+1.602MR-8球,1.6二-8三,vlm_or_rule,1,runs/corpus/b_01597566501cf197/rr_a44de2aa7d7a3681.jpg
+1.602MR-8球UV++,1.602MR-8球UV++,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_476f5cdd6c6f7842.jpg
+1.602MR-8球UV++,1.628u,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_476f5cdd6c6f7842.jpg
+1.60MR-8,1.60MR-8,human,1,runs/corpus/b_02142133008a79cb/rr_edaa14fc64fe7370.jpg
+1.60MR-8,1500.160+8,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_edaa14fc64fe7370.jpg
+1.60MR-8球,1.60,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_34575c9a9c4e5ef6.jpg
+1.60MR-8球,1.60-8,rapidocr,4,runs/corpus/b_1290dca09023e824/rr_0fad1471cae99ff4.jpg;runs/corpus/b_1290dca09023e824/rr_6f426b7cab4b50e8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_3912e0e5f8df93f8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_ec40c835e8da8181.jpg
+1.60MR-8球,1.600-87,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_fd1c7617078fbac6.jpg
+1.60MR-8球,1.601-8=1,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_09c5e13a2cc5a400.jpg
+1.60MR-8球,1.602 -4 3非,vlm_or_rule,1,runs/corpus/b_3d99ea88383980b2/rr_6c12ff042af043f8.jpg
+1.60MR-8球,1.602 -8 2,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_6c2dc342a132245c.jpg
+1.60MR-8球,1.602 8,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_2ae94d0007a087da.jpg
+1.60MR-8球,1.602-852,rapidocr,1,runs/corpus/b_01597566501cf197/rr_826c3930a2ee9d5d.jpg
+1.60MR-8球,1.602-8班1,rapidocr,1,runs/corpus/b_01597566501cf197/rr_2c4ec2f41108715b.jpg
+1.60MR-8球,1.608,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_274af6916bab17b0.jpg;runs/corpus/b_8606d44d285ba5a4/rr_8cc1ac1d1a1386f9.jpg
+1.60MR-8球,1.60MR-8球,human/vlm_or_rule,27,runs/corpus/b_01597566501cf197/rr_2c4ec2f41108715b.jpg;runs/corpus/b_01597566501cf197/rr_70be395914d8d9fe.jpg;runs/corpus/b_01597566501cf197/rr_826c3930a2ee9d5d.jpg;runs/corpus/b_1290dca09023e824/rr_0fad1471cae99ff4.jpg;runs/corpus/b_1290dca09023e824/rr_274af6916bab17b0.jpg;runs/corpus/b_1290dca09023e824/rr_6a8d3dd64eb50bd4.jpg;runs/corpus/b_1290dca09023e824/rr_6f426b7cab4b50e8.jpg;runs/corpus/b_1290dca09023e824/rr_dc7304061c76e49a.jpg;runs/corpus/b_3d99ea88383980b2/rr_34575c9a9c4e5ef6.jpg;runs/corpus/b_3d99ea88383980b2/rr_6c12ff042af043f8.jpg;runs/corpus/b_3d99ea88383980b2/rr_75ce545c34850f25.jpg;runs/corpus/b_3d99ea88383980b2/rr_b3330f936146112c.jpg;runs/corpus/b_8606d44d285ba5a4/rr_12152da5201ea9c8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_2ae94d0007a087da.jpg;runs/corpus/b_8606d44d285ba5a4/rr_3912e0e5f8df93f8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4a17588c56c9a3e2.jpg;runs/corpus/b_8606d44d285ba5a4/rr_6c2dc342a132245c.jpg;runs/corpus/b_8606d44d285ba5a4/rr_8687f2e2200c5268.jpg;runs/corpus/b_8606d44d285ba5a4/rr_8cc1ac1d1a1386f9.jpg;runs/corpus/b_8606d44d285ba5a4/rr_96605245b639d0af.jpg
+1.60MR-8球,1.60R-8非uvPlus,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_2ae94d0007a087da.jpg
+1.60MR-8球,1.60b -8 20°,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_2ae94d0007a087da.jpg
+1.60MR-8球,1.60m-8,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_8687f2e2200c5268.jpg
+1.60MR-8球,1.60m-878,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_b3330f936146112c.jpg
+1.60MR-8球,1.60m2-838,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_75ce545c34850f25.jpg
+1.60MR-8球,1.60qa -8 25,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_6c2dc342a132245c.jpg
+1.60MR-8球,1.60v-8395,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_12152da5201ea9c8.jpg
+1.60MR-8球,1.60v2-8,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_dc7304061c76e49a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_96605245b639d0af.jpg
+1.60MR-8球,1.60人-851,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_6bb1df716d76527a.jpg
+1.60MR-8球,1.60日28,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_6a8d3dd64eb50bd4.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4a17588c56c9a3e2.jpg
+1.60MR-8球,1.628致,rapidocr,1,runs/corpus/b_01597566501cf197/rr_70be395914d8d9fe.jpg
+1.60MR-8球,1.64-851,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_31eaa15b342b4207.jpg
+1.60MR-8球,1.6m球,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_6c12ff042af043f8.jpg
+1.60MR-8球,1.6y-851,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_1c5daccb243b253d.jpg
+1.60MR-8球,1.6以-81,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_ce122bb6786f83f8.jpg
+1.60MR-8球PLus,1.60MR-8球PLus,human,1,runs/corpus/b_3d99ea88383980b2/rr_fae30d9de53b806b.jpg
+1.60MR-8球PLus,1.6om-3P,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_fae30d9de53b806b.jpg
+1.60MR-8球UV++,1.602-85u,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_4be11e0f3cc71ec9.jpg
+1.60MR-8球UV++,1.602851Pm,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_3a7db47ca8c22c64.jpg
+1.60MR-8球UV++,1.6028vy,rapidocr,1,runs/corpus/b_01597566501cf197/rr_4591d17c4f9adef5.jpg
+1.60MR-8球UV++,1.60MR-8球UV++,human,5,runs/corpus/b_01597566501cf197/rr_4591d17c4f9adef5.jpg;runs/corpus/b_01597566501cf197/rr_61947b96d2f8268b.jpg;runs/corpus/b_01597566501cf197/rr_7003135c200db763.jpg;runs/corpus/b_afe8433dbd6713ea/rr_3a7db47ca8c22c64.jpg;runs/corpus/b_afe8433dbd6713ea/rr_4be11e0f3cc71ec9.jpg
+1.60MR-8球UV++,1.628u,rapidocr,1,runs/corpus/b_01597566501cf197/rr_7003135c200db763.jpg
+1.60MR-8球UV++,162-8巧int,rapidocr,1,runs/corpus/b_01597566501cf197/rr_61947b96d2f8268b.jpg
+1.60MR-8球uv,1.60-87,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_39294cef686b8f0a.jpg
+1.60MR-8球uv,1.6012-87m,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_3b1ccfcd05d107cd.jpg;runs/corpus/b_8606d44d285ba5a4/rr_eb891570ab442fa2.jpg
+1.60MR-8球uv,1.6018m,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_0741fc8a254524b0.jpg;runs/corpus/b_8606d44d285ba5a4/rr_75ccca71194fdc66.jpg
+1.60MR-8球uv,1.60MR-8球uv,human/vlm_or_rule,7,runs/corpus/b_1290dca09023e824/rr_0741fc8a254524b0.jpg;runs/corpus/b_1290dca09023e824/rr_3b1ccfcd05d107cd.jpg;runs/corpus/b_3d99ea88383980b2/rr_f5a2dad6e1ed4df3.jpg;runs/corpus/b_8606d44d285ba5a4/rr_39294cef686b8f0a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_75ccca71194fdc66.jpg;runs/corpus/b_8606d44d285ba5a4/rr_7fae6e1de6cfd476.jpg;runs/corpus/b_8606d44d285ba5a4/rr_eb891570ab442fa2.jpg
+1.60MR-8球uv,1.60s-838,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_7fae6e1de6cfd476.jpg
+1.60MR-8球uv,1.60v-8m,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_f5a2dad6e1ed4df3.jpg
+1.60MR-8球uvPlus,1.60MR-8球uvPlus,human,1,runs/corpus/b_3d99ea88383980b2/rr_7d0ada1b70d1cce4.jpg
+1.60MR-8球uvPlus,1.60m2-83duuP,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_7d0ada1b70d1cce4.jpg
+1.60MR-8球模,1.60-831,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_36e1dccbfc3a576e.jpg
+1.60MR-8球模,1.602-8班1,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_d8beafd23e81951f.jpg
+1.60MR-8球模,1.608球推,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_b473dc9020b53ca0.jpg;runs/corpus/b_8606d44d285ba5a4/rr_11f03e8117f0a2d4.jpg
+1.60MR-8球模,1.608科,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_198ad293e5152655.jpg
+1.60MR-8球模,1.60MR-8球模,human/vlm_or_rule,7,runs/corpus/b_01597566501cf197/rr_542e1abb5878c25a.jpg;runs/corpus/b_1290dca09023e824/rr_b473dc9020b53ca0.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_d8beafd23e81951f.jpg;runs/corpus/b_8606d44d285ba5a4/rr_11f03e8117f0a2d4.jpg;runs/corpus/b_afe8433dbd6713ea/rr_198ad293e5152655.jpg;runs/corpus/b_afe8433dbd6713ea/rr_36e1dccbfc3a576e.jpg;runs/corpus/b_afe8433dbd6713ea/rr_b232def746588cd8.jpg
+1.60MR-8球模,1.62-8斗技,rapidocr,1,runs/corpus/b_01597566501cf197/rr_542e1abb5878c25a.jpg
+1.60MR-8球模,168,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_b232def746588cd8.jpg
+1.60MR-8球模P,1.60-8,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_5796e43c76f04c2c.jpg;runs/corpus/b_8606d44d285ba5a4/rr_5de8e9317862f8a9.jpg
+1.60MR-8球模P,1.60MR-8球模P,human,3,runs/corpus/b_1290dca09023e824/rr_5796e43c76f04c2c.jpg;runs/corpus/b_3d99ea88383980b2/rr_5dc5487e7c64a40e.jpg;runs/corpus/b_8606d44d285ba5a4/rr_5de8e9317862f8a9.jpg
+1.60MR-8球模P,1.60级8模P,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_5dc5487e7c64a40e.jpg
+1.60MR-8球模PLUS,1.602-81：PLu,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_a784501b0bbf9178.jpg
+1.60MR-8球模PLUS,1.60MR-8球模PLUS,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_a784501b0bbf9178.jpg
+1.60MR-8球模UV++,1.6028,rapidocr,1,runs/corpus/b_01597566501cf197/rr_2fd183dcee2c1ccb.jpg
+1.60MR-8球模UV++,1.60MR-8球模UV++,human,1,runs/corpus/b_01597566501cf197/rr_2fd183dcee2c1ccb.jpg
+1.60MR-8球模UV++PLUS,1.602-8uP,rapidocr,1,runs/corpus/b_01597566501cf197/rr_e3ddbadb7049129d.jpg
+1.60MR-8球模UV++PLUS,1.60MR-8球模UV++PLUS,human,1,runs/corpus/b_01597566501cf197/rr_e3ddbadb7049129d.jpg
+1.60MR-8球模uv,1.60MR-8球模uv,human/vlm_or_rule,2,runs/corpus/b_1290dca09023e824/rr_3270550c7db91def.jpg;runs/corpus/b_8606d44d285ba5a4/rr_aaa83b76dac515c1.jpg
+1.60MR-8球模uv,1.60日2,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_3270550c7db91def.jpg;runs/corpus/b_8606d44d285ba5a4/rr_aaa83b76dac515c1.jpg
+1.60MR-8非,1.602-82,rapidocr,1,runs/corpus/b_01597566501cf197/rr_f76ad970f6c7ff7e.jpg
+1.60MR-8非,1.60MR-8非,human,3,runs/corpus/b_01597566501cf197/rr_f76ad970f6c7ff7e.jpg;runs/corpus/b_3d99ea88383980b2/rr_40eaf4b77d582e45.jpg;runs/corpus/b_8606d44d285ba5a4/rr_b6d9529e82fe22c5.jpg
+1.60MR-8非,1.60v2 -82,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_b6d9529e82fe22c5.jpg
+1.60MR-8非,1.60ve-84,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_40eaf4b77d582e45.jpg
+1.60MR-8非PLUS,1.602-81：PLu,rapidocr,1,runs/corpus/b_01597566501cf197/rr_d2278e8fcc28bdc9.jpg
+1.60MR-8非PLUS,1.60MR-8非PLUS,human,1,runs/corpus/b_01597566501cf197/rr_d2278e8fcc28bdc9.jpg
+1.60MR-8非Plus,1.60 -5mPm,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_c06b281a26d89127.jpg
+1.60MR-8非Plus,1.60128非Plm,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_a5368cd46f4f6efe.jpg
+1.60MR-8非Plus,1.60MR-8非Plus,human,2,runs/corpus/b_3d99ea88383980b2/rr_a5368cd46f4f6efe.jpg;runs/corpus/b_8606d44d285ba5a4/rr_c06b281a26d89127.jpg
+1.60MR-8非Plus,1.60α -8非pm,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_c06b281a26d89127.jpg
+1.60MR-8非uv,1.601s.-8,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_89273e16030c2f55.jpg
+1.60MR-8非uv,1.6028m,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_cf90d37e266deed7.jpg;runs/corpus/b_8606d44d285ba5a4/rr_072e25c808ddc233.jpg
+1.60MR-8非uv,1.60MR-8非uv,human/vlm_or_rule,4,runs/corpus/b_1290dca09023e824/rr_cf90d37e266deed7.jpg;runs/corpus/b_8606d44d285ba5a4/rr_072e25c808ddc233.jpg;runs/corpus/b_8606d44d285ba5a4/rr_89273e16030c2f55.jpg;runs/corpus/b_8606d44d285ba5a4/rr_979934923a194e69.jpg
+1.60MR-8非uv,1.60v2-8收m,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_979934923a194e69.jpg
+1.60MR-8非uv++,1.60MR-8非uv++,human,1,runs/corpus/b_8606d44d285ba5a4/rr_b7183fe6899c3fac.jpg
+1.60MR-8非uv++,1.60m2-8km2,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_b7183fe6899c3fac.jpg
+1.60MR-8非uv++Plus,1.602-81P,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_b7070af9897a3249.jpg
+1.60MR-8非uv++Plus,1.60MR-8非uv++Plus,human,1,runs/corpus/b_8606d44d285ba5a4/rr_b7070af9897a3249.jpg
+1.60MR-8非uvPlus,1.60 12 -82非m Pi,vlm_or_rule,1,runs/corpus/b_3d99ea88383980b2/rr_9bd960846bf29d5c.jpg
+1.60MR-8非uvPlus,1.6018P,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_9bd960846bf29d5c.jpg
+1.60MR-8非uvPlus,1.60MR-8非uvPlus,human,1,runs/corpus/b_3d99ea88383980b2/rr_9bd960846bf29d5c.jpg
+1.60MR-8非球模,1.60MR-8非球模,human,1,runs/corpus/b_8606d44d285ba5a4/rr_d4597b7afb302f28.jpg
+1.60MR-8非球模,1.60m2 8北,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_d4597b7afb302f28.jpg
+1.60MR-9球60,1.60MR-9球60,human,1,runs/corpus/b_3d99ea88383980b2/rr_daafd09d3acbf82d.jpg
+1.60MR-9球60,1.60v-8c60,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_daafd09d3acbf82d.jpg
+1.60R-8uv++,1.60R-8uv++,human,1,runs/corpus/b_1290dca09023e824/rr_6c85875112ce9595.jpg
+1.60R-8uv++,1.628y,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_6c85875112ce9595.jpg
+1.60R-8球,"1,60-8=±",vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_6fefebf96b113288.jpg
+1.60R-8球,1.60-881,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_7b852666200a8656.jpg
+1.60R-8球,1.60R-8球,human,4,runs/corpus/b_1290dca09023e824/rr_6fefebf96b113288.jpg;runs/corpus/b_1290dca09023e824/rr_76a575e337667cdf.jpg;runs/corpus/b_1290dca09023e824/rr_7b852666200a8656.jpg;runs/corpus/b_1290dca09023e824/rr_eff1564c094b1710.jpg
+1.60R-8球,1.62-8班,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_76a575e337667cdf.jpg
+1.60R-8球,1.kq -8 ed,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_eff1564c094b1710.jpg
+1.60R-8球,160t,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_6fefebf96b113288.jpg
+1.60R-8球,lhu ris,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_eff1564c094b1710.jpg
+1.60R-8球uv,1.60+8,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_eb247a2272062ca0.jpg
+1.60R-8球uv,1.60R-8球uv,human,1,runs/corpus/b_1290dca09023e824/rr_eb247a2272062ca0.jpg
+1.60R-8球uv,1608,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_eb247a2272062ca0.jpg
+1.60R-8非,1.60R-8非,human,1,runs/corpus/b_1290dca09023e824/rr_a7a8e28a1b65c350.jpg
+1.60R-8非,1.6m -83°,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_a7a8e28a1b65c350.jpg
+1.60R-8非,1hnsills,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_a7a8e28a1b65c350.jpg
+1.60R-8非uv,1.60R-8非uv,human,1,runs/corpus/b_1290dca09023e824/rr_fbd70720b7afd11d.jpg
+1.60R-8非uv,1he81w,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_fbd70720b7afd11d.jpg
+1.60R-8非uv,1km -8λ:cm,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_fbd70720b7afd11d.jpg
+1.60R-8非uv++,1.602-8,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_96d5f76f37fcbfdf.jpg
+1.60R-8非uv++,1.60R-8非uv++,human,1,runs/corpus/b_1290dca09023e824/rr_96d5f76f37fcbfdf.jpg
+1.60R-8非uvPlus,1.602 8,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_888f608a88cf96b8.jpg
+1.60R-8非uvPlus,1.602-81m,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_b05055f7bcba60f0.jpg
+1.60R-8非uvPlus,1.60R-8非uvPlus,human,3,runs/corpus/b_1290dca09023e824/rr_224fd497bd157651.jpg;runs/corpus/b_1290dca09023e824/rr_888f608a88cf96b8.jpg;runs/corpus/b_1290dca09023e824/rr_b05055f7bcba60f0.jpg
+1.60R-8非uvPlus,1.628,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_224fd497bd157651.jpg
+1.60R-8非uvPlus,1.hcv2 8-31km pa,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_888f608a88cf96b8.jpg
+1.60非8,"1,602|1.8",vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_0dd8e192401f4e3a.jpg
+1.60非8,1.60非8,human,4,runs/corpus/b_02142133008a79cb/rr_7c4f39ce707f5e95.jpg;runs/corpus/b_463fa141c0cbd964/rr_0dd8e192401f4e3a.jpg;runs/corpus/b_463fa141c0cbd964/rr_a5c64897c70e3c02.jpg;runs/corpus/b_463fa141c0cbd964/rr_f8819f8ef81735cd.jpg
+1.60非8,160×18,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_a5c64897c70e3c02.jpg
+1.60非8,6始,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_a5c64897c70e3c02.jpg
+1.60非8,901.6018,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_7c4f39ce707f5e95.jpg;runs/corpus/b_463fa141c0cbd964/rr_0dd8e192401f4e3a.jpg
+1.60非8,SV 1.60m8,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_f8819f8ef81735cd.jpg
+1.60非球面 MR-8,1.60非球面 MR-8,human,1,runs/corpus/b_02142133008a79cb/rr_2d23b131069f88d9.jpg
+1.60非球面 MR-8,6始,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_2d23b131069f88d9.jpg
+1.62MR-10非,1.62-101,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_30a48812d28a270d.jpg
+1.62MR-10非,1.622-10,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_38ecb7854f1eaf54.jpg
+1.62MR-10非,1.62MR-10非,human,2,runs/corpus/b_afe8433dbd6713ea/rr_30a48812d28a270d.jpg;runs/corpus/b_afe8433dbd6713ea/rr_38ecb7854f1eaf54.jpg
+1.672-10非,1.672-10,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_9bbb3b0384d7363e.jpg
+1.672-10非,1.672-10iay,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_8c91d9c9463403fe.jpg
+1.672-10非,1.672-10非,human,2,runs/corpus/b_1290dca09023e824/rr_9bbb3b0384d7363e.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_8c91d9c9463403fe.jpg
+1.672-10非,1.67MR-10非,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_9bbb3b0384d7363e.jpg
+1.672-10非uv++,1.672-1012,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_f5c7099d4e0a0956.jpg
+1.672-10非uv++,1.672-10非uv++,human,1,runs/corpus/b_7a3e1721f0937b9a/rr_f5c7099d4e0a0956.jpg
+1.672MR-10非球,1.672-10iay,rapidocr,1,runs/corpus/b_01597566501cf197/rr_0a83cad7b92affb0.jpg
+1.672MR-10非球,1.672MR-10非球,human,1,runs/corpus/b_01597566501cf197/rr_0a83cad7b92affb0.jpg
+1.67MR-10球,1.612 r0s1t,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_43e400d23e7b2fb5.jpg
+1.67MR-10球,1.67MR-10球,human,1,runs/corpus/b_afe8433dbd6713ea/rr_43e400d23e7b2fb5.jpg
+1.67MR-10球模,1.67MR-10球模,human,2,runs/corpus/b_1290dca09023e824/rr_69ace8d99bbff3f2.jpg;runs/corpus/b_8606d44d285ba5a4/rr_acffbadd5cfcaca0.jpg
+1.67MR-10球模,1.67ua -10算格,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_acffbadd5cfcaca0.jpg
+1.67MR-10球模,1.67va 10,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_acffbadd5cfcaca0.jpg
+1.67MR-10球模,162-10,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_69ace8d99bbff3f2.jpg
+1.67MR-10球模uv,1.67MR-10球模uv,human/vlm_or_rule,4,runs/corpus/b_1290dca09023e824/rr_adb5b91405b94739.jpg;runs/corpus/b_1290dca09023e824/rr_ec1e10daf511cc52.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4d20f25d3ac323a7.jpg;runs/corpus/b_8606d44d285ba5a4/rr_d32dbfbb29e3c1e2.jpg
+1.67MR-10球模uv,1.67v2+0球格,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_adb5b91405b94739.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4d20f25d3ac323a7.jpg
+1.67MR-10球模uv,1.67级-10体模,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_ec1e10daf511cc52.jpg;runs/corpus/b_8606d44d285ba5a4/rr_d32dbfbb29e3c1e2.jpg
+1.67MR-10非,1.622-101h,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_b33e10dcb8f00b64.jpg
+1.67MR-10非,1.672-10,rapidocr,3,runs/corpus/b_afe8433dbd6713ea/rr_4427ccf66c119c6e.jpg;runs/corpus/b_afe8433dbd6713ea/rr_535de33d46434a25.jpg;runs/corpus/b_afe8433dbd6713ea/rr_f8ecc17e97cf5d90.jpg
+1.67MR-10非,1.672-101,rapidocr,1,runs/corpus/b_01597566501cf197/rr_e66c451ad3db1ac0.jpg
+1.67MR-10非,1.672-1012,rapidocr,1,runs/corpus/b_01597566501cf197/rr_51bf53f29e221bf0.jpg
+1.67MR-10非,1.67MR-10非,human,6,runs/corpus/b_01597566501cf197/rr_51bf53f29e221bf0.jpg;runs/corpus/b_01597566501cf197/rr_e66c451ad3db1ac0.jpg;runs/corpus/b_afe8433dbd6713ea/rr_4427ccf66c119c6e.jpg;runs/corpus/b_afe8433dbd6713ea/rr_535de33d46434a25.jpg;runs/corpus/b_afe8433dbd6713ea/rr_b33e10dcb8f00b64.jpg;runs/corpus/b_afe8433dbd6713ea/rr_f8ecc17e97cf5d90.jpg
+1.67MR-10非UV,1.6742-10mM,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_60a419d023c7ab07.jpg
+1.67MR-10非UV,1.67MR-10非UV,human,1,runs/corpus/b_8606d44d285ba5a4/rr_60a419d023c7ab07.jpg
+1.67MR-10非UV,1.67MR-7非uv,vlm_or_rule,1,runs/corpus/b_8606d44d285ba5a4/rr_60a419d023c7ab07.jpg
+1.67MR-10非UV++,1.672-101/,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_8eb918827266d69d.jpg
+1.67MR-10非UV++,1.67MR-10非UV++,human,1,runs/corpus/b_afe8433dbd6713ea/rr_8eb918827266d69d.jpg
+1.67MR-10非uv,1.6702Tohm,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_57c3d0e15b7a3e79.jpg
+1.67MR-10非uv,1.672-10112m,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_57e7bef5e465968a.jpg
+1.67MR-10非uv,1.675-1012m,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_adbaab502c9932e2.jpg
+1.67MR-10非uv,1.67MR-10非uv,human,5,runs/corpus/b_3d99ea88383980b2/rr_4b4501e6a1cd2127.jpg;runs/corpus/b_3d99ea88383980b2/rr_57c3d0e15b7a3e79.jpg;runs/corpus/b_3d99ea88383980b2/rr_b2def2858c9e76de.jpg;runs/corpus/b_8606d44d285ba5a4/rr_57e7bef5e465968a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_adbaab502c9932e2.jpg
+1.67MR-10非uv,1.67ma-10,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_b2def2858c9e76de.jpg
+1.67MR-10非uv,1.67v2TOpm,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_4b4501e6a1cd2127.jpg
+1.67MR-7非,1.67MR-7非,human/vlm_or_rule,8,runs/corpus/b_1290dca09023e824/rr_2bf2d80d8f7d73de.jpg;runs/corpus/b_1290dca09023e824/rr_52be4aef25c0d328.jpg;runs/corpus/b_1290dca09023e824/rr_606444f2f7bef433.jpg;runs/corpus/b_3d99ea88383980b2/rr_c2523befeee57b49.jpg;runs/corpus/b_8606d44d285ba5a4/rr_0ce2a61c668b91c7.jpg;runs/corpus/b_8606d44d285ba5a4/rr_5a80bb0e0d3d730a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_740451e1277ee04d.jpg;runs/corpus/b_8606d44d285ba5a4/rr_ff3c882edbcc951e.jpg
+1.67MR-7非,1.67m-71,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_606444f2f7bef433.jpg;runs/corpus/b_8606d44d285ba5a4/rr_5a80bb0e0d3d730a.jpg
+1.67MR-7非,1.67m2-7北,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_2bf2d80d8f7d73de.jpg;runs/corpus/b_8606d44d285ba5a4/rr_740451e1277ee04d.jpg
+1.67MR-7非,1.67m—7非,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_52be4aef25c0d328.jpg;runs/corpus/b_8606d44d285ba5a4/rr_0ce2a61c668b91c7.jpg
+1.67MR-7非,1.67v-71h,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_ff3c882edbcc951e.jpg
+1.67MR-7非,1.67v2—71,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_c2523befeee57b49.jpg
+1.67MR-7非uv,1.6742-10mM,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_44d3eb6c01cfc01d.jpg
+1.67MR-7非uv,1.67MR-7非uv,human,1,runs/corpus/b_1290dca09023e824/rr_44d3eb6c01cfc01d.jpg
+1.67MR-7非uv400,1.67MR-7非uv400,human,1,runs/corpus/b_3d99ea88383980b2/rr_a612b379681732e6.jpg
+1.67MR-7非uv400,1.67ma-73 v4ol,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_a612b379681732e6.jpg
+1.67MR-7非uvPlus,1.67MR-7非uvPlus,human/vlm_or_rule,2,runs/corpus/b_1290dca09023e824/rr_248ef768833155d3.jpg;runs/corpus/b_8606d44d285ba5a4/rr_d70950ee4ffc1207.jpg
+1.67MR-7非uvPlus,1.67m=72Pm,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_248ef768833155d3.jpg;runs/corpus/b_8606d44d285ba5a4/rr_d70950ee4ffc1207.jpg
+1.67R-10非,1.672-10兆,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_c041c058723a520b.jpg
+1.67R-10非,1.67R-10非,human,2,runs/corpus/b_1290dca09023e824/rr_c041c058723a520b.jpg;runs/corpus/b_1290dca09023e824/rr_e94303bcd839cf49.jpg
+1.67R-10非,167-101,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_e94303bcd839cf49.jpg
+1.67R-10非,1kπ -10×k.,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_e94303bcd839cf49.jpg
+1.67R-10非uv,1.62-101~,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_e67ab42c6eacacc9.jpg
+1.67R-10非uv,1.67R-10非uv,human,1,runs/corpus/b_1290dca09023e824/rr_e67ab42c6eacacc9.jpg
+1.67R-10非uv++,1.672-—10年/sy,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_c3592dbc14ce634c.jpg
+1.67R-10非uv++,1.67R-10非uv++,human,1,runs/corpus/b_1290dca09023e824/rr_c3592dbc14ce634c.jpg
+1.67R-7非,1.672-7非,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_e276e323bfd0d378.jpg
+1.67R-7非,1.67R-7非,human,1,runs/corpus/b_1290dca09023e824/rr_e276e323bfd0d378.jpg
+1.67非10,1.67¥110,rapidocr,1,runs/corpus/b_295ffb426835ef0b/rr_a249ab51e73a9c2d.jpg
+1.67非10,1.67非10,human,1,runs/corpus/b_295ffb426835ef0b/rr_a249ab51e73a9c2d.jpg
+160+8,0⊂D 160 ±8,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_38d3c485c5a6ff67.jpg
+160+8,160+8,human,1,runs/corpus/b_463fa141c0cbd964/rr_38d3c485c5a6ff67.jpg
+160+8,ocipc60+8,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_38d3c485c5a6ff67.jpg
+RR,RR,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_3f0a6a242da55f4e.jpg
+、,、,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_8cd93823ab6cdde9.jpg

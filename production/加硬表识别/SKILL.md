@@ -86,6 +86,14 @@ python -B -m feedback_engine.cli --root ../.. review reject        --id <record_
 # 4) 查看批次统计
 python -B -m feedback_engine.cli --root ../.. review summary --batch <batch_id>
 
+# 4.5) 可选：给带 OCR_LOW_CONFIDENCE / OCR_VOTE_DISAGREE / NUM_UNPARSEABLE 标记的 pending 记录生成 GLM VLM 候选
+#      只追加 suggested_candidates（source=vlm:<model>），不改 final_value / review_status；失败记 no-opinion 不阻塞
+#      Key 从环境变量 ZP_KEY 或仓库根 .env 读取；--dry-run 只列目标不调用 API
+python -B -m feedback_engine.cli --root ../.. vlm run --batch <batch_id> [--limit N] [--record-id <id>] [--dry-run]
+#      VLM 意见必须人工确认，与步骤 3 相同：
+python -B -m feedback_engine.cli --root ../.. review submit --id <record_id> --value "<VLM候选值>" \
+  --source candidate --candidate-ref vlm:glm-4.1v-thinking-flash --reviewer <name>
+
 # 5) 从已提交修正中提取知识候选（pending，不会自动进入生产）
 python -B -m feedback_engine.cli --root ../.. knowledge derive --batch <batch_id>
 ```

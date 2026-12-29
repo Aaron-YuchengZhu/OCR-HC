@@ -1,0 +1,8 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+0.5,0.5,human,2,runs/corpus/b_02142133008a79cb/rr_9ef086513dc86919.jpg;runs/corpus/b_463fa141c0cbd964/rr_d7a030cd3e97bc31.jpg
+0.5,5,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_d7a030cd3e97bc31.jpg
+0.5,J,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_9ef086513dc86919.jpg;runs/corpus/b_463fa141c0cbd964/rr_d7a030cd3e97bc31.jpg
+1,1,human/rapidocr,9,runs/corpus/b_02142133008a79cb/rr_42ac7cfb5ae8e978.jpg;runs/corpus/b_02142133008a79cb/rr_4ff0daf4b6e0786e.jpg;runs/corpus/b_02142133008a79cb/rr_a39674794d6dd7e3.jpg;runs/corpus/b_02142133008a79cb/rr_f2a927149c4004f6.jpg;runs/corpus/b_295ffb426835ef0b/rr_f05ef580f10bb292.jpg;runs/corpus/b_463fa141c0cbd964/rr_0693cf78d5a58174.jpg;runs/corpus/b_463fa141c0cbd964/rr_36f56bb30eff82a9.jpg;runs/corpus/b_463fa141c0cbd964/rr_7b206820214d4af6.jpg;runs/corpus/b_463fa141c0cbd964/rr_c5ae89655c588aba.jpg
+一,一,human/rapidocr,4,runs/corpus/b_463fa141c0cbd964/rr_058d135c29eddfb8.jpg;runs/corpus/b_463fa141c0cbd964/rr_0b1b03dc6d63b79f.jpg;runs/corpus/b_463fa141c0cbd964/rr_7ff181810ffb6e97.jpg;runs/corpus/b_463fa141c0cbd964/rr_9208422277083acd.jpg
+店,店,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_d869eecfa10cfd49.jpg
+食,食,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_8de5ba5b4b1c68bc.jpg

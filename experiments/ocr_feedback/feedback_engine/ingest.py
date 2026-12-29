@@ -308,6 +308,13 @@ def validate_evidence(ev, project_root: Path) -> dict:
         flags = _normalize_flags(r.get("business_rule_flags"), rp + ".business_rule_flags")
         suggested = _normalize_suggested(r.get("suggested_candidates"), rp + ".suggested_candidates")
 
+        # 提取期真实格坐标：非身份字段，不进 content_sha256，保持旧证据幂等
+        bbox = r.get("bbox")
+        if bbox is not None:
+            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4 or not all(_is_num(v) for v in bbox):
+                raise _bad(rp + ".bbox", "必须是 4 个数字 [x0,y0,x1,y1]")
+            bbox = [int(round(float(v))) for v in bbox]
+
         canonical_record = {
             "image_rel_path": image_rel,
             "grid_row": grid_row,
@@ -348,6 +355,7 @@ def validate_evidence(ev, project_root: Path) -> dict:
             "identity": identity,
             "canonical": canonical_record,
             "content_sha256": content_sha,
+            "bbox": bbox,
         }
         record_by_identity[identity] = rec
         records.append(rec)
@@ -469,6 +477,28 @@ def ingest_evidence(con: sqlite3.Connection, project_root: Path, evidence, sourc
     n_existing = 0
     unique_records = norm["records"]
 
+    # 坐标权威闸门：WebUI 上传/重识别必须携带提取期真实 bbox；
+    # 同时校验所有 bbox 不得越出对应图片像素范围，从源头杜绝错位坐标入库。
+    img_dims = {i["rel_path"]: (i.get("width"), i.get("height")) for i in norm["images"]}
+    for r in unique_records:
+        bbox = r.get("bbox")
+        if bbox is None:
+            if source_label in ("webui_upload", "webui_reocr"):
+                raise FeedbackError(
+                    "BBOX_REQUIRED",
+                    f"WebUI 入库记录缺少提取期真实 bbox：{r.get('image_rel_path')} {r.get('field_name')}（拒绝使用网格推算兜底）",
+                    {"image": r.get("image_rel_path"), "field": r.get("field_name")},
+                )
+            continue
+        x0, y0, x1, y1 = bbox
+        w, h = img_dims.get(r.get("image_rel_path"), (None, None))
+        if x1 - x0 < 8 or y1 - y0 < 8 or x0 < 0 or y0 < 0 or (w and x1 > w) or (h and y1 > h):
+            raise FeedbackError(
+                "BBOX_INVALID",
+                f"记录 bbox 非法或越界：{r.get('image_rel_path')} {r.get('field_name')} bbox={bbox} image={w}x{h}",
+                {"image": r.get("image_rel_path"), "bbox": bbox, "width": w, "height": h},
+            )
+
     try:
         with transaction(con):
             batch_row = con.execute(
@@ -554,14 +584,14 @@ def ingest_evidence(con: sqlite3.Connection, project_root: Path, evidence, sourc
                 con.execute(
                     """INSERT INTO review_records(
                            record_id, batch_id, image_id, image_path, crop_path,
-                           grid_row, grid_col, field_name, field_type,
+                           grid_row, grid_col, bbox, field_name, field_type,
                            raw_ocr, original_value, rule_value, final_value,
                            human_corrected_value, confidence, agree,
                            six_view_candidates, views_source,
                            business_rule_flags, suggested_candidates,
                            review_status, correction_type, reviewer,
                            created_at, reviewed_at, decision_seq, content_sha256)
-                       VALUES (?,?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?, ?,?, ?,?, ?,?,?, ?,?,?,?)""",
+                       VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?)""",
                     (
                         record_id,
                         batch_id,
@@ -570,6 +600,7 @@ def ingest_evidence(con: sqlite3.Connection, project_root: Path, evidence, sourc
                         None,
                         canon["grid_row"],
                         canon["grid_col"],
+                        None if rec.get("bbox") is None else canonical_json(rec["bbox"]),
                         canon["field_name"],
                         canon["field_type"],
                         canon["raw_ocr"],

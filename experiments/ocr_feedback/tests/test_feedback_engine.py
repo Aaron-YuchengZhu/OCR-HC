@@ -353,20 +353,27 @@ class TestDecisions(EngineTestCase):
         self.assertEqual(hist["record"]["original_value"], "7005")
         self.assertEqual(hist["record"]["final_value"], "70.6")
 
-    def test_09_skip_stays_pending_and_reappears(self):
-        """Item 8: skip appends a skipped event only; record stays pending and listable."""
+    def test_09_skip_stays_pending_but_leaves_pending_worklist(self):
+        """Item 8: skip appends a skipped event only; record stays pending but is
+        moved into the deferred (暂存待定) view instead of blocking the pending worklist."""
         con, batch = self.fresh_batch()
         rid = self.ids(con, batch)[KEY_DTM]
         res = review_mod.decide(con, self.root, rid, "skip", reviewer="u1")
         self.assertEqual(res["review_status"], "pending")
         self.assertEqual(res["reviewer"], "u1")
+        self.assertTrue(res.get("deferred"))
         rec = review_mod.get_record(con, self.root, rid)
         self.assertEqual(rec["review_status"], "pending")
         self.assertIsNone(rec["reviewed_at"])
         self.assertEqual(rec["decision_seq"], 0)
-        listed = self.items(con, batch, status="pending")
-        self.assertIn(KEY_DTM, listed)
-        self.assertEqual(listed[KEY_DTM]["review_status"], "pending")
+        # pending 工作区不再有它（已收进暂存区）
+        self.assertNotIn(KEY_DTM, self.items(con, batch, status="pending"))
+        # 暂存区里有它，且状态仍是 pending
+        deferred = self.items(con, batch, status="deferred")
+        self.assertIn(KEY_DTM, deferred)
+        self.assertEqual(deferred[KEY_DTM]["review_status"], "pending")
+        # all 视图仍然包含它
+        self.assertIn(KEY_DTM, self.items(con, batch, status="all"))
         hist = review_mod.get_history(con, self.root, rid)
         self.assertEqual([e["event_type"] for e in hist["events"]], ["created", "skipped"])
         self.assertEqual(hist["corrections"], [])
@@ -376,6 +383,26 @@ class TestDecisions(EngineTestCase):
         summary = review_mod.get_summary(con, batch)
         self.assertEqual(summary["skipped_events"], 2)
         self.assertEqual(summary["pending"], 6)
+        self.assertEqual(summary["deferred"], 1)
+        self.assertEqual(summary["pending_work"], 5)
+
+    def test_09b_release_returns_record_to_pending_worklist(self):
+        """release 把暂存区里的记录退回待核对工作区（仍然只追加事件，不产生 correction）。"""
+        con, batch = self.fresh_batch()
+        rid = self.ids(con, batch)[KEY_DTM]
+        review_mod.decide(con, self.root, rid, "skip", reviewer="u1")
+        self.assertIn(KEY_DTM, self.items(con, batch, status="deferred"))
+        res = review_mod.decide(con, self.root, rid, "release", reviewer="u1")
+        self.assertEqual(res["review_status"], "pending")
+        self.assertFalse(res.get("deferred"))
+        self.assertIn(KEY_DTM, self.items(con, batch, status="pending"))
+        self.assertNotIn(KEY_DTM, self.items(con, batch, status="deferred"))
+        summary = review_mod.get_summary(con, batch)
+        self.assertEqual(summary["deferred"], 0)
+        self.assertEqual(summary["pending_work"], 6)
+        hist = review_mod.get_history(con, self.root, rid)
+        self.assertEqual([e["event_type"] for e in hist["events"]], ["created", "skipped", "skipped"])
+        self.assertEqual(hist["corrections"], [])
 
     def test_10_full_history_pending_corrected_superseded_confirmed(self):
         """Item 9: full history pending→corrected→superseded→confirmed is queryable."""

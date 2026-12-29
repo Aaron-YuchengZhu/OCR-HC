@@ -1,0 +1,9 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+0.5,"0.,1",rapidocr,1,runs/corpus/b_295ffb426835ef0b/rr_f6cf8ccb335f4138.jpg
+0.5,0.5,human,1,runs/corpus/b_295ffb426835ef0b/rr_f6cf8ccb335f4138.jpg
+1,1,human/rapidocr,10,runs/corpus/b_02142133008a79cb/rr_13ccc66342310c17.jpg;runs/corpus/b_02142133008a79cb/rr_abdd81fc39fceef3.jpg;runs/corpus/b_02142133008a79cb/rr_e67b891a624843b9.jpg;runs/corpus/b_02142133008a79cb/rr_ed92b474127065b5.jpg;runs/corpus/b_463fa141c0cbd964/rr_5a57fb31bc91b464.jpg;runs/corpus/b_463fa141c0cbd964/rr_5e9f816084f338d2.jpg;runs/corpus/b_463fa141c0cbd964/rr_a698f55c054d1a1e.jpg;runs/corpus/b_463fa141c0cbd964/rr_b677ad9988cf21f7.jpg;runs/corpus/b_463fa141c0cbd964/rr_dac88d8b664918d7.jpg;runs/corpus/b_463fa141c0cbd964/rr_f19c61fe6e8aedf8.jpg
+F,F,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_0fd8ef8dfad4191b.jpg
+L,L,human/rapidocr,6,runs/corpus/b_463fa141c0cbd964/rr_02d5bcd74fe07fcb.jpg;runs/corpus/b_463fa141c0cbd964/rr_225d929819ed326a.jpg;runs/corpus/b_463fa141c0cbd964/rr_6230b127f981e98b.jpg;runs/corpus/b_463fa141c0cbd964/rr_7e1b3c3e805ff987.jpg;runs/corpus/b_463fa141c0cbd964/rr_7f5b5a30bff8d7ff.jpg;runs/corpus/b_463fa141c0cbd964/rr_bfc7f56299359bec.jpg
+一,一,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_c3c5d33dadf8e1ac.jpg
+亮点,L,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_68af1a142f8b211c.jpg
+亮点,亮点,human,1,runs/corpus/b_02142133008a79cb/rr_68af1a142f8b211c.jpg

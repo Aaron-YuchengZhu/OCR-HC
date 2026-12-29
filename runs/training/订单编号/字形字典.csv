@@ -1,0 +1,167 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+1250392补货,1250392补,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_6aa6a50596f8c73d.jpg
+1250392补货,1250392补货,human,1,runs/corpus/b_afe8433dbd6713ea/rr_6aa6a50596f8c73d.jpg
+ABZ-028,ABZ-028,human,1,runs/corpus/b_afe8433dbd6713ea/rr_bf693a1c4c7b2495.jpg
+ABZ-028,Ab2-028,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_bf693a1c4c7b2495.jpg
+AOS-015,AOS-015,human,1,runs/corpus/b_afe8433dbd6713ea/rr_b95c31e72428ab09.jpg
+AOS-015,h05-015,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_b95c31e72428ab09.jpg
+B7941,B7941,human/rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_5fe8e3fbfa376684.jpg
+BI-1046,-1046,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_c9834f4886bdacbd.jpg
+BI-1046,BI-1046,human,2,runs/corpus/b_7a3e1721f0937b9a/rr_9b2b0621d06dc2e5.jpg;runs/corpus/b_afe8433dbd6713ea/rr_c9834f4886bdacbd.jpg
+BI-1046,zw,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_9b2b0621d06dc2e5.jpg
+BZ-1046,B2-1046,rapidocr,1,runs/corpus/b_01597566501cf197/rr_ffc9dd592cf1fb57.jpg
+BZ-1046,BZ-1046,human,1,runs/corpus/b_01597566501cf197/rr_ffc9dd592cf1fb57.jpg
+CF,CE,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_1b0ce9c9964c8682.jpg
+CF,CF,human/rapidocr,3,runs/corpus/b_01597566501cf197/rr_e23d4f5cd379d4fe.jpg;runs/corpus/b_1290dca09023e824/rr_1b0ce9c9964c8682.jpg;runs/corpus/b_afe8433dbd6713ea/rr_d58891b1a53552eb.jpg
+CF,cf,rapidocr,1,runs/corpus/b_01597566501cf197/rr_e23d4f5cd379d4fe.jpg
+CI-148,CI-148,human/rapidocr,2,runs/corpus/b_1290dca09023e824/rr_5081c40247324074.jpg;runs/corpus/b_8606d44d285ba5a4/rr_ba6b253b91fb30ec.jpg
+CI-148,EW-048,vlm_or_rule,2,runs/corpus/b_1290dca09023e824/rr_5081c40247324074.jpg;runs/corpus/b_8606d44d285ba5a4/rr_ba6b253b91fb30ec.jpg
+CIO-066,CIO-066,human,1,runs/corpus/b_afe8433dbd6713ea/rr_18d2587a39e2332b.jpg
+CIO-066,c20-066,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_18d2587a39e2332b.jpg
+COL-3017,(02-301),rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_857a9d00440af136.jpg
+COL-3017,COL-3017,human,1,runs/corpus/b_8606d44d285ba5a4/rr_857a9d00440af136.jpg
+COL-3107,C02-2107,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_3c9cf2b4c4adcd8e.jpg;runs/corpus/b_8606d44d285ba5a4/rr_9d1f0cd3b5d6491e.jpg
+COL-3107,COL-3107,human/vlm_or_rule,2,runs/corpus/b_1290dca09023e824/rr_3c9cf2b4c4adcd8e.jpg;runs/corpus/b_8606d44d285ba5a4/rr_9d1f0cd3b5d6491e.jpg
+COL-3118,COL-3118,human/rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_69c244b72ded0f09.jpg
+COL/W7/STAR,C02/~7/5742,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_6e6ffcc04ba56185.jpg
+COL/W7/STAR,COL/W7/STAR,human,1,runs/corpus/b_afe8433dbd6713ea/rr_6e6ffcc04ba56185.jpg
+COL/WT/STAR,(02/W7/SYAR,rapidocr,1,runs/corpus/b_01597566501cf197/rr_e29b61a24e999bd2.jpg
+COL/WT/STAR,2ico-080,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_f835f3c2dd7ad55e.jpg
+COL/WT/STAR,COL/WT/STAR,human,2,runs/corpus/b_01597566501cf197/rr_e29b61a24e999bd2.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_f835f3c2dd7ad55e.jpg
+D50669,050669,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_32d6c3ac75402f09.jpg
+D50669,D50669,human,1,runs/corpus/b_8606d44d285ba5a4/rr_32d6c3ac75402f09.jpg
+D50805,D50805,human,1,runs/corpus/b_01597566501cf197/rr_0658b9c32ce174ef.jpg
+D50805,p50805,rapidocr,1,runs/corpus/b_01597566501cf197/rr_0658b9c32ce174ef.jpg
+EIVO-089,210-089,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_7e189ed05dcbd362.jpg
+EIVO-089,EIVO-089,human,1,runs/corpus/b_1290dca09023e824/rr_7e189ed05dcbd362.jpg
+ENO-089,ENO-089,human,1,runs/corpus/b_afe8433dbd6713ea/rr_6a4db884dbe3c0dc.jpg
+ENO-089,ZNO-089,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_6a4db884dbe3c0dc.jpg
+EW,(02/W7/SYAR,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_b63f3c5f708a2213.jpg
+EW,104,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_f6b2396e70775bff.jpg
+EW,EW,human/vlm_or_rule,4,runs/corpus/b_01597566501cf197/rr_0ec9c50c8464ac27.jpg;runs/corpus/b_1290dca09023e824/rr_f6b2396e70775bff.jpg;runs/corpus/b_3d99ea88383980b2/rr_665202f7de43eb5c.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_b63f3c5f708a2213.jpg
+EW,ZW-480,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_665202f7de43eb5c.jpg
+EW,zw,rapidocr,2,runs/corpus/b_01597566501cf197/rr_0ec9c50c8464ac27.jpg;runs/corpus/b_1290dca09023e824/rr_f6b2396e70775bff.jpg
+EW-048,CI-148,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_9cd4bb563f6fe674.jpg
+EW-048,EW-048,human,1,runs/corpus/b_3d99ea88383980b2/rr_9cd4bb563f6fe674.jpg
+EW-462,EW-462,human,1,runs/corpus/b_1290dca09023e824/rr_f038b38e26f0a567.jpg
+EW-462,zw-462,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_f038b38e26f0a567.jpg
+G,6691-1017,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_89be2dd0e0096223.jpg
+G,G,human,1,runs/corpus/b_1290dca09023e824/rr_89be2dd0e0096223.jpg
+GB26-1017,GB26-1017,human/rapidocr,4,runs/corpus/b_1290dca09023e824/rr_570e6ab39dd80451.jpg;runs/corpus/b_1290dca09023e824/rr_a4ca6b5da78f290f.jpg;runs/corpus/b_8606d44d285ba5a4/rr_26ae862f5056b789.jpg;runs/corpus/b_8606d44d285ba5a4/rr_eaf91ea379a7d65d.jpg
+HKO订单要,H507单子,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_90ac006e26a0a694.jpg
+HKO订单要,HKO订单要,human,2,runs/corpus/b_8606d44d285ba5a4/rr_90ac006e26a0a694.jpg;runs/corpus/b_8606d44d285ba5a4/rr_f5582f52b5160f64.jpg
+HKO订单要,Hkoi单子,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_f5582f52b5160f64.jpg
+HOLT-5659,H027-5659,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_1255ae421722d1e0.jpg
+HOLT-5659,HOLT-5659,human,1,runs/corpus/b_afe8433dbd6713ea/rr_1255ae421722d1e0.jpg
+J0P2611039,J0P2611039,human/rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_5c2fc3b38a0e0670.jpg
+JOP2611039,5092611039,rapidocr,2,runs/corpus/b_01597566501cf197/rr_c4a07128dea3d813.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_d66b8e563618c1a6.jpg
+JOP2611039,J0P2611039,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_37e6d3a311321d88.jpg
+JOP2611039,JOP2611039,human/rapidocr,5,runs/corpus/b_01597566501cf197/rr_c4a07128dea3d813.jpg;runs/corpus/b_1290dca09023e824/rr_6ea589592aee759e.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_d66b8e563618c1a6.jpg;runs/corpus/b_8606d44d285ba5a4/rr_37e6d3a311321d88.jpg;runs/corpus/b_8606d44d285ba5a4/rr_f1889d9dae17e364.jpg
+K273-订单要,K273-订单要,human,1,runs/corpus/b_1290dca09023e824/rr_82365a1ec280a546.jpg
+K273-订单要,k273—门7单子,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_82365a1ec280a546.jpg
+KC,KC,human,2,runs/corpus/b_01597566501cf197/rr_6b149c7f0a8c801e.jpg;runs/corpus/b_1290dca09023e824/rr_50b194c31ed38e75.jpg
+KC,k,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_50b194c31ed38e75.jpg
+KC,kc,rapidocr,1,runs/corpus/b_01597566501cf197/rr_6b149c7f0a8c801e.jpg
+KITS-195,KITS-195,human/rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_d922eed9e6b51ec8.jpg
+Lenscraft,LENS（H）KE,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_fe7e557685928a34.jpg
+Lenscraft,LenscattIro,rapidocr,2,runs/corpus/b_02142133008a79cb/rr_d4c96e83c3789eb2.jpg;runs/corpus/b_463fa141c0cbd964/rr_fe7e557685928a34.jpg
+Lenscraft,Lenscraft,human,3,runs/corpus/b_02142133008a79cb/rr_9bb69aca09ac6d4d.jpg;runs/corpus/b_02142133008a79cb/rr_d4c96e83c3789eb2.jpg;runs/corpus/b_463fa141c0cbd964/rr_fe7e557685928a34.jpg
+Lenscraft,cewluove-102,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_9bb69aca09ac6d4d.jpg
+Lenscraft-1142,(eas)kvt-1(42,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_f6549dd6b859000f.jpg
+Lenscraft-1142,Lenscraft-1142,human,1,runs/corpus/b_463fa141c0cbd964/rr_f6549dd6b859000f.jpg
+Lenscraft-1142,cewluove-102,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_f6549dd6b859000f.jpg
+Lenscraft-1152,Leaslcat-1152,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_5da8cf8792d9c2e4.jpg
+Lenscraft-1152,Lenscraft-1152,human,1,runs/corpus/b_1290dca09023e824/rr_5da8cf8792d9c2e4.jpg
+OPT-595,OPT-595,human/rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_49e5f935df427243.jpg
+PP-209,99-209,rapidocr,1,runs/corpus/b_01597566501cf197/rr_754cac0770e546ba.jpg
+PP-209,B2-1046,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_dcc5598cb31f0abf.jpg
+PP-209,PP-209,human,2,runs/corpus/b_01597566501cf197/rr_754cac0770e546ba.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_dcc5598cb31f0abf.jpg
+Rico-080,2ico-080,rapidocr,1,runs/corpus/b_01597566501cf197/rr_ea7658b6d894b33c.jpg
+Rico-080,Pice -080,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_3df0bd8d5eef1f33.jpg
+Rico-080,Rico -080,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_312fb1ae728836e0.jpg
+Rico-080,Rico-080,human,4,runs/corpus/b_01597566501cf197/rr_ea7658b6d894b33c.jpg;runs/corpus/b_1290dca09023e824/rr_3df0bd8d5eef1f33.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_b150e853b179b8bc.jpg;runs/corpus/b_afe8433dbd6713ea/rr_312fb1ae728836e0.jpg
+Rico-080,cf,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_b150e853b179b8bc.jpg
+S,S,human/rapidocr,2,runs/corpus/b_463fa141c0cbd964/rr_c31520671773bc85.jpg;runs/corpus/b_463fa141c0cbd964/rr_e856331021d45632.jpg
+SEE,SEE,human,1,runs/corpus/b_02142133008a79cb/rr_b27df583a71ba934.jpg
+SEE,SEE-185,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_b27df583a71ba934.jpg
+SEE-185,SEE-185,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_a60978b7ec032650.jpg
+SEL-523,99-209,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_03452ddd6cdcce1a.jpg
+SEL-523,SEL-523,human/rapidocr,2,runs/corpus/b_01597566501cf197/rr_91ee1b67c68a3a09.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_03452ddd6cdcce1a.jpg
+SEL/STAR/GKB,S22/S7A2/ak,rapidocr,1,runs/corpus/b_01597566501cf197/rr_b05a2d402109a71a.jpg
+SEL/STAR/GKB,SEL-523,rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_983a1dc3345b1059.jpg
+SEL/STAR/GKB,SEL/STAR/GKB,human,2,runs/corpus/b_01597566501cf197/rr_b05a2d402109a71a.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_983a1dc3345b1059.jpg
+SEL/STAR/GKC,SEL/STAR/GKC,human,1,runs/corpus/b_afe8433dbd6713ea/rr_16814f99726d958b.jpg
+SEL/STAR/GKC,SZL/S7A2/,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_16814f99726d958b.jpg
+SR-I-248,SR-1-248,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_246a398ac5eb74a0.jpg
+SR-I-248,SR-I-248,human,1,runs/corpus/b_8606d44d285ba5a4/rr_246a398ac5eb74a0.jpg
+TCG-002,050702,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_2374566480a8b735.jpg
+TCG-002,7c4-002,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_f4890a4fd2099818.jpg
+TCG-002,TC4-002,rapidocr,2,runs/corpus/b_01597566501cf197/rr_b067ebfd9097ee43.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_acd83e9599d5dc4c.jpg
+TCG-002,TCG-002,human,4,runs/corpus/b_01597566501cf197/rr_b067ebfd9097ee43.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_acd83e9599d5dc4c.jpg;runs/corpus/b_afe8433dbd6713ea/rr_2374566480a8b735.jpg;runs/corpus/b_afe8433dbd6713ea/rr_f4890a4fd2099818.jpg
+TL-155,TL-155,human/rapidocr,1,runs/corpus/b_1290dca09023e824/rr_65a3fdb2ad705f4e.jpg
+TOO,100-039 pls 9o6,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_d50e9dcf35f4ceb1.jpg
+TOO,70-03P Pus CA,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_25f7f7f27c5c517c.jpg
+TOO,700-039P4,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_bb1de7ce7970b871.jpg
+TOO,700.0391219060,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_d834197a38816070.jpg
+TOO,702-29P2y6,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_9c83b1ff9e968331.jpg
+TOO,TOO,human,5,runs/corpus/b_02142133008a79cb/rr_25f7f7f27c5c517c.jpg;runs/corpus/b_02142133008a79cb/rr_9c83b1ff9e968331.jpg;runs/corpus/b_02142133008a79cb/rr_bb1de7ce7970b871.jpg;runs/corpus/b_02142133008a79cb/rr_d50e9dcf35f4ceb1.jpg;runs/corpus/b_02142133008a79cb/rr_d834197a38816070.jpg
+TOO-039 9060,T60.03P P60cm,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_92ca3568dc2971bd.jpg
+TOO-039 9060,TOO-039 9060,human,1,runs/corpus/b_463fa141c0cbd964/rr_92ca3568dc2971bd.jpg
+TOO-039 9060,To0-03P Poloco,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_92ca3568dc2971bd.jpg
+TOO-039 Plus 906,70-03P Pus CA,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_ef3914a62e21f22b.jpg
+TOO-039 Plus 906,700-039P4,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_750a0de86881d22e.jpg
+TOO-039 Plus 906,TOO-039 Plus 906,human,2,runs/corpus/b_463fa141c0cbd964/rr_750a0de86881d22e.jpg;runs/corpus/b_463fa141c0cbd964/rr_ef3914a62e21f22b.jpg
+TOO-039 Plus 9060,100-039 pls 9o6,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_ab6bcacc401bc81c.jpg
+TOO-039 Plus 9060,700.0391219060,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_d77dbbd69e0a1258.jpg
+TOO-039 Plus 9060,702-29P2y6,rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_f37c6ee5168952c6.jpg
+TOO-039 Plus 9060,TOO-039 Plus 9060,human,3,runs/corpus/b_463fa141c0cbd964/rr_ab6bcacc401bc81c.jpg;runs/corpus/b_463fa141c0cbd964/rr_d77dbbd69e0a1258.jpg;runs/corpus/b_463fa141c0cbd964/rr_f37c6ee5168952c6.jpg
+TOO-041,TOO-041,human,1,runs/corpus/b_afe8433dbd6713ea/rr_58b6a6bf3aa87386.jpg
+TOO-041,To0-041,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_58b6a6bf3aa87386.jpg
+TOO-订单要,T00-单子,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_2c8eca8ca4e12889.jpg
+TOO-订单要,T00-订单弄,vlm_or_rule,1,runs/corpus/b_01597566501cf197/rr_313d892113a5ae17.jpg
+TOO-订单要,TOO-订单要,human,3,runs/corpus/b_01597566501cf197/rr_313d892113a5ae17.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_6988c2f420d15188.jpg;runs/corpus/b_8606d44d285ba5a4/rr_2c8eca8ca4e12889.jpg
+TOO-订单要,To0一门单,rapidocr,2,runs/corpus/b_01597566501cf197/rr_313d892113a5ae17.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_6988c2f420d15188.jpg
+Too,To0-03P Poloco,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_f38ef7609d1cbda3.jpg
+Too,Too,human,1,runs/corpus/b_02142133008a79cb/rr_f38ef7609d1cbda3.jpg
+VE订单要,VE订单要,human,1,runs/corpus/b_3d99ea88383980b2/rr_a8f34af16753def6.jpg
+VE订单要,VZ单灭,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_a8f34af16753def6.jpg
+WEI-030,WEI-030,human/vlm_or_rule,6,runs/corpus/b_1290dca09023e824/rr_453e4c0f7800c177.jpg;runs/corpus/b_1290dca09023e824/rr_fff759ce89457a50.jpg;runs/corpus/b_8606d44d285ba5a4/rr_9797f5236356ac09.jpg;runs/corpus/b_8606d44d285ba5a4/rr_a9f476b5a87a78ee.jpg;runs/corpus/b_afe8433dbd6713ea/rr_288191f573307524.jpg;runs/corpus/b_afe8433dbd6713ea/rr_5514bbe26e0671ce.jpg
+WEI-030,WZI-030,rapidocr,4,runs/corpus/b_1290dca09023e824/rr_453e4c0f7800c177.jpg;runs/corpus/b_1290dca09023e824/rr_fff759ce89457a50.jpg;runs/corpus/b_8606d44d285ba5a4/rr_9797f5236356ac09.jpg;runs/corpus/b_8606d44d285ba5a4/rr_a9f476b5a87a78ee.jpg
+WEI-030,w22-010,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_288191f573307524.jpg
+WEI-030,w22-050,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_5514bbe26e0671ce.jpg
+WOO/SEL,WOO/SEL,human,1,runs/corpus/b_afe8433dbd6713ea/rr_f39b92f9cf8981c2.jpg
+WOO/SEL,woo /52L,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_f39b92f9cf8981c2.jpg
+kc,kc,human/rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_b64c6d1adff86500.jpg
+p50805,p50805,human/rapidocr,1,runs/corpus/b_7a3e1721f0937b9a/rr_db81d3c93a442062.jpg
+可利用,习用,rapidocr,2,runs/corpus/b_01597566501cf197/rr_31bfbda02e2d3dca.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_7c257032952081b3.jpg
+可利用,可利用,human/rapidocr,3,runs/corpus/b_01597566501cf197/rr_31bfbda02e2d3dca.jpg;runs/corpus/b_1290dca09023e824/rr_e02c77e925c54a31.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_7c257032952081b3.jpg
+完成室,完成主,rapidocr/vlm_or_rule,2,runs/corpus/b_01597566501cf197/rr_e409e0358c2c7ef3.jpg;runs/corpus/b_1290dca09023e824/rr_0cc71a9d7d5ba016.jpg
+完成室,完成之,rapidocr,2,runs/corpus/b_01597566501cf197/rr_e409e0358c2c7ef3.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_630a9192548397fc.jpg
+完成室,完成室,human,4,runs/corpus/b_01597566501cf197/rr_e409e0358c2c7ef3.jpg;runs/corpus/b_1290dca09023e824/rr_0cc71a9d7d5ba016.jpg;runs/corpus/b_1290dca09023e824/rr_6c68c5c09b663cfa.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_630a9192548397fc.jpg
+完成室,家之,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_6c68c5c09b663cfa.jpg
+订单子,订单子,human/rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_ccfa90be4c7031e8.jpg
+订单死,订单死,human/rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_1c0ee9a0c3f2eca1.jpg
+订单要,单,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_6429cb08a02f4ea4.jpg
+订单要,单k,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_583c25255922ca25.jpg
+订单要,单要,rapidocr,1,runs/corpus/b_8606d44d285ba5a4/rr_eec0d1cca5c8c829.jpg
+订单要,订单,rapidocr/vlm_or_rule,6,runs/corpus/b_1290dca09023e824/rr_886713042f7db1cf.jpg;runs/corpus/b_1290dca09023e824/rr_b9883a9dc049cd47.jpg;runs/corpus/b_1290dca09023e824/rr_dc2c7aa44732a4cf.jpg;runs/corpus/b_1290dca09023e824/rr_f8811f5359b91cc4.jpg;runs/corpus/b_8606d44d285ba5a4/rr_2805fbd70c1be9b8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_ab2e1de45110e11b.jpg
+订单要,订单8,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_a82676f3732f5a2e.jpg
+订单要,订单妥,vlm_or_rule,1,runs/corpus/b_1290dca09023e824/rr_970f5882a331d9d2.jpg
+订单要,订单子,rapidocr,11,runs/corpus/b_1290dca09023e824/rr_5b2f241a5042b80d.jpg;runs/corpus/b_1290dca09023e824/rr_7fd67c4f917e97da.jpg;runs/corpus/b_1290dca09023e824/rr_e4e66f0c500608b4.jpg;runs/corpus/b_3d99ea88383980b2/rr_1997f16487633018.jpg;runs/corpus/b_3d99ea88383980b2/rr_e87c538130b3a809.jpg;runs/corpus/b_8606d44d285ba5a4/rr_09d2f48599cd116f.jpg;runs/corpus/b_8606d44d285ba5a4/rr_1d23cc746985d65b.jpg;runs/corpus/b_8606d44d285ba5a4/rr_1e1ecb498fa24822.jpg;runs/corpus/b_8606d44d285ba5a4/rr_482fae4374f59b0d.jpg;runs/corpus/b_8606d44d285ba5a4/rr_525ce848195a23c3.jpg;runs/corpus/b_8606d44d285ba5a4/rr_e8a8bc47293b7f97.jpg
+订单要,订单字,rapidocr/vlm_or_rule,5,runs/corpus/b_1290dca09023e824/rr_35b990763ae673b3.jpg;runs/corpus/b_1290dca09023e824/rr_6c34124dccd8e95e.jpg;runs/corpus/b_3d99ea88383980b2/rr_e517038b5fd8d44a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_25160473b5ae96d8.jpg;runs/corpus/b_8606d44d285ba5a4/rr_59b71ca9882c7568.jpg
+订单要,订单要,human/rapidocr/vlm_or_rule,42,runs/corpus/b_1290dca09023e824/rr_2036a68c913fb00d.jpg;runs/corpus/b_1290dca09023e824/rr_35b990763ae673b3.jpg;runs/corpus/b_1290dca09023e824/rr_5b2f241a5042b80d.jpg;runs/corpus/b_1290dca09023e824/rr_5d31e88a21513ae1.jpg;runs/corpus/b_1290dca09023e824/rr_6c34124dccd8e95e.jpg;runs/corpus/b_1290dca09023e824/rr_7fd67c4f917e97da.jpg;runs/corpus/b_1290dca09023e824/rr_853539693e8f477c.jpg;runs/corpus/b_1290dca09023e824/rr_886713042f7db1cf.jpg;runs/corpus/b_1290dca09023e824/rr_970f5882a331d9d2.jpg;runs/corpus/b_1290dca09023e824/rr_b9883a9dc049cd47.jpg;runs/corpus/b_1290dca09023e824/rr_dc2c7aa44732a4cf.jpg;runs/corpus/b_1290dca09023e824/rr_e4e66f0c500608b4.jpg;runs/corpus/b_1290dca09023e824/rr_f825a928c9d5ae3a.jpg;runs/corpus/b_1290dca09023e824/rr_f8811f5359b91cc4.jpg;runs/corpus/b_3d99ea88383980b2/rr_1997f16487633018.jpg;runs/corpus/b_3d99ea88383980b2/rr_35531669e90ad5ae.jpg;runs/corpus/b_3d99ea88383980b2/rr_5dcb9d31c0e325b5.jpg;runs/corpus/b_3d99ea88383980b2/rr_6429cb08a02f4ea4.jpg;runs/corpus/b_3d99ea88383980b2/rr_76ba56275362b652.jpg;runs/corpus/b_3d99ea88383980b2/rr_a82676f3732f5a2e.jpg
+订单要,订单马,rapidocr,2,runs/corpus/b_1290dca09023e824/rr_2036a68c913fb00d.jpg;runs/corpus/b_8606d44d285ba5a4/rr_e23f97724d69bd16.jpg
+订单要,门仔,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_dc2c7aa44732a4cf.jpg
+订单要,门单子,rapidocr,3,runs/corpus/b_8606d44d285ba5a4/rr_0a5048ae5381ef78.jpg;runs/corpus/b_8606d44d285ba5a4/rr_48d86fcaa7fb63b6.jpg;runs/corpus/b_8606d44d285ba5a4/rr_9882c8789560bce8.jpg
+订单要,门单要,rapidocr,1,runs/corpus/b_3d99ea88383980b2/rr_fd4f41073d4cc7ef.jpg
+订单要,门羊子,rapidocr,3,runs/corpus/b_1290dca09023e824/rr_853539693e8f477c.jpg;runs/corpus/b_1290dca09023e824/rr_970f5882a331d9d2.jpg;runs/corpus/b_1290dca09023e824/rr_f8811f5359b91cc4.jpg
+车房,c F,vlm_or_rule,1,runs/corpus/b_01597566501cf197/rr_3ec29f5c1cf1b076.jpg
+车房,一,rapidocr,2,runs/corpus/b_01597566501cf197/rr_3ec29f5c1cf1b076.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_b1e0859efce1bebe.jpg
+车房,车房,human,2,runs/corpus/b_01597566501cf197/rr_3ec29f5c1cf1b076.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_b1e0859efce1bebe.jpg
+返工,2,rapidocr,1,runs/corpus/b_afe8433dbd6713ea/rr_7d9f584c779c1fcb.jpg
+返工,252,vlm_or_rule,1,runs/corpus/b_01597566501cf197/rr_9cb83a29a6fbfa07.jpg
+返工,262,rapidocr,1,runs/corpus/b_1290dca09023e824/rr_164b180482edc17e.jpg
+返工,j5.2,vlm_or_rule,1,runs/corpus/b_3d99ea88383980b2/rr_7f2210fde451cb1a.jpg
+返工,止,rapidocr,2,runs/corpus/b_01597566501cf197/rr_9cb83a29a6fbfa07.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_2208403a0c1c7165.jpg
+返工,返2,rapidocr,4,runs/corpus/b_1290dca09023e824/rr_96f80e38bb9cf1e3.jpg;runs/corpus/b_3d99ea88383980b2/rr_7f2210fde451cb1a.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4c2abb6b6b5fcada.jpg;runs/corpus/b_8606d44d285ba5a4/rr_69c77079dbcb012f.jpg
+返工,返工,human/vlm_or_rule,8,runs/corpus/b_01597566501cf197/rr_9cb83a29a6fbfa07.jpg;runs/corpus/b_1290dca09023e824/rr_164b180482edc17e.jpg;runs/corpus/b_1290dca09023e824/rr_96f80e38bb9cf1e3.jpg;runs/corpus/b_3d99ea88383980b2/rr_7f2210fde451cb1a.jpg;runs/corpus/b_7a3e1721f0937b9a/rr_2208403a0c1c7165.jpg;runs/corpus/b_8606d44d285ba5a4/rr_4c2abb6b6b5fcada.jpg;runs/corpus/b_8606d44d285ba5a4/rr_69c77079dbcb012f.jpg;runs/corpus/b_afe8433dbd6713ea/rr_7d9f584c779c1fcb.jpg

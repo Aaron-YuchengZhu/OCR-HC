@@ -53,6 +53,16 @@ for _r in _rows:
     if _c and _k and _v:
         DOMAIN.setdefault(_c, {})[_k.lower()] = _v
 
+# 大小写不敏感规范值归一（用户 2026-12-28：PLUS==Plus、UV==uv）：同一规范值只保留首次出现的写法
+_CANON_SEEN = {}
+for _c in list(DOMAIN):
+    for _k, _v in list(DOMAIN[_c].items()):
+        _key = _v.lower()
+        if _key not in _CANON_SEEN:
+            _CANON_SEEN[_key] = _v
+        elif _CANON_SEEN[_key] != _v:
+            DOMAIN[_c][_k] = _CANON_SEEN[_key]
+
 _CAT_REQ = ("加工要求映射", "加工要求映射（新增·高频错例）")
 _CAT_LENS_TAIL = ("镜片尾映射",)
 _CAT_WHOLE = ("镜片整串映射", "镜片种类整串映射（新增·高频错例）")

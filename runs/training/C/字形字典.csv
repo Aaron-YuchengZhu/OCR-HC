@@ -1,0 +1,7 @@
+﻿标准真值,可能字形,来源,次数,裁图清单
+2,2,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_9c779fa8496dd740.jpg
+2,7,vlm_or_rule,1,runs/corpus/b_463fa141c0cbd964/rr_9c779fa8496dd740.jpg
+C,C,human,1,runs/corpus/b_02142133008a79cb/rr_047b60a43681f7e6.jpg
+C,俭结果,rapidocr,1,runs/corpus/b_02142133008a79cb/rr_047b60a43681f7e6.jpg
+一,一,human/rapidocr,4,runs/corpus/b_463fa141c0cbd964/rr_02c6aa06181e654e.jpg;runs/corpus/b_463fa141c0cbd964/rr_2a10adc217aaa80c.jpg;runs/corpus/b_463fa141c0cbd964/rr_36010da2698c4132.jpg;runs/corpus/b_463fa141c0cbd964/rr_5aba389a546665db.jpg
+俭结果,俭结果,human/rapidocr,1,runs/corpus/b_463fa141c0cbd964/rr_c4a052b8ab24688c.jpg

@@ -1,0 +1,13 @@
+﻿行·列,字段,OCR原文,复核值,标准值,状态,图片路径
+1·1,炉号,1.2,1. 2,,corrected,runs/labeled/1. 2/rr_f6a9fa8ec21964da.jpg
+1·3,镜片种类,1.67¥110,1.67非10,,corrected,runs/labeled/1.67非10/rr_a249ab51e73a9c2d.jpg
+1·4,加工要求,P3D,PSH,,corrected,runs/labeled/PSH/rr_fa1044c92efba03b.jpg
+1·5,检验数量,74,74,,confirmed,runs/labeled/74/rr_dd37e3108dc661e4.jpg
+1·6,A,73,73,,confirmed,runs/labeled/73/rr_5e444745ba3485ff.jpg
+1·8,C,_,NA,,corrected,runs/corpus/b_295ffb426835ef0b/rr_97500d536d6671e8.jpg
+1·9,返工,1,1,,confirmed,runs/labeled/1/rr_f05ef580f10bb292.jpg
+1·10,报废,2,NA,,corrected,runs/corpus/b_295ffb426835ef0b/rr_78d25a606d5294c2.jpg
+1·11,加硬点划伤,0.1,0.5,,corrected,runs/labeled/0.5/rr_8c16c27acc0fbda6.jpg
+1·13,清洗面型,一,NA,,corrected,runs/corpus/b_295ffb426835ef0b/rr_12b6f06b60455c14.jpg
+1·14,亮点,"0.,1",0.5,,corrected,runs/labeled/0.5/rr_f6cf8ccb335f4138.jpg
+1·18,点子,一,NA,,corrected,runs/corpus/b_295ffb426835ef0b/rr_3094aa2a13121cd5.jpg

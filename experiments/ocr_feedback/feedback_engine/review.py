@@ -15,9 +15,23 @@ from .paths import resolve_under_root
 VALID_STATUSES = ("pending", "confirmed", "corrected", "keep_original", "rejected", "cancelled")
 DECIDED_STATUSES = ("confirmed", "corrected", "keep_original", "rejected")
 TERMINAL_STATUSES = DECIDED_STATUSES + ("cancelled",)
+DEFERRED_FILTER = "deferred"
 DEFAULT_REVIEWER = "workbuddy:user"
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 1000
+
+# 暂存（deferred）判定：记录最近一条 review_events 是 skipped 且未被 release。
+# 只追加事件、不改 review_status —— pending 记录可以被"收走"到暂存区，
+# 又能在后续真正决策时自动脱离暂存（决策事件 event_id 更大）。
+_DEFERRED_PREDICATE = """
+EXISTS (
+  SELECT 1 FROM review_events e
+  WHERE e.record_id = r.record_id
+    AND e.event_id = (SELECT MAX(e2.event_id) FROM review_events e2 WHERE e2.record_id = r.record_id)
+    AND e.event_type = 'skipped'
+    AND e.payload NOT LIKE '%"released"%'
+)
+"""
 
 _ACTION_ALIASES = {
     "confirm": "confirm",
@@ -26,6 +40,9 @@ _ACTION_ALIASES = {
     "keep_original": "keep-original",
     "reject": "reject",
     "skip": "skip",
+    "release": "release",
+    "unskip": "release",
+    "resume": "release",
     "cancel": "cancel",
 }
 _STATUS_ALIASES = {"keep-original": "keep_original"}
@@ -66,9 +83,16 @@ def _normalize_action(action: str) -> str:
     return _ACTION_ALIASES[key]
 
 
-def _parse_status_filter(status: str | list | None) -> list[str]:
+def _parse_status_filter(status: str | list | None) -> tuple[list[str], str | None]:
+    """解析状态过滤 → (review_status 列表, deferred 模式)。
+
+    deferred 模式：
+      None    —— 不套用暂存语义（all / decided / 显式同时要 pending+deferred）
+      'only'  —— 只要已暂存的 pending 记录（暂存区视图）
+      'exclude'—— 排除已暂存的 pending 记录（默认 pending 工作视图）
+    """
     if status is None:
-        return ["pending"]
+        return ["pending"], "exclude"
     if isinstance(status, str):
         raw_items = [s.strip().lower() for s in status.split(",")]
     else:
@@ -77,19 +101,43 @@ def _parse_status_filter(status: str | list | None) -> list[str]:
     if not raw_items:
         raise FeedbackError("VALIDATION_ERROR", "status 过滤不能为空", {"path": "status"})
     out: list[str] = []
+    want_deferred = False
+    explicit_pending = False
     for item in raw_items:
         item = _STATUS_ALIASES.get(item, item)
         if item == "all":
-            return list(VALID_STATUSES)
+            return list(VALID_STATUSES), None
+        if item == "decided":
+            for s in DECIDED_STATUSES:
+                if s not in out:
+                    out.append(s)
+            continue
+        if item == DEFERRED_FILTER:
+            want_deferred = True
+            continue
         if item not in VALID_STATUSES:
             raise FeedbackError(
                 "USAGE",
-                f"未知 review_status：{item!r}（允许 all 或 {list(VALID_STATUSES)}）",
+                f"未知 review_status：{item!r}（允许 all/decided/deferred 或 {list(VALID_STATUSES)}）",
                 {"path": "status", "got": item},
             )
+        if item == "pending":
+            explicit_pending = True
         if item not in out:
             out.append(item)
-    return out
+    if not out and not want_deferred:
+        raise FeedbackError("VALIDATION_ERROR", "status 过滤不能为空", {"path": "status"})
+    if want_deferred and "pending" not in out:
+        out.append("pending")
+    if want_deferred and explicit_pending:
+        mode = None  # 同时要 pending + deferred → 不过滤暂存
+    elif want_deferred:
+        mode = "only"
+    elif out == ["pending"]:
+        mode = "exclude"
+    else:
+        mode = None
+    return out, mode
 
 
 # ---------------------------------------------------------------------------
@@ -137,6 +185,8 @@ def record_to_dict(row: sqlite3.Row, project_root: Path | None = None, image_inf
         "crop_path": row["crop_path"],
         "grid_row": row["grid_row"],
         "grid_col": row["grid_col"],
+        # 提取期真实格坐标：必须透传给 WebUI/裁图/重检，避免跳行后按 grid_row 推算整行错位
+        "bbox": _parse_json(row["bbox"], None) if "bbox" in row.keys() else None,
         "field_name": row["field_name"],
         "field_type": row["field_type"],
         "raw_ocr": row["raw_ocr"],
@@ -225,7 +275,7 @@ def list_records(
     verify_image: bool = False,
 ) -> dict:
     _require_batch(con, batch_id)
-    statuses = _parse_status_filter(status)
+    statuses, deferred_mode = _parse_status_filter(status)
     if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1 or limit > MAX_LIMIT:
         raise FeedbackError(
             "VALIDATION_ERROR", f"limit 必须在 1..{MAX_LIMIT} 之间", {"path": "limit", "got": limit}
@@ -239,6 +289,13 @@ def list_records(
         where.append("r.field_name = ?")
         params.append(field)
     base_where = " AND ".join(where)
+    # 暂存语义：pending 视图默认排除已暂存；deferred 视图只取已暂存
+    list_where = base_where
+    list_params = list(params)
+    if deferred_mode == "only":
+        list_where = f"{base_where} AND {_DEFERRED_PREDICATE}"
+    elif deferred_mode == "exclude":
+        list_where = f"{base_where} AND NOT {_DEFERRED_PREDICATE}"
 
     counts = {s: 0 for s in VALID_STATUSES}
     for row in con.execute(
@@ -247,22 +304,27 @@ def list_records(
     ).fetchall():
         counts[row["review_status"]] = row["n"]
 
+    deferred_count = con.execute(
+        f"SELECT COUNT(*) AS n FROM review_records r WHERE r.batch_id = ? AND r.review_status='pending' AND {_DEFERRED_PREDICATE}",
+        [batch_id],
+    ).fetchone()[0]
+
     marks = ",".join("?" for _ in statuses)
     total = list(
         con.execute(
-            f"SELECT COUNT(*) AS n FROM review_records r WHERE {base_where} AND r.review_status IN ({marks})",
-            params + statuses,
+            f"SELECT COUNT(*) AS n FROM review_records r WHERE {list_where} AND r.review_status IN ({marks})",
+            list_params + statuses,
         ).fetchone()
     )[0]
 
     rows = con.execute(
         f"""SELECT r.*, i.sha256 AS image_sha256, i.width AS image_width, i.height AS image_height
             FROM review_records r JOIN images i ON i.image_id = r.image_id
-            WHERE {base_where}
+            WHERE {list_where}
               AND r.review_status IN ({marks})
             ORDER BY r.image_path, r.grid_row, r.grid_col, r.field_name
             LIMIT ? OFFSET ?""",
-        params + statuses + [limit, offset],
+        list_params + statuses + [limit, offset],
     ).fetchall()
 
     image_cache: dict[tuple[str, int | None, int | None], dict] = {}
@@ -289,11 +351,14 @@ def list_records(
     return {
         "batch_id": batch_id,
         "status_filter": statuses,
+        "deferred_mode": deferred_mode,
         "field_filter": field,
         "verify_image": verify_image,
         "limit": limit,
         "offset": offset,
         "counts": counts,
+        "deferred": deferred_count,
+        "pending_work": counts["pending"] - deferred_count,
         "total": total,
         "returned": len(items),
         "items": items,
@@ -386,6 +451,14 @@ def get_summary(con: sqlite3.Connection, batch_id: str) -> dict:
         ).fetchone()
     )[0]
 
+    deferred_count = list(
+        con.execute(
+            f"""SELECT COUNT(*) AS n FROM review_records r
+                WHERE r.batch_id = ? AND r.review_status = 'pending' AND {_DEFERRED_PREDICATE}""",
+            (batch_id,),
+        ).fetchone()
+    )[0]
+
     by_field: dict[str, dict] = {}
     for r in con.execute(
         """SELECT field_name, review_status, COUNT(*) AS n
@@ -403,6 +476,8 @@ def get_summary(con: sqlite3.Connection, batch_id: str) -> dict:
         "batch_id": batch_id,
         "total": total,
         "pending": counts["pending"],
+        "deferred": deferred_count,
+        "pending_work": counts["pending"] - deferred_count,
         "confirmed": counts["confirmed"],
         "corrected": counts["corrected"],
         "keep_original": counts["keep_original"],
@@ -470,7 +545,7 @@ def _apply_decision(
     status = row["review_status"]
     now = now_iso()
 
-    # --- skip: no state change, append-only event -------------------------
+    # --- skip: 暂存到待定区（不改 review_status，只追加 skipped 事件）---
     if action == "skip":
         if status != "pending":
             raise FeedbackError(
@@ -478,7 +553,7 @@ def _apply_decision(
                 f"记录 {record_id} 当前状态为 {status}，只有 pending 可以 skip",
                 {"record_id": record_id, "status": status, "action": "skip"},
             )
-        payload = {"action": "skip", "review_status": "pending", "note": reason or "", "decision_seq": row["decision_seq"]}
+        payload = {"action": "skip", "review_status": "pending", "deferred": True, "note": reason or "", "decision_seq": row["decision_seq"]}
         _event_row(con, record_id, "skipped", payload, reviewer, now)
         return {
             "record_id": record_id,
@@ -487,10 +562,41 @@ def _apply_decision(
             "ok": True,
             "idempotent": False,
             "review_status": "pending",
+            "deferred": True,
             "decision_seq": row["decision_seq"],
             "reviewer": reviewer,
             "at": now,
             "skipped": True,
+        }
+
+    # --- release: 从暂存区退回待核对工作区（同样只追加事件）------------
+    if action == "release":
+        if status != "pending":
+            raise FeedbackError(
+                "INVALID_STATE_TRANSITION",
+                f"记录 {record_id} 当前状态为 {status}，只有 pending 可以退回待核对",
+                {"record_id": record_id, "status": status, "action": "release"},
+            )
+        payload = {
+            "action": "release",
+            "review_status": "pending",
+            "released": True,
+            "note": reason or "",
+            "decision_seq": row["decision_seq"],
+        }
+        _event_row(con, record_id, "skipped", payload, reviewer, now)
+        return {
+            "record_id": record_id,
+            "batch_id": row["batch_id"],
+            "action": "release",
+            "ok": True,
+            "idempotent": False,
+            "review_status": "pending",
+            "deferred": False,
+            "decision_seq": row["decision_seq"],
+            "reviewer": reviewer,
+            "at": now,
+            "released": True,
         }
 
     # --- cancel: pending -> cancelled -------------------------------------

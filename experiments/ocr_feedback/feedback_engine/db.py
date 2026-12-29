@@ -49,9 +49,34 @@ def open_db(store_root: Path) -> sqlite3.Connection:
         store_root.mkdir(parents=True, exist_ok=True)
         con = sqlite3.connect(str(db_path), timeout=5.0, isolation_level=None)
         _configure(con)
+        # 旧库补列（仅在表已存在时；open_db 允许在 initialize 之前的空库上调用）
+        _migrate_columns(con)
     except (OSError, sqlite3.Error) as exc:
         raise FeedbackError("DB_ERROR", f"无法打开数据库：{db_path}（{exc}）", {"db": str(db_path)}) from exc
     return con
+
+
+def _migrate_columns(con: sqlite3.Connection) -> None:
+    """兼容旧库增量补列：bbox（真实格坐标）、deleted_at（批次软删除）。"""
+    tables = {
+        r["name"]
+        for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    if "review_records" in tables:
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(review_records)").fetchall()}
+        if "bbox" not in cols:
+            con.execute("ALTER TABLE review_records ADD COLUMN bbox TEXT")
+    if "batches" in tables:
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(batches)").fetchall()}
+        if "deleted_at" not in cols:
+            con.execute("ALTER TABLE batches ADD COLUMN deleted_at TEXT")
+    con.execute(
+        """CREATE TABLE IF NOT EXISTS memory_blocklist (
+             record_id  TEXT PRIMARY KEY,
+             reason     TEXT,
+             created_at TEXT NOT NULL
+           )"""
+    )
 
 
 def initialize(con: sqlite3.Connection) -> None:
@@ -59,6 +84,7 @@ def initialize(con: sqlite3.Connection) -> None:
     sql = SCHEMA_PATH.read_text(encoding="utf-8")
     try:
         con.executescript(sql)
+        _migrate_columns(con)
         row = con.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()
         if row is None:
             con.execute(
