@@ -269,7 +269,7 @@ def load_recognize_module(root: Path):
     return mod
 
 
-def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None) -> tuple[dict, dict]:
+def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None, before_image=None) -> tuple[dict, dict]:
     """Run OCR unchanged, collect evidence, write ``evidence_path``. Returns (evidence, metrics)."""
     started = time.perf_counter()
     mod = mod or load_recognize_module(root)
@@ -318,7 +318,12 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
         for k in [k for k in state["geom"] if k[0] == "__pending__"]:
             state["geom"][(kind, image_rel, k[2])] = state["geom"].pop(k)
 
+    def _before_image(path):
+        if before_image is not None:
+            before_image(str(path), len(state["extractions"]), len(images))
+
     def extract_capture(path, rec, cats=None):
+        _before_image(path)
         state["calls"] = []
         res = orig_extract(path, rec, cats)
         _rebase_geom("hard", path)
@@ -328,6 +333,7 @@ def run_adapter(root: Path, src: Path, out: Path, evidence_path: Path, mod=None)
         return res
 
     def dr_capture(path, rec, use_anchors=True):
+        _before_image(path)
         state["calls"] = []
         res = orig_dr(path, rec, use_anchors)
         _rebase_geom("daily", path)

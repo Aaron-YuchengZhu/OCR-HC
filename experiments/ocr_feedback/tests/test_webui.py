@@ -600,6 +600,148 @@ class TestInnerRecheckAutoVoid(unittest.TestCase):
         self.assertEqual(status, "rejected")
 
 
+class TestUploadFormatSidecar(unittest.TestCase):
+    def test_source_format_reads_upload_sidecar(self):
+        tmp = Path(tempfile.mkdtemp(prefix="ocrhc_fmt_"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        base = tmp / "runs" / "webui_uploads" / "20261230_090000_up_test"
+        cat = base / "加硬生产记录表"
+        cat.mkdir(parents=True)
+        jpg = "runs/webui_uploads/20261230_090000_up_test/加硬生产记录表/a.jpg"
+        pdf = "runs/webui_uploads/20261230_090000_up_test/加硬生产记录表/b.jpg"
+        (base / "upload_formats.json").write_text(
+            json.dumps({jpg: "jpg", pdf: "pdf"}), encoding="utf-8"
+        )
+        self.assertEqual(
+            webui_server._source_format(tmp, "runs/webui_uploads/20261230_090000_up_test/加硬生产记录表",
+                                        [{"rel_path": pdf}]),
+            "pdf",
+        )
+        self.assertEqual(
+            webui_server._source_format(tmp, "runs/webui_uploads/20261230_090000_up_test/加硬生产记录表",
+                                        [{"rel_path": jpg}, {"rel_path": pdf}]),
+            "mixed",
+        )
+        self.assertEqual(webui_server._source_format(tmp, "runs/src", [{"rel_path": jpg}]), "jpg")
+
+
+class TestUploadControls(unittest.TestCase):
+    def test_pause_resume_cancel_api(self):
+        tmp = Path(tempfile.mkdtemp(prefix="ocrhc_ctrl_"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        store = root / "experiments" / "ocr_feedback" / "store"
+        con = open_db(store)
+        self.addCleanup(con.close)
+        initialize(con)
+        geom = webui_server.GeometryProvider(root, grids=_FakeGrids(root))
+        srv = webui_server.create_server(root, store, port=0, geometry=geom)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        port = srv.server_address[1]
+
+        ctrl = webui_server._UploadControl()
+        job_id = "up_ctrl_test"
+        job = {
+            "job_id": job_id, "control": ctrl, "status": "running",
+            "stage": "recognize", "message": "识别中", "paused": False,
+        }
+        with webui_server._UPLOAD_JOBS_LOCK:
+            webui_server._UPLOAD_JOBS[job_id] = job
+        self.addCleanup(webui_server._UPLOAD_JOBS.pop, job_id, None)
+
+        def post(action):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/upload/{job_id}/{action}",
+                data=b"{}", headers={"Content-Type": "application/json"}, method="POST",
+            )
+            return json.load(urllib.request.urlopen(req))
+
+        self.assertTrue(post("pause")["ok"])
+        self.assertTrue(json.load(urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/api/upload/{job_id}"
+        ))["data"]["paused"])
+        self.assertTrue(post("resume")["ok"])
+        self.assertFalse(ctrl.paused)
+        self.assertTrue(post("cancel")["ok"])
+        self.assertTrue(ctrl.cancelled)
+        with self.assertRaises(webui_server._UploadCancelled):
+            ctrl.checkpoint()
+
+
+class TestUploadWorkerPauseCancel(WebuiBase):
+    def test_pause_resume_and_cancel_during_recognition(self):
+        from unittest import mock
+        import base64
+        import time
+        from evidence import ocr_adapter
+        from feedback_engine import ingest as ingest_mod, memory as memory_mod
+
+        _, _, port = self._start_server()
+
+        def fake_run_adapter(root, src, out, evidence_path, mod=None, before_image=None):
+            (out.parent).mkdir(parents=True, exist_ok=True)
+            out.mkdir(parents=True, exist_ok=True)
+            for i in range(4):
+                if before_image:
+                    before_image("fake.jpg", i, 4)
+                time.sleep(0.05)
+            return {"images": [], "records": []}, {"elapsed_seconds": 0.2, "images": 4, "records": 0}
+
+        def fake_ingest(con, root, ev, source_label=""):
+            return {"batch_id": "b_fake_upload", "records_total": 0, "idempotent": False}
+
+        def get_job(jid):
+            return json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/upload/{jid}"))["data"]
+
+        def post(path, body=None):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}{path}",
+                data=json.dumps(body or {}).encode("utf-8"),
+                headers={"Content-Type": "application/json"}, method="POST",
+            )
+            return json.load(urllib.request.urlopen(req))
+
+        upload_body = {"category": "hard", "files": [
+            {"name": "a.jpg", "data_b64": base64.b64encode(b"fake-jpg").decode("ascii")}
+        ]}
+        with mock.patch.object(ocr_adapter, "run_adapter", side_effect=fake_run_adapter), \
+             mock.patch.object(ingest_mod, "ingest_evidence", side_effect=fake_ingest), \
+             mock.patch.object(memory_mod, "apply_memory_to_batch", return_value={}):
+            jid = post("/api/upload", upload_body)["data"]["job_id"]
+            for _ in range(40):
+                if get_job(jid).get("stage") == "recognize":
+                    break
+                time.sleep(0.02)
+            self.assertTrue(post(f"/api/upload/{jid}/pause")["ok"])
+            time.sleep(0.35)
+            paused = get_job(jid)
+            self.assertTrue(paused["paused"])
+            self.assertIn("已打断", paused["message"])
+            self.assertTrue(post(f"/api/upload/{jid}/resume")["ok"])
+            for _ in range(80):
+                if get_job(jid)["status"] in ("done", "error"):
+                    break
+                time.sleep(0.02)
+            self.assertEqual(get_job(jid)["status"], "done")
+
+            jid2 = post("/api/upload", upload_body)["data"]["job_id"]
+            for _ in range(40):
+                if get_job(jid2).get("stage") == "recognize":
+                    break
+                time.sleep(0.02)
+            self.assertTrue(post(f"/api/upload/{jid2}/pause")["ok"])
+            self.assertTrue(post(f"/api/upload/{jid2}/cancel")["ok"])
+            for _ in range(80):
+                if get_job(jid2)["status"] in ("cancelled", "error"):
+                    break
+                time.sleep(0.02)
+            self.assertEqual(get_job(jid2)["status"], "cancelled")
+            self.assertEqual(get_job(jid2)["batch_id"], None)
+
+
 class TestPdfRender(unittest.TestCase):
     def test_pdf_to_jpegs_multi_page(self):
         import pymupdf

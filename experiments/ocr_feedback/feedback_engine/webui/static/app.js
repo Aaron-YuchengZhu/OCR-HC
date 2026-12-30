@@ -35,6 +35,10 @@
     dictQuery: '',
     reuploadTarget: null,
     uploadFiles: [],
+    uploadJobId: null,
+    uploadPaused: false,
+    uploadCancelled: false,
+    uploadEstimate: null,
     batchBusy: false,
     fieldFilter: '',
     fieldCounts: {},
@@ -442,6 +446,25 @@
     }
   }
 
+  function simplifyTableName(name) {
+    let s = String(name || '未命名批次').replace(/\.(jpe?g|pdf)$/i, '');
+    s = s.replace(/加硬镀膜镜片检验日报表/g, '检验日报')
+         .replace(/加硬生产记录表/g, '生产记录')
+         .replace(/镀膜镜片检验日报表/g, '检验日报')
+         .replace(/生产记录表/g, '生产记录')
+         .replace(/加硬镀膜/g, '镀膜')
+         .replace(/-?webui测试/gi, '')
+         .replace(/[_\s]+/g, ' ')
+         .trim();
+    if (s.includes(', ')) s = s.split(', ')[0] + ' 等';
+    return s.length > 34 ? s.slice(0, 34) + '…' : s;
+  }
+  function fmtDuration(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    if (s < 60) return `${s} 秒`;
+    return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  }
+
   function renderBatchRows() {
     els.batchRows.textContent = '';
     if (!state.batches.length) {
@@ -470,16 +493,21 @@
       }
       card.appendChild(head);
 
-      const srcName = document.createElement('div');
+      const srcLine = document.createElement('div');
+      srcLine.className = 'source-line';
+      const fullName = b.source_table || '未命名批次';
+      const srcName = document.createElement('span');
       srcName.className = 'source-table';
-      srcName.textContent = b.source_table || '未命名批次';
-      card.appendChild(srcName);
-      if (b.source_dir) {
-        const srcDir = document.createElement('div');
-        srcDir.className = 'source-dir';
-        srcDir.textContent = b.source_dir;
-        card.appendChild(srcDir);
-      }
+      srcName.textContent = simplifyTableName(fullName);
+      srcName.title = fullName;
+      srcLine.appendChild(srcName);
+      const fmt = b.source_format === 'pdf' ? 'pdf' : b.source_format === 'mixed' ? 'jpg+pdf' : 'jpg';
+      const fmtTag = document.createElement('span');
+      fmtTag.className = 'fmt-tag';
+      fmtTag.textContent = fmt;
+      fmtTag.title = b.source_format === 'pdf' ? '原始上传为扫描 PDF（已按 300 DPI 转图识别）' : '原始上传格式';
+      srcLine.appendChild(fmtTag);
+      card.appendChild(srcLine);
 
       const stats = document.createElement('div');
       stats.className = 'batch-stats';
@@ -702,17 +730,35 @@
         group,
       };
     }
+    const est = {
+      count: imageFiles.length,
+      bytes: imageFiles.reduce((a, f) => a + (f.size || 0), 0),
+      pdfCount: imageFiles.filter((f) => /\.pdf$/i.test(f.name || '')).length,
+    };
+    state.uploadEstimate = est;
+    state.uploadPaused = false;
+    state.uploadCancelled = false;
     els.upSubmitBtn.disabled = true;
     els.upSubmitBtn.setAttribute('aria-busy', 'true');
     try {
       setUpStatus('');
-      setUploadProgress(6, '读取文件…', `0 / ${imageFiles.length}`);
+      const mb = (est.bytes / 1048576).toFixed(1);
+      setUploadProgress(6, `读取 ${est.count} 个文件（共 ${mb} MB）… 预计约 ${fmtDuration(uploadEtaSeconds(est, 0, 0))}`, '0%');
+      uploadControls(true, false);
       const files = [];
       for (let i = 0; i < imageFiles.length; i += 1) {
+        while (state.uploadPaused && !state.uploadCancelled) {
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        if (state.uploadCancelled) throw new Error('已取消上传');
         files.push({ name: imageFiles[i].name, data_b64: await fileToBase64(imageFiles[i]) });
-        setUploadProgress(6 + Math.round((10 * (i + 1)) / imageFiles.length), '读取文件…', `${i + 1} / ${imageFiles.length}`);
+        setUploadProgress(
+          6 + Math.round((10 * (i + 1)) / imageFiles.length),
+          `读取文件（${i + 1}/${imageFiles.length}）…`,
+          `${i + 1} / ${imageFiles.length}`
+        );
       }
-      setUploadProgress(18, `上传中（${files.length} 个文件，识别在后台进行）…`, `${files.length} 个`);
+      setUploadProgress(18, `提交 ${files.length} 个文件，开始识别…`, '18%');
       const payload = await api('/api/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -725,16 +771,66 @@
       });
       const jobId = payload.data && payload.data.job_id;
       if (!jobId) throw new Error('服务端未返回 job_id');
+      state.uploadJobId = jobId;
       await pollUploadJob(jobId, setUpStatus, undefined, (pct, text, pctText) => setUploadProgress(pct, text, pctText));
-      state.uploadFiles = [];
-      if (els.upImages) els.upImages.value = '';
-      renderUpFileList();
+      if (state.uploadCancelled) {
+        setUpStatus('已取消上传', 'warn');
+      } else {
+        state.uploadFiles = [];
+        if (els.upImages) els.upImages.value = '';
+        renderUpFileList();
+      }
     } catch (err) {
-      setUpStatus('上传失败：' + formatApiError(err), 'error');
+      setUpStatus(state.uploadCancelled ? '已取消上传' : '上传失败：' + formatApiError(err),
+                  state.uploadCancelled ? 'warn' : 'error');
     } finally {
+      state.uploadJobId = null;
+      state.uploadPaused = false;
+      state.uploadCancelled = false;
+      state.uploadEstimate = null;
+      uploadControls(false, false);
       setUploadProgress(null);
       els.upSubmitBtn.disabled = false;
       els.upSubmitBtn.removeAttribute('aria-busy');
+    }
+  }
+
+  function uploadControls(show, paused) {
+    const p = document.getElementById('upPauseBtn');
+    const r = document.getElementById('upResumeBtn');
+    const c = document.getElementById('upCancelBtn');
+    if (!p || !r || !c) return;
+    showEl(p, !!show && !paused);
+    showEl(r, !!show && paused);
+    showEl(c, !!show);
+  }
+  function uploadEtaSeconds(est, pct, elapsed) {
+    if (!est || !est.count) return null;
+    const n = est.count;
+    const mbPer = (est.bytes || 0) / 1048576 / n;
+    const pdfPer = (est.pdfCount || 0) / n;
+    // 依据文件数量、单文件体积和 PDF 页数估算；有实测进度后逐步以实测为准
+    const baseline = n * (6 + Math.min(12, mbPer * 2.2) + pdfPer * 3) + 8;
+    const frac = Math.max(0, Math.min(1, Number(pct || 0) / 100));
+    if (elapsed >= 8 && pct >= 22) {
+      const observed = Math.min(baseline * 2.5, elapsed / Math.max(0.05, (pct - 18) / 72));
+      return Math.max(0, Math.round((0.7 * observed + 0.3 * baseline) * (1 - frac)));
+    }
+    return Math.max(0, Math.round(baseline * (1 - frac)));
+  }
+  async function uploadAction(action) {
+    const id = state.uploadJobId;
+    if (!id) return;
+    try {
+      await api(`/api/upload/${encodeURIComponent(id)}/${action}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      state.uploadPaused = action === 'pause';
+      if (action === 'cancel') state.uploadCancelled = true;
+      uploadControls(true, action === 'pause');
+      if (action === 'cancel') setUpStatus('正在取消上传…', 'loading');
+    } catch (err) {
+      setUpStatus('操作失败：' + formatApiError(err), 'error');
     }
   }
 
@@ -759,23 +855,44 @@
       const suffix = extra.length ? '（' + extra.join('，') + '）' : '';
       if (data.status === 'done') {
         if (progressFn) progressFn(100, '完成', '100%');
+        uploadControls(false, false);
         report(`${data.message}${suffix}`, 'ok');
         await loadBatches();
         if (data.batch_id) openBatch(data.batch_id);
         return;
       }
+      if (data.status === 'cancelled') {
+        if (progressFn) progressFn(null);
+        uploadControls(false, false);
+        report(data.message || '已取消上传', 'warn');
+        await loadBatches();
+        return;
+      }
       if (data.status === 'error') {
         if (progressFn) progressFn(null);
+        uploadControls(false, false);
         report(data.message || data.error || '任务失败', 'error');
         if (data.batch_id) await loadBatches();
         return;
       }
+      const paused = !!data.paused;
+      state.uploadPaused = paused;
+      const pct = data.pct !== undefined && data.pct !== null
+        ? Number(data.pct) : (UPLOAD_STAGE_PCT[data.stage] || 25);
       if (progressFn) {
-        const pct = UPLOAD_STAGE_PCT[data.stage] || 25;
-        progressFn(pct, `阶段：${data.message || '处理中…'} · 已用时 ${elapsed}s`, `${pct}%`);
+        const est = state.uploadEstimate || {
+          count: data.file_count, bytes: data.total_bytes, pdfCount: data.pdf_count,
+        };
+        const etaSec = uploadEtaSeconds(est, pct, elapsed);
+        const text = (data.message || '处理中…')
+          + ` · 已用时 ${elapsed}s`
+          + (paused ? ' · 已打断' : (etaSec !== null ? ` · 预计剩余约 ${fmtDuration(etaSec)}` : ''));
+        progressFn(pct, text, paused ? '已打断' : `${Math.round(pct)}%`);
+        uploadControls(true, paused);
+      } else {
+        const eta = etaHint === undefined ? '' : etaHint;
+        report(`${data.message || '处理中…'}${suffix} · 已用时 ${elapsed}s${eta ? '（' + eta + '）' : ''}`, 'loading');
       }
-      const eta = etaHint === undefined ? '通常 20–60 秒/表，请稍候' : etaHint;
-      report(`${data.message || '处理中…'}${suffix} · 已用时 ${elapsed}s${eta ? '（' + eta + '）' : ''}`, 'loading');
       await new Promise((r) => setTimeout(r, 800));
     }
   }
@@ -940,6 +1057,12 @@
     showEl(els.upGoldenFields, els.upGoldenToggle.checked);
   });
   els.upSubmitBtn.addEventListener('click', () => submitUpload());
+  const upPauseBtn = document.getElementById('upPauseBtn');
+  const upResumeBtn = document.getElementById('upResumeBtn');
+  const upCancelBtn = document.getElementById('upCancelBtn');
+  if (upPauseBtn) upPauseBtn.addEventListener('click', () => uploadAction('pause'));
+  if (upResumeBtn) upResumeBtn.addEventListener('click', () => uploadAction('resume'));
+  if (upCancelBtn) upCancelBtn.addEventListener('click', () => uploadAction('cancel'));
 
   // ------------------------------------------------------------------
   // review view
@@ -4404,9 +4527,8 @@
         return;
       }
       const sec = Math.round((Date.now() - t0) / 1000);
-      els.ocrStatus.textContent = `${d.message || '识别中…'} · 已用时 ${sec}s（通常 20–60 秒/表）`;
+      els.ocrStatus.textContent = `${d.message || '识别中…'} · 已用时 ${sec}s`;
       if (els.ocrProgressText) els.ocrProgressText.textContent = `${d.message || '识别中…'} · 已用时 ${sec}s`;
-      if (els.ocrProgressPct) els.ocrProgressPct.textContent = '通常 20–60 秒/表';
       if (d.status === 'done') {
         els.ocrStatus.textContent = '';
         if (els.ocrProgress) showEl(els.ocrProgress, false);

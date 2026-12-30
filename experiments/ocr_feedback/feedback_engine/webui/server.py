@@ -69,6 +69,49 @@ _WRITE_LOCK = threading.Lock()
 _UPLOAD_JOBS: dict[str, dict] = {}
 _UPLOAD_JOBS_LOCK = threading.Lock()
 
+
+class _UploadCancelled(Exception):
+    """用户取消上传任务时在工作线程内抛出。"""
+
+
+class _UploadControl:
+    """上传任务的打断/继续/取消控制点（逐文件、逐张图生效）。"""
+
+    def __init__(self):
+        self._cond = threading.Condition()
+        self.paused = False
+        self.cancelled = False
+
+    def pause(self) -> bool:
+        with self._cond:
+            if self.cancelled:
+                return False
+            self.paused = True
+            return True
+
+    def resume(self) -> bool:
+        with self._cond:
+            if self.cancelled:
+                return False
+            self.paused = False
+            self._cond.notify_all()
+            return True
+
+    def cancel(self) -> None:
+        with self._cond:
+            self.cancelled = True
+            self.paused = False
+            self._cond.notify_all()
+
+    def checkpoint(self, on_pause=None) -> None:
+        with self._cond:
+            while self.paused and not self.cancelled:
+                if on_pause:
+                    on_pause()
+                self._cond.wait(timeout=0.5)
+            if self.cancelled:
+                raise _UploadCancelled("用户取消上传")
+
 # 模型导出任务注册表（异步 + 进度百分比）
 _EXPORT_JOBS: dict[str, dict] = {}
 _EXPORT_JOBS_LOCK = threading.Lock()
@@ -284,6 +327,30 @@ def _source_table(images: list[dict]) -> str:
     return ", ".join(Path(i["rel_path"]).name for i in images)
 
 
+def _source_format(root: Path | None, source_dir: str, images: list[dict]) -> str:
+    """还原上传原格式：PDF 在落盘时已渲染成 .jpg，靠 sidecar 记录真实来源。"""
+    if root is not None and source_dir:
+        src = Path(str(source_dir).replace("\\", "/"))
+        if len(src.parts) >= 3 and src.parts[0] == "runs" and src.parts[1] == "webui_uploads":
+            marker = root / src.parts[0] / src.parts[1] / src.parts[2] / "upload_formats.json"
+            if marker.is_file():
+                try:
+                    fmts = json.loads(marker.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    fmts = {}
+                if isinstance(fmts, dict) and fmts:
+                    found = set()
+                    for img in images:
+                        f = fmts.get(str(img.get("rel_path") or "").replace("\\", "/"))
+                        if f in ("jpg", "pdf"):
+                            found.add(f)
+                    if len(found) == 1:
+                        return next(iter(found))
+                    if len(found) > 1:
+                        return "mixed"
+    return "jpg"
+
+
 def _require_active_batch(con: sqlite3.Connection, batch_id: str) -> sqlite3.Row:
     row = con.execute("SELECT * FROM batches WHERE batch_id = ?", (batch_id,)).fetchone()
     if row is None or row["deleted_at"]:
@@ -291,7 +358,7 @@ def _require_active_batch(con: sqlite3.Connection, batch_id: str) -> sqlite3.Row
     return row
 
 
-def list_batches(con: sqlite3.Connection) -> dict:
+def list_batches(con: sqlite3.Connection, root: Path | None = None) -> dict:
     batches = []
     for b in con.execute(
         "SELECT * FROM batches WHERE deleted_at IS NULL ORDER BY created_at, batch_id"
@@ -330,6 +397,7 @@ def list_batches(con: sqlite3.Connection) -> dict:
                 "created_at": b["created_at"],
                 "note": b["note"],
                 "source_table": _source_table(images),
+                "source_format": _source_format(root, b["source_dir"], images),
                 "images": images,
                 "total": summary["total"],
                 "pending": summary["pending"],
@@ -649,7 +717,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             if parts == ["api", "batches"]:
                 con = _open_read(self._store())
                 try:
-                    return self._ok(list_batches(con))
+                    return self._ok(list_batches(con, self._root()))
                 finally:
                     con.close()
             if parts == ["api", "dict", "candidates"]:
@@ -708,7 +776,11 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     job = _UPLOAD_JOBS.get(job_id)
                     if job is None:
                         raise FeedbackError("JOB_NOT_FOUND", f"上传任务不存在：{job_id}", {"job_id": job_id})
-                    return self._ok({k: v for k, v in job.items() if k != "thread"})
+                    ctrl = job.get("control")
+                    return self._ok({
+                        **{k: v for k, v in job.items() if k not in ("thread", "control")},
+                        "paused": bool(ctrl.paused) if ctrl else False,
+                    })
             if len(parts) == 4 and parts[:3] == ["api", "dict", "candidate"]:
                 cid = parts[3]
                 con = _open_read(self._store())
@@ -1054,6 +1126,10 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_record_flag(body)
             if parts == ["api", "upload"]:
                 return self._handle_upload(body)
+            if len(parts) == 4 and parts[:2] == ["api", "upload"] and parts[3] in (
+                "pause", "resume", "cancel"
+            ):
+                return self._handle_upload_control(parts[2], parts[3])
             if parts == ["api", "dict", "approve"]:
                 return self._handle_dict_approve(body)
             if parts == ["api", "dict", "reject"]:
@@ -1977,9 +2053,23 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             raise FeedbackError("VALIDATION_ERROR", "golden 必须是对象或 null", {"path": "golden"})
         run_vlm = bool(body.get("run_vlm"))
         job_id = "up_" + uuid.uuid4().hex[:12]
+        ctrl = _UploadControl()
+        total_bytes = sum(len(str(f.get("data_b64") or "")) * 3 // 4 for f in files)
+        pdf_count = sum(
+            1 for f in files
+            if str(f.get("name") or "").lower().endswith(".pdf") or str(f.get("data_b64") or "")[:8] == "JVBERi0x"
+        )
         job = {
             "job_id": job_id,
+            "control": ctrl,
             "status": "queued",
+            "paused": False,
+            "done_images": 0,
+            "total_images": 0,
+            "pct": 0,
+            "file_count": len(files),
+            "pdf_count": pdf_count,
+            "total_bytes": total_bytes,
             "stage": "",
             "message": "排队中…",
             "category": category,
@@ -2005,28 +2095,60 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         t.start()
         self._ok({"job_id": job_id, "status": "queued"})
 
+    def _handle_upload_control(self, job_id: str, action: str):
+        with _UPLOAD_JOBS_LOCK:
+            job = _UPLOAD_JOBS.get(job_id)
+        if job is None:
+            raise FeedbackError("JOB_NOT_FOUND", f"上传任务不存在：{job_id}", {"job_id": job_id})
+        ctrl = job.get("control")
+        if ctrl is None:
+            raise FeedbackError("JOB_NOT_FOUND", f"上传任务已结束：{job_id}", {"job_id": job_id})
+        if action == "pause":
+            if not ctrl.pause():
+                raise FeedbackError("VALIDATION_ERROR", "任务已取消，无法打断")
+            job["paused"] = True
+            job["message"] = "已打断，等待继续…"
+        elif action == "resume":
+            if not ctrl.resume():
+                raise FeedbackError("VALIDATION_ERROR", "任务已取消，无法继续")
+            job["paused"] = False
+            job["message"] = "已继续，处理中…"
+        else:
+            ctrl.cancel()
+            job["paused"] = False
+            job["message"] = "取消中…"
+        self._ok({"job_id": job_id, "action": action, "paused": bool(ctrl.paused)})
+
     def _upload_worker(self, job: dict, body: dict, category: str):
         root = self._root()
         store = self._store()
+        ctrl = job["control"]
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        base = root / "runs" / "webui_uploads" / f"{ts}_{job['job_id']}"
 
         def set_stage(stage: str, message: str):
             job["stage"] = stage
             job["status"] = "running"
             job["message"] = message
 
+        def check_pause():
+            ctrl.checkpoint(lambda: set_stage(job.get("stage") or "save", "已打断，等待继续…"))
+
         try:
             # 1) 落盘保存上传文件
             set_stage("save", "保存上传文件…")
-            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            base = root / "runs" / "webui_uploads" / f"{ts}_{job['job_id']}"
             cat_dir = base / UPLOAD_CATEGORIES[category]
             cat_dir.mkdir(parents=True, exist_ok=True)
             saved = []
+            saved_fmt: dict[str, str] = {}
+            files_in = [f for f in (body.get("files") or []) if isinstance(f, dict)]
             try:
                 pdf_dpi = max(150, min(600, int(body.get("pdf_dpi") or 300)))
             except (TypeError, ValueError):
                 pdf_dpi = 300
-            for f in body.get("files") or []:
+            for fi, f in enumerate(files_in, 1):
+                check_pause()
+                job["pct"] = 4 + int(14 * (fi - 1) / max(1, len(files_in)))
                 name = str(f.get("name") or "image.jpg")
                 name = _SAFE_NAME_RE.sub("_", name) or "image.jpg"
                 if not name.lower().endswith((".jpg", ".jpeg", ".pdf")):
@@ -2044,11 +2166,13 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     raise FeedbackError("VALIDATION_ERROR", f"文件为空：{name}", {"name": name})
                 stem = Path(name).stem
                 if name.lower().endswith(".pdf") or raw[:4] == b"%PDF":
-                    set_stage("save", f"渲染 PDF（{pdf_dpi} DPI）：{name}…")
+                    set_stage("save", f"渲染 PDF（{pdf_dpi} DPI，{fi}/{len(files_in)}）：{name}")
                     out_imgs = self._pdf_to_jpegs(raw, stem, cat_dir, dpi=pdf_dpi)
                     if not out_imgs:
                         raise FeedbackError("VALIDATION_ERROR", f"PDF 无可渲染页面：{name}", {"name": name})
-                    saved.extend(out_imgs)
+                    for p in out_imgs:
+                        saved.append(p)
+                        saved_fmt[p.relative_to(root).as_posix()] = "pdf"
                     continue
                 p = cat_dir / name
                 k = 1
@@ -2057,19 +2181,34 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     k += 1
                 p.write_bytes(raw)
                 saved.append(p)
+                saved_fmt[p.relative_to(root).as_posix()] = "jpg"
             if not saved:
                 raise FeedbackError("VALIDATION_ERROR", "没有可保存的 .jpg 图片或 PDF 页面", {})
             job["files"] = [s.relative_to(root).as_posix() for s in saved]
+            (base / "upload_formats.json").write_text(
+                json.dumps(saved_fmt, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
 
             # 2) OCR 识别 + 证据入库（evidence sha 幂等）
-            set_stage("recognize", "运行 OCR 识别（几十秒，视照片数）…")
+            total_mb = sum(p.stat().st_size for p in saved) / 1048576
+            set_stage("recognize", f"运行 OCR 识别（{len(saved)} 张，约 {total_mb:.1f} MB）…")
             from evidence.ocr_adapter import run_adapter  # noqa: PLC0415 - 惰性加载重依赖
             from ..ingest import ingest_evidence
+
+            def on_image(path: str, done: int, total: int):
+                check_pause()
+                job["done_images"] = done
+                job["total_images"] = total
+                job["pct"] = 18 + int(62 * done / max(1, total))
+                set_stage("recognize", f"运行 OCR 识别（{done + 1}/{total} 张）…")
 
             # src 必须是「含类别子目录的父目录」（adapter 按 src/<类别名>/*.jpg 收集）
             src = base
             out = base / "ocr_out"
-            evidence, metrics = run_adapter(root, src, out, out / "ocr_evidence.json")
+            evidence, metrics = run_adapter(
+                root, src, out, out / "ocr_evidence.json", before_image=on_image
+            )
+            check_pause()
             with _WRITE_LOCK:
                 con = _open_write(store)
                 try:
@@ -2093,6 +2232,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                         con.close()
 
             # 3) 可选：VLM 候选（只写 suggested_candidates，不改 final_value）
+            check_pause()
             if job["run_vlm"] and batch_id:
                 set_stage("vlm", "运行 VLM 候选（较慢，调用大模型 API）…")
                 from .. import vlm as vlm_mod
@@ -2113,6 +2253,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     job["vlm"] = {"error": f"{type(exc).__name__}: {exc}"}
 
             # 4) 可选：golden xlsx 整表自动标注后直接进核对
+            check_pause()
             golden = body.get("golden")
             if golden and batch_id:
                 set_stage("golden", "按 golden 整表自动标注…")
@@ -2172,8 +2313,20 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             if job["golden_apply"]:
                 msg += f"；golden 候选 {job['golden_apply']['applied']} 条 / 失败 {job['golden_apply']['failed']}（仅候选，需人工确认）"
             job["message"] = msg
+        except _UploadCancelled:
+            job["status"] = "cancelled"
+            job["paused"] = False
+            job["stage"] = "cancelled"
+            job["pct"] = 0
+            if job.get("batch_id"):
+                job["message"] = "已取消后续识别，已完成部分保留为批次"
+            else:
+                job["message"] = "已取消上传，未入库"
+                if base.is_dir():
+                    shutil.rmtree(base, ignore_errors=True)
         except Exception as exc:  # noqa: BLE001 - 后台线程兜底
             job["status"] = "error"
+            job["paused"] = False
             job["error"] = f"{type(exc).__name__}: {exc}"
             job["message"] = f"上传失败：{exc}"
 
@@ -2357,7 +2510,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             job["message"] = message
 
         try:
-            set_stage("recognize", "重新运行 OCR 识别（几十秒，视照片数）…")
+            set_stage("recognize", f"重新运行 OCR 识别（{len(images)} 张）…")
             from evidence.ocr_adapter import run_adapter  # noqa: PLC0415 - 惰性加载重依赖
             from ..ingest import ingest_evidence
 

@@ -127,7 +127,12 @@
         <div id="upProgress" class="batch-progress hidden" role="status" aria-live="polite">
           <div class="batch-progress-head">
             <span id="upProgressText" class="batch-progress-text"></span>
-            <span id="upProgressPct" class="batch-progress-pct"></span>
+            <span class="upload-controls">
+              <button id="upPauseBtn" class="btn ghost small" type="button">打断</button>
+              <button id="upResumeBtn" class="btn ghost small hidden" type="button">继续</button>
+              <button id="upCancelBtn" class="btn danger small" type="button">取消</button>
+              <span id="upProgressPct" class="batch-progress-pct"></span>
+            </span>
           </div>
           <div class="batch-progress-track"><span id="upProgressFill" class="batch-progress-fill"></span></div>
         </div>
