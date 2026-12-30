@@ -806,6 +806,67 @@ class TestUploadSession(WebuiBase):
         self.assertNotEqual(st, 200)
 
 
+class TestDiameterSymbolNormalize(WebuiBase):
+    """直径符号变体（φ/⌀/∅/ø/￠）统一归一成 Ø：校验放行、入库统一、直径派生生效。"""
+
+    def test_validation_accepts_variants(self):
+        v = webui_server._validate_field_value
+        for val in ("SEE-197 Ø65", "SEE-197 φ65", "SEE-197 ⌀70", "SEE-197 ∅75",
+                    "SEE-197 ø60", "SEE-197 ￠65"):
+            self.assertIsNone(v(None, "订单编号", "text", val), val)
+        self.assertIsNotNone(v(None, "订单编号", "text", "SEE-197 #65"))
+
+    def test_norm_diameter_symbol_scope(self):
+        f = webui_server._norm_diameter_symbol
+        self.assertEqual(f("订单编号", "SEE-197 ∅65"), "SEE-197 Ø65")
+        self.assertEqual(f("镜片种类", "MR-8φ65"), "MR-8Ø65")
+        # 其余字段不动：炉号里的 ∅ 不是直径语义
+        self.assertEqual(f("炉号", "2∅"), "2∅")
+        self.assertEqual(f("订单编号", "SEE-197"), "SEE-197")
+
+    def test_decide_submit_normalizes_value(self):
+        rid = next(r["record_id"] for r in self.records if r["field_name"] == "订单编号")
+        srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "submit", "value": "SEE-197 φ65",
+            "reason": "t", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)
+        fv = self.con.execute(
+            "SELECT final_value FROM review_records WHERE record_id=?", (rid,)
+        ).fetchone()[0]
+        self.assertEqual(fv, "SEE-197 Ø65")
+
+    def test_decide_confirm_normalizes_stored_value(self):
+        rid = next(r["record_id"] for r in self.records if r["field_name"] == "订单编号")
+        self.con.execute(
+            "UPDATE review_records SET final_value='SEE-197 ∅65' WHERE record_id=?", (rid,)
+        )
+        self.con.commit()
+        srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "confirm", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)
+        fv = self.con.execute(
+            "SELECT final_value FROM review_records WHERE record_id=?", (rid,)
+        ).fetchone()[0]
+        self.assertEqual(fv, "SEE-197 Ø65")
+
+    def test_parse_diameter_variants(self):
+        prod_scripts = PROJECT_ROOT / "production" / "加硬表识别" / "scripts"
+        sys.path.insert(0, str(prod_scripts))
+        try:
+            import day_rules  # noqa: E402
+            for sym in ("￠", "φ", "Φ", "ϕ", "⌀", "∅", "ø", "Ø"):
+                self.assertEqual(day_rules.parse_diameter(f"SEE-197 {sym}65"), "￠65", sym)
+            # 裸两位后缀也能兜底（item59 规则），带符号只是更明确的直径标注
+            self.assertEqual(day_rules.parse_diameter("SEE-197 65"), "￠65")
+            self.assertIsNone(day_rules.parse_diameter("SEE-197"))
+        finally:
+            sys.path.remove(str(prod_scripts))
+
+
 class TestPdfRender(unittest.TestCase):
     def test_pdf_to_jpegs_multi_page(self):
         import pymupdf

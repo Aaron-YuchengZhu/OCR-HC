@@ -99,7 +99,8 @@ def parse_diameter(*texts):
     item59: 裸两位直径扩到含 60；`[^\d.]` 排除 `1.60` 这类折射率小数冒充直径。
     """
     joined = " ".join(str(t or "") for t in texts if t)
-    m = re.search(r"[￠φΦø直径]\s*(60|65|70|75)", joined)
+    # 直径符号变体：希腊字母 φ/Φ/ϕ、⌀、∅、ø/Ø、￠ 统一都算直径标注（WebUI 侧归一成 Ø）
+    m = re.search(r"[￠φΦϕ⌀∅øØ直径]\s*(60|65|70|75)", joined)
     if not m:
         m = re.search(r"(?:^|[^\d.])(60|65|70|75)\s*$", joined)
     return "￠%s" % m.group(1) if m else None

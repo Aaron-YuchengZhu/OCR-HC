@@ -304,6 +304,19 @@ def _mark_stats_rows(items: list[dict]) -> None:
 _ALNUM_FIELD_RE = re.compile(r"^[A-Za-z0-9]+$")
 _FURNACE_FIELD_RE = re.compile(r"^[0-9]+(?:[.,\s]+[0-9]+)*$|^[0-9]{3,}$")
 
+# 直径符号变体：希腊字母 φ/Φ/ϕ、直径符号 ⌀、空集 ∅、ø/Ø、￠。
+# 手写直径有的写希腊字母有的写斜杠圈，OCR 各读各的；统一归一成 Ø（记成直径）。
+_DIAMETER_SYMBOL_RE = re.compile(r"[φΦϕ⌀∅øØ￠]")
+_DIAMETER_FIELDS = ("订单编号", "镜片种类")
+
+
+def _norm_diameter_symbol(field_name, value):
+    """订单编号/镜片种类里的直径符号变体统一成 Ø；其余字段原样返回。"""
+    v = str(value if value is not None else "")
+    if field_name in _DIAMETER_FIELDS and _DIAMETER_SYMBOL_RE.search(v):
+        return _DIAMETER_SYMBOL_RE.sub("Ø", v)
+    return value
+
 
 def _validate_field_value(con, field_name: str, field_type: str, value) -> str | None:
     """字段级字符约束（严格模式）：返回错误文案或 None。空值等价对所有字段合法。"""
@@ -318,8 +331,10 @@ def _validate_field_value(con, field_name: str, field_type: str, value) -> str |
         # 与识别设置共用同一套列级语法：整数或 x.5，'-' 表示空值
         return recognition_rules.validate_column_value(field_name, field_type, v)
     if field_name == "订单编号":
-        # 订单编号按原单照填：cf / kc 等缩写直接写字面值，不做中文全称映射
-        if not re.fullmatch(r"[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._\-/()*+ ]*", v):
+        # 按原单照填：cf / kc 等缩写直接写字面值，不做中文全称映射；
+        # 直径符号变体（φ/⌀/∅/ø/￠ 等）先归一成 Ø 再校验
+        v = _norm_diameter_symbol(field_name, v)
+        if not re.fullmatch(r"[A-Za-z0-9\u4e00-\u9fffØ][A-Za-z0-9\u4e00-\u9fffØ._\-/()*+ ]*", v):
             return f"订单编号只能是缩写/全称标识符：{v!r}"
         return None
     if field_name == "加工要求":
@@ -1233,6 +1248,21 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         with _WRITE_LOCK:
             con = _open_write(self._store())
             try:
+                # 直径符号统一：订单编号/镜片种类的 φ/⌀/∅/ø/￠ 一律归一成 Ø
+                rec0 = con.execute(
+                    "SELECT field_name, final_value FROM review_records WHERE record_id=?",
+                    (record_id,),
+                ).fetchone()
+                if rec0 and rec0["field_name"] in _DIAMETER_FIELDS:
+                    if value is not None:
+                        value = _norm_diameter_symbol(rec0["field_name"], value)
+                    if action_key in ("confirm", "keep-original", "keep_original"):
+                        fv = _norm_diameter_symbol(rec0["field_name"], rec0["final_value"])
+                        if fv != (rec0["final_value"] or ""):
+                            con.execute(
+                                "UPDATE review_records SET final_value=? WHERE record_id=?",
+                                (fv, record_id),
+                            )
                 if body.get("strict_validation") and action_key in ("submit", "confirm", "keep-original"):
                     rec = con.execute(
                         "SELECT field_name, field_type, final_value FROM review_records WHERE record_id=?",
@@ -2849,6 +2879,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                         ).fetchone()
                         if rec is None:
                             raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{rid}")
+                        value = _norm_diameter_symbol(rec["field_name"], value)
                         field_err = _validate_field_value(con, rec["field_name"], rec["field_type"], value)
                         if field_err:
                             raise FeedbackError("VALIDATION_ERROR", field_err, {"record_id": rid, "value": value})

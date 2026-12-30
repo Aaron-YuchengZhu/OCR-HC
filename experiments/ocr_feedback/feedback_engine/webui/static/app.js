@@ -1445,9 +1445,11 @@
       return /^(?:[0-9]+(?:\.5)?|-)$/.test(v) ? null : `${field} 是数量格，只能是整数或 x.5（或填 - 表示空）`;
     }
     if (field === '订单编号') {
-      // 按原单照填：cf / kc 等缩写直接写字面值，不做全称映射
-      return /^[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._\-/()*+ ]*$/.test(v)
-        ? null : `订单编号只能是缩写/全称标识符：${v}`;
+      // 按原单照填：cf / kc 等缩写直接写字面值，不做全称映射；
+      // 直径符号变体（φ/⌀/∅/ø/￠）统一归一成 Ø 记成直径
+      const norm = v.replace(/[φΦϕ⌀∅øØ￠]/g, 'Ø');
+      return /^[A-Za-z0-9\u4e00-\u9fffØ][A-Za-z0-9\u4e00-\u9fffØ._\-/()*+ ]*$/.test(norm)
+        ? null : `订单编号只能是缩写/全称标识符：${norm}`;
     }
     if (field === '加工要求') {
       const rules = state.recognitionRules || {};
