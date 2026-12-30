@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import sys
 import time
 from contextlib import redirect_stdout
@@ -145,6 +146,23 @@ def build_records(extractions: list[dict], mod, root: Path, geom: dict | None = 
                     conf = call["conf"]
                 views = _views_for(call, mod, field_type == "number")
                 text = str(raw)
+                # 数字格备注噪声：raw 不是干净数字但能解析出唯一数值（如 粘：3 → 3）
+                # 时，rule_value 预填纯数字（复核框直接 Enter 确认），并给同名候选
+                rule_value = None
+                if field_type == "number" and not re.fullmatch(
+                    r"[-+]?\d+(?:\.5)?", text.strip()
+                ):
+                    num0 = mod.parse_number(text)
+                    if num0 is not None:
+                        f = float(num0)
+                        rule_value = str(int(f)) if f.is_integer() else str(f)
+                candidates = []
+                if rule_value is not None:
+                    candidates.append({
+                        "value": rule_value,
+                        "reason": "备注噪声只取数字",
+                        "source": "rule:number_extract",
+                    })
                 # 键用 (表类型, 相对路径, 保留行号)，避免不同类别同名图片互相覆盖坐标
                 g = geom.get((ex["kind"], image_rel, int(row["row"]))) or {}
                 bbox = (g.get("boxes") or {}).get(field)
@@ -158,13 +176,13 @@ def build_records(extractions: list[dict], mod, root: Path, geom: dict | None = 
                         "field_type": field_type,
                         "raw_ocr": text,
                         "original_value": text,
-                        "rule_value": None,
+                        "rule_value": rule_value,
                         "confidence": float(conf),
                         "agree": bool(cell.get("agree")),
                         "views": views,
                         "views_source": "adapter" if views else "unavailable",
                         "business_rule_flags": _flags_for(cell, field_type, float(conf)),
-                        "suggested_candidates": [],
+                        "suggested_candidates": candidates,
                     }
                 )
     return records

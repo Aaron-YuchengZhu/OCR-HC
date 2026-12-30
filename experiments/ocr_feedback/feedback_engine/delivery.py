@@ -233,7 +233,15 @@ def sync_training(con: sqlite3.Connection, root: Path) -> dict:
             if crop_rel:
                 crops_by_field[field][(canon, c)].add(crop_rel)
         if crop_rel:
-            rec_gt_rows.append([crop_rel, truth])
+            # 数字格备注噪声（如裁图「粘：3」、复核值确认了系统提取的「3」）：
+            # rec 训练标签用 raw_ocr 保图文一致，否则模型把带备注的图硬对到纯数字
+            gt_label = truth
+            if (str(r["field_type"] or "") == "number"
+                    and r["rule_value"] is not None
+                    and truth == str(r["rule_value"])
+                    and str(r["raw_ocr"] or "").strip() not in ("", truth)):
+                gt_label = str(r["raw_ocr"] or "").strip()
+            rec_gt_rows.append([crop_rel, gt_label])
 
     field_files = []
     for field, groups in by_field.items():

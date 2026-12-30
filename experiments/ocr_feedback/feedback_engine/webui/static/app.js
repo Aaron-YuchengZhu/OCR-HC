@@ -1442,7 +1442,14 @@
       return /^[0-9]+(?:[.,\s]+[0-9]+)*$|^[0-9]{3,}$/.test(v) ? null : '炉号只能是数字（可多炉连写或点分隔）';
     }
     if (cur.field_type === 'number') {
-      return /^(?:[0-9]+(?:\.5)?|-)$/.test(v) ? null : `${field} 是数量格，只能是整数或 x.5（或填 - 表示空）`;
+      if (/^(?:[0-9]+(?:\.5)?|-)$/.test(v)) return null;
+      // 备注噪声兜底（粘：3 / 破92）：全文恰好一个合法数字簇（整数或 x.5，≤20000）时放行
+      const clusters = String(v).replace(/[，。]/g, '.').match(/\d+(?:\.\d+)?/g) || [];
+      if (clusters.length === 1) {
+        const f = parseFloat(clusters[0]);
+        if (f >= 0 && f <= 20000 && (Number.isInteger(f) || Number.isInteger(f * 2))) return null;
+      }
+      return `${field} 是数量格，只能是整数或 x.5（或填 - 表示空）`;
     }
     if (field === '订单编号') {
       // 按原单照填：cf / kc 等缩写直接写字面值，不做全称映射；

@@ -227,6 +227,13 @@ def validate_column_value(field_name: str, field_type: str, value, rules: dict |
         g = grammars.get("number", DEFAULT_RULES["column_grammars"]["number"])
         if re.fullmatch(g["allowed_pattern"], v):
             return None
+        # 备注噪声兜底：数字格带手写备注（粘：3 / 破92），全文恰好一个合法
+        # 数字簇（整数或 x.5，≤20000）时放行——与识别端 parse_number 兜底同口径
+        clusters = re.findall(r"\d+(?:\.\d+)?", v.replace("，", ".").replace("。", "."))
+        if len(clusters) == 1:
+            f = float(clusters[0])
+            if 0 <= f <= 20000 and (f == int(f) or f * 2 == int(f * 2)):
+                return None
         return "数量列只允许整数或 x.5，'-' 表示空值"
     return None
 

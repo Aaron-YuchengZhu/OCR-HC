@@ -329,7 +329,7 @@ def parse_number(s):
                 cands.append(v)
         if cands:
             return max(cands)
-        return None
+        return drules.extract_remark_number(t)  # 备注+数字兜底（粘：3 → 3）
     t = t.replace(" ", "").replace("，", ",").replace("。", ".").replace("·", ".")
     t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
     # 单个 token 超上限 = 连读垃圾（如 11151105），不猜拆，直接丢弃
@@ -339,7 +339,9 @@ def parse_number(s):
     except ValueError:
         pass
     if "," not in t:
-        return float(t) if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t) else None
+        if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t):
+            return float(t)
+        return drules.extract_remark_number(t)  # 备注+数字兜底（粘：3 → 3）
     # 明确的三位分组（1,340 / 1,234,567）直接判千位，没有歧义
     if re.fullmatch(r"\d{1,3}(?:,\d{3})+", t):
         return float(t.replace(",", ""))

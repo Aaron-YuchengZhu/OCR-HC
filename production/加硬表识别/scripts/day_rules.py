@@ -29,6 +29,26 @@ def normalize_half_symbol(s):
     return t
 
 
+_NUM_CLUSTER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def extract_remark_number(t, cap=20000):
+    r"""备注+数字兜底：数字格 OCR 常带手写备注（如 `粘：3`、`破92`），只认数字不认备注。
+
+    仅当全文恰好一个数字簇、且是合法整数或 x.5、不超单格上限才提取；
+    多簇（`粘：3补:5`）歧义不猜，返回 None 交人工/VLM。
+    """
+    clusters = _NUM_CLUSTER.findall(str(t or ""))
+    if len(clusters) != 1:
+        return None
+    v = float(clusters[0])
+    if not (0 <= v <= cap):
+        return None
+    if v != int(v) and v * 2 != int(v * 2):
+        return None
+    return v
+
+
 def parse_qty(s):
     """检验数量/通用数字解析：0.5 符号 + 逗号千位/小数歧义，按 0.5 倍数判定。
 
@@ -40,7 +60,9 @@ def parse_qty(s):
     t = t.replace(" ", "").replace("，", ",").replace("·", ".")
     t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
     if "," not in t:
-        return float(t) if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t) else None
+        if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t):
+            return float(t)
+        return extract_remark_number(t)  # 备注噪声兜底（粘：3 → 3）
     if re.fullmatch(r"\d{1,3}(?:,\d{3})+", t):
         return float(t.replace(",", ""))
     opts = []

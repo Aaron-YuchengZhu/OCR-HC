@@ -883,3 +883,70 @@ class TestPdfRender(unittest.TestCase):
             self.assertEqual(len(out), 2)
             self.assertTrue(all(p.is_file() and p.stat().st_size > 100 for p in out))
             self.assertEqual([p.name for p in out], ["scan_p1.jpg", "scan_p2.jpg"])
+
+
+class TestRemarkNumberExtract(WebuiBase):
+    """数字格备注噪声（粘：3 / 破92）：识别端只取数字、校验放行、复核框预填纯数字。"""
+
+    def _prod_day_rules(self):
+        prod = PROJECT_ROOT / "production" / "加硬表识别" / "scripts"
+        if str(prod) not in sys.path:
+            sys.path.insert(0, str(prod))
+        import day_rules
+        return day_rules
+
+    def test_parse_qty_extracts_number_from_remark(self):
+        dr = self._prod_day_rules()
+        self.assertEqual(dr.parse_qty("粘：3"), 3.0)
+        self.assertEqual(dr.parse_qty("破92"), 92.0)
+        self.assertEqual(dr.parse_qty("粘：3.5"), 3.5)
+        self.assertIsNone(dr.parse_qty("粘：3补5"))  # 多簇歧义不猜
+        self.assertIsNone(dr.parse_qty("粘："))
+
+    def test_extract_remark_number_bounds(self):
+        dr = self._prod_day_rules()
+        self.assertIsNone(dr.extract_remark_number("99999"))  # 超单格上限
+        self.assertIsNone(dr.extract_remark_number("3.55"))   # 非 x.5
+        self.assertEqual(dr.extract_remark_number("粘：3"), 3.0)
+
+    def test_validate_number_accepts_remark_noise(self):
+        from feedback_engine import recognition_rules as rr
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "粘：3"))
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "破92"))
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "粘：3.5"))
+        self.assertIsNotNone(rr.validate_column_value("检验数量", "number", "粘：3补5"))
+        self.assertIsNotNone(rr.validate_column_value("检验数量", "number", "粘：3.55"))
+
+    def test_build_records_prefills_number(self):
+        from types import SimpleNamespace as NS
+        from evidence.ocr_adapter import build_records
+        dr = self._prod_day_rules()
+        mod = NS(COLS=["镜片种类", "新片投产"], NUM_COLS={"新片投产"},
+                 parse_number=dr.parse_qty)
+        img = self.root / "runs" / "src" / "生产记录表1127夜班.jpg"
+        ex = {
+            "kind": "hard",
+            "path": str(img),
+            "result": {"rows": [{"row": 1, "cells": {
+                "新片投产": {"text": "粘：3", "conf": 0.93, "agree": True, "num": 3.0},
+            }}]},
+            "calls": [{"text": "粘：3", "conf": 0.93, "agree": True,
+                       "raw": [NS(txts=["粘：3"], scores=[0.93])]}],
+        }
+        recs = build_records([ex], mod, self.root)
+        self.assertEqual(len(recs), 1)
+        r = recs[0]
+        self.assertEqual(r["raw_ocr"], "粘：3")
+        self.assertEqual(r["rule_value"], "3")
+        self.assertEqual(r["suggested_candidates"][0]["value"], "3")
+        self.assertEqual(r["suggested_candidates"][0]["source"], "rule:number_extract")
+        self.assertEqual(r["business_rule_flags"], [])
+
+    def test_decide_submit_accepts_remark_number(self):
+        rid = next(r["record_id"] for r in self.records if r["field_name"] == "新片投产")
+        srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "submit", "value": "粘：3",
+            "reason": "t", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)
