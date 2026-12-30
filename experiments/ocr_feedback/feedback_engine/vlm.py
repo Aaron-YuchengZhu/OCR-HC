@@ -301,8 +301,15 @@ def run_opinions(
     limit: int | None = None,
     dry_run: bool = False,
     sleep_seconds: float = DEFAULT_SLEEP,
+    progress=None,
+    gate=None,
 ) -> dict:
-    """Run VLM on flagged pending records; write candidates only. Returns result dict."""
+    """Run VLM on flagged pending records; write candidates only. Returns result dict.
+
+    progress(done, total)：每处理完一条调用一次，用于 UI 进度。
+    gate() -> str | None：每条记录开始前调用；返回 "stop" 中断剩余队列（取消/超时），
+    返回 None 继续（可在内部阻塞等待「打断恢复」）。中断时 result["interrupted"]=True。
+    """
     model = model or os.environ.get("VLM_MODEL") or DEFAULT_MODEL
     source = candidate_source(model)
     flags = TARGET_FLAGS
@@ -349,6 +356,11 @@ def run_opinions(
     sleep_seconds = max(0.0, float(sleep_seconds or 0.0))
 
     for idx, row in enumerate(rows):
+        if gate is not None and gate() == "stop":
+            result["interrupted"] = True
+            break
+        if progress is not None:
+            progress(idx, len(rows))
         rec = {
             "record_id": row["record_id"],
             "image_path": row["image_path"],

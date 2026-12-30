@@ -2346,10 +2346,30 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 try:
                     # VLM 逐条短事务写候选，不占全局写锁：避免阻塞删除/核对等操作数分钟
                     con = _open_write(store)
+
+                    def vlm_progress(done, total):
+                        job["pct"] = 78 + int(12 * done / max(1, total))
+                        set_stage("vlm", f"运行 VLM 候选（{done}/{total}，较慢，调用大模型 API）…")
+
+                    def vlm_gate(_ctrl=job.get("control")):
+                        if _ctrl is None:
+                            return None
+                        try:
+                            _ctrl.checkpoint(
+                                lambda: set_stage(job.get("stage") or "vlm", "已打断，等待继续…")
+                            )
+                        except _UploadCancelled:
+                            return "stop"
+                        return None
+
                     try:
-                        vlm_data = vlm_mod.run_opinions(con, root, batch_id)
+                        vlm_data = vlm_mod.run_opinions(
+                            con, root, batch_id, progress=vlm_progress, gate=vlm_gate
+                        )
                     finally:
                         con.close()
+                    if vlm_data.get("interrupted"):
+                        raise _UploadCancelled("用户取消上传")
                     job["vlm"] = {
                         k: vlm_data.get(k)
                         for k in ("candidates_written", "no_opinion", "skipped", "errors")
@@ -2658,10 +2678,30 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 try:
                     # VLM 逐条短事务写候选，不占全局写锁：避免阻塞删除/核对等操作数分钟
                     con = _open_write(store)
+
+                    def vlm_progress(done, total):
+                        job["pct"] = 78 + int(12 * done / max(1, total))
+                        set_stage("vlm", f"运行 VLM 候选（{done}/{total}，较慢，调用大模型 API）…")
+
+                    def vlm_gate(_ctrl=job.get("control")):
+                        if _ctrl is None:
+                            return None
+                        try:
+                            _ctrl.checkpoint(
+                                lambda: set_stage(job.get("stage") or "vlm", "已打断，等待继续…")
+                            )
+                        except _UploadCancelled:
+                            return "stop"
+                        return None
+
                     try:
-                        vlm_data = vlm_mod.run_opinions(con, root, batch_id)
+                        vlm_data = vlm_mod.run_opinions(
+                            con, root, batch_id, progress=vlm_progress, gate=vlm_gate
+                        )
                     finally:
                         con.close()
+                    if vlm_data.get("interrupted"):
+                        raise _UploadCancelled("用户取消上传")
                     job["vlm"] = {
                         k: vlm_data.get(k)
                         for k in ("candidates_written", "no_opinion", "skipped", "errors")
