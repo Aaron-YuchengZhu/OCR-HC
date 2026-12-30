@@ -303,6 +303,7 @@ def run_opinions(
     sleep_seconds: float = DEFAULT_SLEEP,
     progress=None,
     gate=None,
+    concurrency: int | None = None,
 ) -> dict:
     """Run VLM on flagged pending records; write candidates only. Returns result dict.
 
@@ -354,6 +355,14 @@ def run_opinions(
     grids = _GridCache(project_root)
     mod = grids.mod()
     sleep_seconds = max(0.0, float(sleep_seconds or 0.0))
+    if concurrency is None:
+        try:
+            concurrency = int(os.environ.get("VLM_CONCURRENCY", "3"))
+        except ValueError:
+            concurrency = 3
+    conc = max(1, int(concurrency))
+    tasks: list[tuple] = []
+    handled = 0
 
     for idx, row in enumerate(rows):
         if gate is not None and gate() == "stop":
@@ -418,44 +427,46 @@ def run_opinions(
                 {"type": "text", "text": prompt},
             ],
         })
+        tasks.append((row, rec, messages))
+
+    def _run_one(item):
+        row, rec, messages = item
         try:
             res = chat(model, messages, api_key, max_tokens=2048)
-            raw_value = _parse_opinion(res["content"], row["field_name"])
-            if row["field_type"] == "number":
-                value = _normalize_number_text(raw_value, mod)
-            else:
-                value = raw_value
-            elapsed = res.get("elapsed_seconds")
-            usage = res.get("usage") or {}
         except VlmCallError as exc:
-            rec.update({"status": "no_opinion", "reason": "VLM_CALL_FAILED", "error": str(exc)})
-            result["no_opinion"] += 1
-            result["warnings"].append({"record_id": row["record_id"], "code": "VLM_CALL_FAILED", "message": str(exc)[:300]})
-            result["records"].append(rec)
-            if sleep_seconds > 0:
-                time.sleep(sleep_seconds)
-            continue
+            return rec, row, "VLM_CALL_FAILED", str(exc)
         except ValueError as exc:
-            rec.update({"status": "no_opinion", "reason": "VLM_PARSE_FAILED", "error": str(exc)[:300]})
-            result["no_opinion"] += 1
-            result["warnings"].append({"record_id": row["record_id"], "code": "VLM_PARSE_FAILED", "message": str(exc)[:300]})
-            result["records"].append(rec)
-            if sleep_seconds > 0:
-                time.sleep(sleep_seconds)
-            continue
+            return rec, row, "VLM_PARSE_FAILED", str(exc)
+        try:
+            raw_value = _parse_opinion(res["content"], row["field_name"])
+        except ValueError as exc:
+            return rec, row, "VLM_PARSE_FAILED", str(exc)
+        return rec, row, None, {
+            "raw": raw_value,
+            "elapsed": res.get("elapsed_seconds"),
+            "usage": res.get("usage") or {},
+        }
 
+    def _fail(rec, row, reason, error):
+        rec.update({"status": "no_opinion", "reason": reason, "error": error[:300]})
+        result["no_opinion"] += 1
+        result["warnings"].append({"record_id": row["record_id"], "code": reason, "message": error[:300]})
+        result["records"].append(rec)
+
+    def _finish(rec, row, payload):
+        raw_value = payload["raw"]
+        if row["field_type"] == "number":
+            value = _normalize_number_text(raw_value, mod)
+        else:
+            value = raw_value
         if value is None:
-            # A number-typed field whose VLM answer cannot be parsed as a number
-            # (e.g. the crop caught printed header letters) is not a usable opinion.
+            # 数字格 VLM 答案无法按生产规则解析（如裁图带表头印刷字）→ 不可用意见
             msg = f"数字格 VLM 返回无法按生产规则解析为数字（或超出单格上限）：{raw_value!r}"
             rec.update({"status": "no_opinion", "reason": "VLM_NON_NUMERIC", "error": msg, "vlm_raw": raw_value})
             result["no_opinion"] += 1
             result["warnings"].append({"record_id": row["record_id"], "code": "VLM_NON_NUMERIC", "message": msg[:300]})
             result["records"].append(rec)
-            if sleep_seconds > 0:
-                time.sleep(sleep_seconds)
-            continue
-
+            return
         is_empty = value == ""
         note = "（VLM 判为空）" if is_empty else ("" if value != str(row["final_value"] or "") else "（与当前值一致）")
         candidate = {
@@ -484,13 +495,49 @@ def run_opinions(
                 "status": status,
                 "candidate": candidate,
                 "vlm_raw": raw_value,
-                "elapsed_seconds": elapsed,
-                "usage": usage,
+                "elapsed_seconds": payload["elapsed"],
+                "usage": payload["usage"],
             }
         )
         result["records"].append(rec)
-        if sleep_seconds > 0:
-            time.sleep(sleep_seconds)
+
+    def _report():
+        if progress is not None:
+            progress(handled, len(rows))
+
+    if conc > 1 and len(tasks) > 1:
+        # 并发调 API：写库仍逐条短事务，限流由 chat 内置重试兜底
+        from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: PLC0415
+
+        with ThreadPoolExecutor(max_workers=min(conc, len(tasks)), thread_name_prefix="vlm") as pool:
+            futs = [pool.submit(_run_one, t) for t in tasks]
+            for fut in as_completed(futs):
+                rec, row, err, payload = fut.result()
+                if err is not None:
+                    _fail(rec, row, err, payload)
+                else:
+                    _finish(rec, row, payload)
+                handled += 1
+                _report()
+                if gate is not None and gate() == "stop":
+                    result["interrupted"] = True
+                    for f in futs:
+                        f.cancel()
+                    break
+    else:
+        for row, rec, messages in tasks:
+            rec2, row2, err, payload = _run_one((row, rec, messages))
+            if err is not None:
+                _fail(rec2, row2, err, payload)
+            else:
+                _finish(rec2, row2, payload)
+            handled += 1
+            _report()
+            if gate is not None and gate() == "stop":
+                result["interrupted"] = True
+                break
+            if sleep_seconds > 0:
+                time.sleep(sleep_seconds)
 
     if not result["warnings"]:
         result.pop("warnings", None)

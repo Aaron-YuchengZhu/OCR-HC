@@ -762,7 +762,11 @@
       const sessionId = sess.session_id;
       if (!sessionId) throw new Error('服务端未返回 session_id');
       state.uploadSessionId = sessionId;
-      for (let i = 0; i < imageFiles.length; i += 1) {
+      // 并发上传（3 路）：本地读取 + 提交同时进行，整体上传耗时约为串行的 1/3
+      let doneCount = 0;
+      let nextIdx = 0;
+      const UP_CONC = 3;
+      async function upOne(i) {
         while (state.uploadPaused && !state.uploadCancelled) {
           await new Promise((r) => setTimeout(r, 200));
         }
@@ -770,20 +774,32 @@
         upStatus.set(imageFiles[i].name, 'sending');
         renderUpFileList(upStatus);
         const b64 = await fileToBase64(imageFiles[i]);
-        // 逐文件提交：一个文件一个小请求，传完即标已提交，可随时打断/取消
         await api('/api/upload/session/' + encodeURIComponent(sessionId) + '/file', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: imageFiles[i].name, data_b64: b64 }),
           signal: state.uploadAbort ? state.uploadAbort.signal : undefined,
         });
+        doneCount += 1;
         upStatus.set(imageFiles[i].name, 'sent');
         renderUpFileList(upStatus);
         setUploadProgress(
-          6 + Math.round((10 * (i + 1)) / imageFiles.length),
-          `已上传 ${i + 1}/${imageFiles.length} 个文件…`,
-          `${i + 1} / ${imageFiles.length}`
+          6 + Math.round((10 * doneCount) / imageFiles.length),
+          `已上传 ${doneCount}/${imageFiles.length} 个文件…`,
+          `${doneCount} / ${imageFiles.length}`
         );
       }
+      const upWorkers = [];
+      for (let w = 0; w < Math.min(UP_CONC, imageFiles.length); w += 1) {
+        upWorkers.push((async () => {
+          for (;;) {
+            const i = nextIdx;
+            nextIdx += 1;
+            if (i >= imageFiles.length) return;
+            await upOne(i);
+          }
+        })());
+      }
+      await Promise.all(upWorkers);
       setUploadProgress(18, `识别中（共 ${imageFiles.length} 个文件）…`, '18%');
       const payload = await api('/api/upload/session/' + encodeURIComponent(sessionId) + '/start', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
