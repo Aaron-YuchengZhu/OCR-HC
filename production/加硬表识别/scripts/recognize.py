@@ -763,10 +763,25 @@ def daily_lines(img):
         else:
             xs.append(x)
     xs = sorted(xs)
-    target = 23  # 22 数据列 + 1 左边框
+    target = 23  # 22 数据列 + 1 左边框（印刷表还有最左镀膜工号/最右备注，由锚点 shift 消化）
+    # 删多余线，宁缺毋滥（2026-12-30 加镀1222-1 页教训：旧「删最窄 gap」把
+    # 镜片种类/加工要求之间(1090)和 亮点/伤之间(2619)的真分隔线删了——
+    # 那两处 gap 恰好是全表最窄，而真正的伪线(手写竖笔画残留 resp≈120)
+    # 因为落在大格中间没被删。改为：优先删响应显著低于中位数的伪线；
+    # 没有伪线时仅当最窄 gap 明显离群才删，否则保留多余的线交给
+    # dr_extract 的锚点 shift + 加硬点/划伤并格逻辑消化。
     while len(xs) > target:
-        i = min(range(len(xs) - 1), key=lambda i: xs[i + 1] - xs[i])
-        del xs[i + 1]
+        med = float(np.median([proj_v[x] for x in xs]))
+        weak = [x for x in xs if proj_v[x] < 0.45 * med]
+        if weak:
+            xs.remove(min(weak, key=lambda x: proj_v[x]))
+            continue
+        gaps = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
+        gmed = float(np.median(gaps))
+        i = min(range(len(gaps)), key=lambda i: gaps[i])
+        if gaps[i] >= 0.7 * gmed:
+            break  # 无离群窄缝：保留多余的线
+        xs.remove(xs[i + 1] if i + 1 < len(xs) - 1 else xs[i])
     # 极端淡线/窄图（如组12机）：形态学只吃到边框，回退到 CLAHE 分带投影。
     if len(ys) < 8:
         ys0, xs0 = lines_v2(img)
@@ -976,6 +991,69 @@ def detect_col_shift(img, ys, xs):
     return 0, "fallback", detail or "no anchor"
 
 
+# 加硬点划伤并格：印刷表把 加硬点/划伤 印成两列，逻辑列 B cols 里是一列。
+# 锚点定位 检验数量 格后，A/B/C/返工/报废 依次 +1..+5，合并对起点 = +6。
+# 若检验数量锚点缺失，按其它锚点推：镜片种类+8 / 加工要求+7 / 订单编号+9。
+_MERGE_OFFSETS = {"检验数量": 6, "镜片种类": 8, "加工要求": 7, "订单编号": 9}
+
+
+def daily_cell_plan(img, ys, xs, use_anchors=True):
+    """日报表物理格 → 逻辑列映射计划（含 加硬点+划伤 并格）。
+
+    返回 {"shift": int, "merge_start": int|None, "mode": str, "detail": str}。
+    物理格 j → 逻辑列：
+        merge_start 为 None 时          logical = j - shift
+        j <  merge_start                logical = j - shift
+        j == merge_start                加硬点划伤（裁图并 xs[j]..xs[j+2] 两格）
+        j == merge_start + 1            并入前列，无独立输出
+        j >  merge_start + 1            logical = j - shift - 1
+    仅当 物理格数 == len(cols) + shift（恰好多一格）且锚点命中时才并格；
+    物理格数不多于逻辑列时维持旧 j-shift 直映射（旧 23 线行为）。
+    """
+    if not use_anchors or len(xs) < 4:
+        return {"shift": 0, "merge_start": None, "mode": "fallback", "detail": "anchors disabled"}
+    shift, mode, detail = detect_col_shift(img, ys, xs)
+    merge_start = None
+    ncells = len(xs) - 1
+    ncols = len(PROFILES["B"]["cols"])
+    if ncells == ncols + 1:
+        # 23 格配 22 逻辑列的唯一自洽映射：跳过最左印刷 镀膜工号 列（shift=1）
+        # 并把 加硬点/划伤 并格。锚点给出 shift=1 才用锚点推导并格位置；
+        # shift=0 的锚点必是表头文字跨格导致的误检（会整体错一列），弃用。
+        if mode == "anchors" and shift == 1:
+            res = _anchor_detector()(img)
+            txts = list(getattr(res, "txts", None) or [])
+            boxes = getattr(res, "boxes", None)
+            boxes = list(boxes) if boxes is not None else []
+            cols = {}
+            for t, b in zip(txts, boxes):
+                if b is None:
+                    continue
+                x = sum(p[0] for p in b) / len(b)
+                y = sum(p[1] for p in b) / len(b)
+                for j in range(ncells):
+                    if xs[j] - 15 <= x <= xs[j + 1] + 15:
+                        cols.setdefault(j, []).append((y, str(t).replace(" ", "")))
+                        break
+            merged = {j: "".join(t for _, t in sorted(v)) for j, v in cols.items()}
+            for key in ANCHOR_PRIORITY:
+                off = _MERGE_OFFSETS[key]
+                hits = [j for j, txt in merged.items() if key in txt]
+                if hits:
+                    cand = min(hits) + off
+                    if 0 <= cand and cand + 2 <= ncells:
+                        merge_start = cand
+                        detail += " merge=%d(%s)" % (cand, key)
+                        break
+        if merge_start is None:
+            # 无锚点（表头模糊）：按本表固定版式兜底——最左印刷 镀膜工号 列
+            # 跳过（shift=1），加硬点/划伤 两格并「加硬点划伤」（第 12 格起）。
+            shift, merge_start, mode = 1, 12, "layout-fallback"
+            detail += " layout-fallback(23格固定版式)"
+    return {"shift": int(shift), "merge_start": merge_start,
+            "mode": mode, "detail": detail}
+
+
 def _daily_row_signal_ok(cells) -> bool:
     """日报表数据行判据（2026-12-28）：订单编号/镜片种类/加工要求 去噪声后 ≥4 个字符。
 
@@ -1020,9 +1098,22 @@ def dr_extract(path, rec, use_anchors=True):
         return {"file": os.path.basename(path), "kind": kind, "error": "grid fail"}
     cols, nums = pr["cols"], NUM_SET[kind]
     if use_anchors:
-        shift, col_map, detail = detect_col_shift(img, ys, xs)
+        plan = daily_cell_plan(img, ys, xs)
+        shift, merge_start = plan["shift"], plan["merge_start"]
+        col_map, detail = plan["mode"], plan["detail"]
     else:
-        shift, col_map, detail = 0, "fallback", "baseline (anchors disabled)"
+        shift, merge_start = 0, None
+        col_map, detail = "fallback", "baseline (anchors disabled)"
+
+    def _cell_logical(j):
+        """物理格 j → 逻辑列号；并格对的第二格返回 None。"""
+        if merge_start is not None:
+            if j == merge_start + 1:
+                return None
+            if j > merge_start:
+                return j - shift - 1
+        return j - shift
+
     # 纸张弯折矫形默认关闭（OCRHC_DEWARP=1 启用）：单张未标注弯折图实测
     # 平均置信度 +11.7%、空格 18→14，但长手写订单编号存在语义回退，
     # 需在标注集上 A/B 验证后再决定是否默认开启。
@@ -1038,11 +1129,13 @@ def dr_extract(path, rec, use_anchors=True):
         cells = {}
         cell_boxes = {}
         for j in range(len(xs) - 1):
-            logical = j - shift
-            if logical < 0 or logical >= len(cols):
+            logical = _cell_logical(j)
+            if logical is None or logical < 0 or logical >= len(cols):
                 continue
             y0, y1 = ys[i] + 3, ys[i + 1] - 3
             x0, x1 = xs[j] + 3, xs[j + 1] - 3
+            if merge_start is not None and j == merge_start:
+                x1 = xs[merge_start + 2] - 3  # 加硬点+划伤 两格并一列
             if y1 - y0 < 8 or x1 - x0 < 8:
                 continue
             cell_boxes[cols[logical]] = [x0, y0, x1, y1]
@@ -1093,6 +1186,7 @@ def dr_extract(path, rec, use_anchors=True):
     return {"file": os.path.basename(path), "kind": kind, "rows": rows,
             "n_lines": [len(ys), len(xs)], "line_fix": [0, 0],
             "col_map": col_map, "col_shift": shift, "anchor_detail": detail,
+            "merge_start": merge_start,
             "bend": round(grid["bend"], 1) if grid else 0.0,
             "dewarp": bool(bent)}
 

@@ -173,16 +173,17 @@ class _GridCache:
                 self._grids[key] = {"ys": ys, "xs": xs, "shift": 0, "row_offset": 0, "fix": [add, drop]}
             elif kind == "daily":
                 ys, xs = mod.daily_lines(img)
-                shift, mode, detail = mod.detect_col_shift(img, ys, xs)
+                plan = mod.daily_cell_plan(img, ys, xs)
                 self._grids[key] = {
                     "ys": ys,
                     "xs": xs,
-                    "shift": int(shift),
+                    "shift": int(plan["shift"]),
+                    "merge_start": plan["merge_start"],
                     # dr_extract 的 row 是从第一个保留行(含误保留的表头带)顺序编号：
                     # 本批实测 row1 = ys[1]..ys[2]（二级表头带），row2 = 第一条数据行
                     "row_offset": 0,
-                    "shift_mode": mode,
-                    "shift_detail": detail,
+                    "shift_mode": plan["mode"],
+                    "shift_detail": plan["detail"],
                 }
             else:
                 self._grids[key] = {"ys": [], "xs": [], "shift": 0, "row_offset": 0, "unsupported": True}
@@ -206,12 +207,24 @@ class _GridCache:
         ys, xs = grid["ys"], grid["xs"]
         band = int(grid_row) + int(grid["row_offset"])
         col = int(grid_col) + int(grid["shift"])
-        if band < 0 or band >= len(ys) - 1 or col < 0 or col >= len(xs) - 1:
-            return None, None, f"CROP_OUT_OF_GRID:band={band},col={col},bands={len(ys) - 1},cols={len(xs) - 1}"
+        # 逻辑列 → 物理格（加硬点+划伤 并格：合并列裁两格并集，其后列 +1）
+        mstart = grid.get("merge_start")
+        c0 = c1 = None
+        if mstart is not None:
+            merged_logical = int(mstart) - int(grid["shift"])
+            if col == merged_logical:
+                c0, c1 = int(mstart), int(mstart) + 2
+            elif col > merged_logical:
+                c0 = col + 1
+        if c0 is None:
+            c0, c1 = col, col + 1
+        if band < 0 or band >= len(ys) - 1 or c0 < 0 or c1 >= len(xs):
+            return None, None, (f"CROP_OUT_OF_GRID:band={band},col={col},"
+                                f"bands={len(ys) - 1},cols={len(xs) - 1}")
         y0 = int(ys[band]) + 2
         y1 = int(ys[band + 1]) - 2
-        x0 = int(xs[col]) + 2
-        x1 = int(xs[col + 1]) - 2
+        x0 = int(xs[c0]) + 2
+        x1 = int(xs[c1]) - 2
         if y1 - y0 < 8 or x1 - x0 < 4:
             return None, None, f"CROP_TOO_SMALL:{x0},{y0},{x1},{y1}"
         return img, [x0, y0, x1, y1], None
