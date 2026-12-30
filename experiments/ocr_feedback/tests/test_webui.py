@@ -742,6 +742,70 @@ class TestUploadWorkerPauseCancel(WebuiBase):
             self.assertEqual(get_job(jid2)["batch_id"], None)
 
 
+class TestUploadSession(WebuiBase):
+    def test_session_chunked_flow(self):
+        """逐文件会话上传：create → file×N → start；未知会话报错；可取消。"""
+        from unittest import mock
+        import base64
+        import time as _time
+        from evidence import ocr_adapter
+        from feedback_engine import ingest as ingest_mod, memory as memory_mod
+
+        _, _, port = self._start_server()
+        b64 = base64.b64encode(b"fake-jpg").decode("ascii")
+
+        def post(path, body=None):
+            return self._request(port, "POST", path, body or {})
+
+        st, _, _, obj = post("/api/upload/session", {"category": "hard"})
+        self.assertEqual(st, 200)
+        sid = obj["data"]["session_id"]
+        st, _, _, obj = post("/api/upload/session", {"category": "bad"})
+        self.assertNotEqual(st, 200)
+
+        st, _, _, obj = post(f"/api/upload/session/{sid}/file", {"name": "a.jpg", "data_b64": b64})
+        self.assertEqual(obj["data"]["received"], 1)
+        st, _, _, obj = post(f"/api/upload/session/{sid}/file", {"name": "b.jpg", "data_b64": b64})
+        self.assertEqual(obj["data"]["received"], 2)
+
+        st, _, _, obj = post("/api/upload/session/us_missing/file", {"name": "x.jpg", "data_b64": b64})
+        self.assertNotEqual(st, 200)
+
+        def fake_run_adapter(root, src, out, evidence_path, mod=None, before_image=None):
+            out.mkdir(parents=True, exist_ok=True)
+            return {"images": [], "records": []}, {"elapsed_seconds": 0.01, "images": 2, "records": 0}
+
+        def fake_ingest(con, root, ev, source_label=""):
+            return {"batch_id": "b_fake_session", "records_total": 0, "idempotent": False}
+
+        with mock.patch.object(ocr_adapter, "run_adapter", side_effect=fake_run_adapter), \
+             mock.patch.object(ingest_mod, "ingest_evidence", side_effect=fake_ingest), \
+             mock.patch.object(memory_mod, "apply_memory_to_batch", return_value={}):
+            st, _, _, obj = post(f"/api/upload/session/{sid}/start", {})
+            self.assertEqual(st, 200)
+            jid = obj["data"]["job_id"]
+            self.assertEqual(obj["data"]["file_count"], 2)
+            for _ in range(80):
+                data = json.load(urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/api/upload/{jid}"))["data"]
+                if data["status"] in ("done", "error"):
+                    break
+                _time.sleep(0.02)
+            self.assertEqual(data["status"], "done")
+
+        # start 后会话已消费；再 start 同一会话 → 报错
+        st, _, _, _obj = post(f"/api/upload/session/{sid}/start", {})
+        self.assertNotEqual(st, 200)
+
+        # 取消未 start 的会话
+        st, _, _, obj = post("/api/upload/session", {"category": "daily"})
+        sid2 = obj["data"]["session_id"]
+        st, _, _, obj = post(f"/api/upload/session/{sid2}/cancel", {})
+        self.assertTrue(obj["data"]["cancelled"])
+        st, _, _, _obj = post(f"/api/upload/session/{sid2}/file", {"name": "c.jpg", "data_b64": b64})
+        self.assertNotEqual(st, 200)
+
+
 class TestPdfRender(unittest.TestCase):
     def test_pdf_to_jpegs_multi_page(self):
         import pymupdf

@@ -26,6 +26,7 @@ import shutil
 import sqlite3
 import sys
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -68,6 +69,13 @@ _WRITE_LOCK = threading.Lock()
 # 上传任务注册表（内存态，重启即清；任务幂等靠 evidence sha 去重）
 _UPLOAD_JOBS: dict[str, dict] = {}
 _UPLOAD_JOBS_LOCK = threading.Lock()
+
+# 分块上传会话：每个文件单独一个小请求，避免单次 128MB JSON 长时间占用连接
+_UPLOAD_SESSIONS: dict[str, dict] = {}
+_UPLOAD_SESSIONS_LOCK = threading.Lock()
+_SESSION_FILE_B64_MAX = 48_000_000      # 单文件 base64 上限（约 36MB 原图）
+_SESSION_TOTAL_B64_MAX = 240_000_000    # 单会话累计 base64 上限
+_SESSION_TTL_SECONDS = 2 * 3600
 
 
 class _UploadCancelled(Exception):
@@ -949,6 +957,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             remaining -= len(chunk)
             with _UPLOAD_JOBS_LOCK:
                 if any(j.get("early_cancel") for j in _UPLOAD_JOBS.values()):
+                    self.close_connection = True  # 请求体未读完，必须断开避免污染 keep-alive
                     raise FeedbackError("UPLOAD_CANCELLED", "上传已取消")
         return b"".join(chunks)
 
@@ -960,6 +969,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         if length <= 0:
             raise FeedbackError("VALIDATION_ERROR", "请求体为空", {})
         if length > max_bytes:
+            self.close_connection = True  # 请求体不会读完整，keep-alive 必须断开
             raise FeedbackError("VALIDATION_ERROR", "请求体过大", {"length": length})
         raw = self._read_body_with_early_pause(length) if length > 4_000_000 else self.rfile.read(length)
         try:
@@ -1139,6 +1149,16 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_record_vlm_opinion(body)
             if parts == ["api", "record", "flag"]:
                 return self._handle_record_flag(body)
+            if parts == ["api", "upload", "session"]:
+                return self._handle_upload_session_create(body)
+            if (len(parts) == 5 and parts[:2] == ["api", "upload"] and parts[2] == "session"
+                    and parts[4] in ("file", "start", "cancel")):
+                handler = {
+                    "file": self._handle_upload_session_file,
+                    "start": self._handle_upload_session_start,
+                    "cancel": self._handle_upload_session_cancel,
+                }[parts[4]]
+                return handler(parts[3], body)
             if parts == ["api", "upload"]:
                 return self._handle_upload(body)
             if len(parts) == 4 and parts[:2] == ["api", "upload"] and parts[3] in (
@@ -2052,7 +2072,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 out.append(p)
         return out
 
-    def _handle_upload(self, body: dict):
+    def _create_upload_job(self, body: dict) -> str:
         category = body.get("category")
         if category not in UPLOAD_CATEGORIES:
             raise FeedbackError(
@@ -2108,7 +2128,78 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         )
         job["thread"] = t
         t.start()
+        return job_id
+
+    def _handle_upload(self, body: dict):
+        job_id = self._create_upload_job(body)
         self._ok({"job_id": job_id, "status": "queued"})
+
+    def _handle_upload_session_create(self, body: dict):
+        category = body.get("category")
+        if category not in UPLOAD_CATEGORIES:
+            raise FeedbackError(
+                "VALIDATION_ERROR",
+                f"category 必须是 {'/'.join(UPLOAD_CATEGORIES)}",
+                {"path": "category"},
+            )
+        sid = "us_" + uuid.uuid4().hex[:12]
+        now = time.time()
+        with _UPLOAD_SESSIONS_LOCK:
+            stale = [
+                k for k, v in _UPLOAD_SESSIONS.items()
+                if now - v.get("ts", 0) > _SESSION_TTL_SECONDS
+            ]
+            for k in stale:
+                _UPLOAD_SESSIONS.pop(k, None)
+            _UPLOAD_SESSIONS[sid] = {
+                "sid": sid, "category": category, "files": [],
+                "total_b64": 0, "ts": now,
+            }
+        self._ok({"session_id": sid, "category": category})
+
+    def _handle_upload_session_file(self, sid: str, body: dict):
+        with _UPLOAD_SESSIONS_LOCK:
+            session = _UPLOAD_SESSIONS.get(sid)
+        if session is None:
+            raise FeedbackError("SESSION_NOT_FOUND", f"上传会话不存在或已过期：{sid}", {"session_id": sid})
+        name = str(body.get("name") or "image.jpg")
+        data_b64 = body.get("data_b64")
+        if not isinstance(data_b64, str) or not data_b64:
+            raise FeedbackError("VALIDATION_ERROR", f"文件缺少 data_b64：{name}", {"name": name})
+        if len(data_b64) > _SESSION_FILE_B64_MAX:
+            raise FeedbackError("VALIDATION_ERROR", f"单个文件过大：{name}", {"name": name})
+        if session["total_b64"] + len(data_b64) > _SESSION_TOTAL_B64_MAX:
+            raise FeedbackError("VALIDATION_ERROR", "本次上传总量超限，请分批上传", {"session_id": sid})
+        session["files"].append({"name": name, "data_b64": data_b64})
+        session["total_b64"] += len(data_b64)
+        session["ts"] = time.time()
+        self._ok({
+            "session_id": sid,
+            "received": len(session["files"]),
+            "total_bytes": session["total_b64"] * 3 // 4,
+        })
+
+    def _handle_upload_session_start(self, sid: str, body: dict):
+        with _UPLOAD_SESSIONS_LOCK:
+            session = _UPLOAD_SESSIONS.pop(sid, None)
+        if session is None:
+            raise FeedbackError("SESSION_NOT_FOUND", f"上传会话不存在或已过期：{sid}", {"session_id": sid})
+        if not session["files"]:
+            raise FeedbackError("VALIDATION_ERROR", "上传会话中没有文件", {"session_id": sid})
+        job_id = self._create_upload_job({
+            "category": session["category"],
+            "files": session["files"],
+            "golden": body.get("golden"),
+            "run_vlm": bool(body.get("run_vlm")),
+            "pdf_dpi": body.get("pdf_dpi"),
+        })
+        self._ok({"job_id": job_id, "status": "queued",
+                  "file_count": len(session["files"])})
+
+    def _handle_upload_session_cancel(self, sid: str, body: dict):
+        with _UPLOAD_SESSIONS_LOCK:
+            removed = _UPLOAD_SESSIONS.pop(sid, None) is not None
+        self._ok({"session_id": sid, "cancelled": removed})
 
     def _handle_upload_control(self, job_id: str, action: str):
         with _UPLOAD_JOBS_LOCK:
@@ -2253,12 +2344,12 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 from .. import vlm as vlm_mod
 
                 try:
-                    with _WRITE_LOCK:
-                        con = _open_write(store)
-                        try:
-                            vlm_data = vlm_mod.run_opinions(con, root, batch_id)
-                        finally:
-                            con.close()
+                    # VLM 逐条短事务写候选，不占全局写锁：避免阻塞删除/核对等操作数分钟
+                    con = _open_write(store)
+                    try:
+                        vlm_data = vlm_mod.run_opinions(con, root, batch_id)
+                    finally:
+                        con.close()
                     job["vlm"] = {
                         k: vlm_data.get(k)
                         for k in ("candidates_written", "no_opinion", "skipped", "errors")
@@ -2565,12 +2656,12 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 set_stage("vlm", "运行 VLM 候选（较慢，调用大模型 API）…")
                 from .. import vlm as vlm_mod
                 try:
-                    with _WRITE_LOCK:
-                        con = _open_write(store)
-                        try:
-                            vlm_data = vlm_mod.run_opinions(con, root, batch_id)
-                        finally:
-                            con.close()
+                    # VLM 逐条短事务写候选，不占全局写锁：避免阻塞删除/核对等操作数分钟
+                    con = _open_write(store)
+                    try:
+                        vlm_data = vlm_mod.run_opinions(con, root, batch_id)
+                    finally:
+                        con.close()
                     job["vlm"] = {
                         k: vlm_data.get(k)
                         for k in ("candidates_written", "no_opinion", "skipped", "errors")

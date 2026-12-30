@@ -36,6 +36,7 @@
     reuploadTarget: null,
     uploadFiles: [],
     uploadJobId: null,
+    uploadSessionId: null,
     uploadPaused: false,
     uploadCancelled: false,
     uploadEstimate: null,
@@ -753,8 +754,14 @@
       const mb = (est.bytes / 1048576).toFixed(1);
       setUploadProgress(6, `读取 ${est.count} 个文件（共 ${mb} MB）… 预计约 ${fmtDuration(uploadEtaSeconds(est, 0, 0))}`, '0%');
       uploadControls(true, false);
-      const files = [];
       const upStatus = new Map();
+      const sess = (await api('/api/upload/session', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: els.upCategory.value }),
+      })).data || {};
+      const sessionId = sess.session_id;
+      if (!sessionId) throw new Error('服务端未返回 session_id');
+      state.uploadSessionId = sessionId;
       for (let i = 0; i < imageFiles.length; i += 1) {
         while (state.uploadPaused && !state.uploadCancelled) {
           await new Promise((r) => setTimeout(r, 200));
@@ -762,26 +769,25 @@
         if (state.uploadCancelled) throw new Error('已取消上传');
         upStatus.set(imageFiles[i].name, 'sending');
         renderUpFileList(upStatus);
-        files.push({ name: imageFiles[i].name, data_b64: await fileToBase64(imageFiles[i]) });
+        const b64 = await fileToBase64(imageFiles[i]);
+        // 逐文件提交：一个文件一个小请求，传完即标已提交，可随时打断/取消
+        await api('/api/upload/session/' + encodeURIComponent(sessionId) + '/file', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: imageFiles[i].name, data_b64: b64 }),
+          signal: state.uploadAbort ? state.uploadAbort.signal : undefined,
+        });
         upStatus.set(imageFiles[i].name, 'sent');
         renderUpFileList(upStatus);
         setUploadProgress(
           6 + Math.round((10 * (i + 1)) / imageFiles.length),
-          `读取文件（${i + 1}/${imageFiles.length}）…`,
+          `已上传 ${i + 1}/${imageFiles.length} 个文件…`,
           `${i + 1} / ${imageFiles.length}`
         );
       }
-      setUploadProgress(18, `提交 ${files.length} 个文件，开始识别…`, '18%');
-      const payload = await api('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category: els.upCategory.value,
-          files,
-          golden: goldenPayload,
-          run_vlm: !!els.upVlmToggle.checked,
-        }),
-        signal: state.uploadAbort ? state.uploadAbort.signal : undefined,
+      setUploadProgress(18, `识别中（共 ${imageFiles.length} 个文件）…`, '18%');
+      const payload = await api('/api/upload/session/' + encodeURIComponent(sessionId) + '/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ golden: goldenPayload, run_vlm: !!els.upVlmToggle.checked }),
       });
       const jobId = payload.data && payload.data.job_id;
       if (!jobId) throw new Error('服务端未返回 job_id');
@@ -798,6 +804,14 @@
       setUpStatus(state.uploadCancelled ? '已取消上传' : '上传失败：' + formatApiError(err),
                   state.uploadCancelled ? 'warn' : 'error');
     } finally {
+      // 会话未 start（中途取消/失败）时丢弃，避免服务端残留
+      if (state.uploadSessionId && !state.uploadJobId) {
+        const sid = state.uploadSessionId;
+        api('/api/upload/session/' + encodeURIComponent(sid) + '/cancel', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        }).catch(() => {});
+      }
+      state.uploadSessionId = null;
       state.uploadJobId = null;
       state.uploadPaused = false;
       state.uploadCancelled = false;
@@ -840,9 +854,18 @@
     if (action === 'cancel') setUpStatus('正在取消上传…', 'loading');
     const id = state.uploadJobId;
     if (!id) {
-      // 大请求体还在传输中：直接中断连接，服务端不会建任务
-      if (action === 'cancel' && state.uploadAbort) {
-        try { state.uploadAbort.abort(); } catch (_) { /* noop */ }
+      // 文件还在逐个上传（会话阶段）：直接取消会话并中断当前请求
+      if (action === 'cancel') {
+        if (state.uploadSessionId) {
+          const sid = state.uploadSessionId;
+          api('/api/upload/session/' + encodeURIComponent(sid) + '/cancel', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+          }).catch(() => {});
+          state.uploadSessionId = null;
+        }
+        if (state.uploadAbort) {
+          try { state.uploadAbort.abort(); } catch (_) { /* noop */ }
+        }
       }
       return;
     }
