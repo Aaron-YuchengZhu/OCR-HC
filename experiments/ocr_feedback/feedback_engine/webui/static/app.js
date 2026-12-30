@@ -1091,9 +1091,20 @@
     showBatchesError('');
     showReviewError('');
     showMessage('');
-    const title = info ? `${info.source_table || info.source_dir || ''} · ${batchId}` : batchId;
-    els.batchTitle.textContent = title;
-    els.batchSubtitle.textContent = title;
+    const fullName = info ? (info.source_table || info.source_dir || '') : '';
+    const shortName = simplifyTableName(fullName);
+    const headText = shortName ? `${shortName} · ${batchId}` : batchId;
+    els.batchTitle.textContent = headText;
+    els.batchTitle.title = fullName ? `${fullName}\n${batchId}` : batchId;
+    els.batchSubtitle.textContent = headText;
+    els.batchSubtitle.title = els.batchTitle.title;
+    const fmtTag = document.getElementById('batchFmtTag');
+    if (fmtTag) {
+      const fmt = info && info.source_format === 'pdf' ? 'pdf'
+        : info && info.source_format === 'mixed' ? 'jpg+pdf' : 'jpg';
+      fmtTag.textContent = fmt;
+      showEl(fmtTag, !!info);
+    }
     syncNav('review');
     // 先把字典真值拉齐再渲染列表：否则 prefillFor 无法判断候选值是否落在闭集内，
     // 会把必然被拦死的记忆候选自动填进复核框。
