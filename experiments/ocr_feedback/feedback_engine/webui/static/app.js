@@ -39,6 +39,7 @@
     uploadPaused: false,
     uploadCancelled: false,
     uploadEstimate: null,
+    uploadAbort: null,
     batchBusy: false,
     fieldFilter: '',
     fieldCounts: {},
@@ -634,7 +635,7 @@
     }
     return names;
   }
-  function renderUpFileList() {
+  function renderUpFileList(statusByIndex = null) {
     if (!els.upFileList) return;
     els.upFileList.textContent = '';
     const files = state.uploadFiles || [];
@@ -647,10 +648,16 @@
       nm.title = f.name;
       const tag = document.createElement('span');
       const isDup = existing.has(f.name);
-      tag.className = 'file-tag' + (isDup ? ' dup' : '');
-      tag.textContent = isDup ? '同名批次已存在' : `${Math.max(1, Math.round((f.size || 0) / 1024))} KB`;
+      const st = statusByIndex ? statusByIndex.get(f.name) : null;
+      tag.className = 'file-tag' + (isDup ? ' dup' : '')
+        + (st === 'sent' ? ' sent' : st === 'sending' ? ' active' : '');
+      if (st === 'sent') tag.textContent = '已提交';
+      else if (st === 'sending') tag.textContent = '提交中…';
+      else tag.textContent = isDup ? '同名批次已存在' : `${Math.max(1, Math.round((f.size || 0) / 1024))} KB`;
       li.appendChild(nm);
       li.appendChild(tag);
+      if (st === 'sent') li.classList.add('sent');
+      else if (st === 'sending') li.classList.add('sending');
       els.upFileList.appendChild(li);
     }
   }
@@ -738,6 +745,7 @@
     state.uploadEstimate = est;
     state.uploadPaused = false;
     state.uploadCancelled = false;
+    state.uploadAbort = new AbortController();
     els.upSubmitBtn.disabled = true;
     els.upSubmitBtn.setAttribute('aria-busy', 'true');
     try {
@@ -746,12 +754,17 @@
       setUploadProgress(6, `读取 ${est.count} 个文件（共 ${mb} MB）… 预计约 ${fmtDuration(uploadEtaSeconds(est, 0, 0))}`, '0%');
       uploadControls(true, false);
       const files = [];
+      const upStatus = new Map();
       for (let i = 0; i < imageFiles.length; i += 1) {
         while (state.uploadPaused && !state.uploadCancelled) {
           await new Promise((r) => setTimeout(r, 200));
         }
         if (state.uploadCancelled) throw new Error('已取消上传');
+        upStatus.set(imageFiles[i].name, 'sending');
+        renderUpFileList(upStatus);
         files.push({ name: imageFiles[i].name, data_b64: await fileToBase64(imageFiles[i]) });
+        upStatus.set(imageFiles[i].name, 'sent');
+        renderUpFileList(upStatus);
         setUploadProgress(
           6 + Math.round((10 * (i + 1)) / imageFiles.length),
           `读取文件（${i + 1}/${imageFiles.length}）…`,
@@ -768,6 +781,7 @@
           golden: goldenPayload,
           run_vlm: !!els.upVlmToggle.checked,
         }),
+        signal: state.uploadAbort ? state.uploadAbort.signal : undefined,
       });
       const jobId = payload.data && payload.data.job_id;
       if (!jobId) throw new Error('服务端未返回 job_id');
@@ -788,6 +802,7 @@
       state.uploadPaused = false;
       state.uploadCancelled = false;
       state.uploadEstimate = null;
+      state.uploadAbort = null;
       uploadControls(false, false);
       setUploadProgress(null);
       els.upSubmitBtn.disabled = false;
@@ -819,15 +834,22 @@
     return Math.max(0, Math.round(baseline * (1 - frac)));
   }
   async function uploadAction(action) {
+    state.uploadPaused = action === 'pause';
+    if (action === 'cancel') state.uploadCancelled = true;
+    uploadControls(true, action === 'pause');
+    if (action === 'cancel') setUpStatus('正在取消上传…', 'loading');
     const id = state.uploadJobId;
-    if (!id) return;
+    if (!id) {
+      // 大请求体还在传输中：直接中断连接，服务端不会建任务
+      if (action === 'cancel' && state.uploadAbort) {
+        try { state.uploadAbort.abort(); } catch (_) { /* noop */ }
+      }
+      return;
+    }
     try {
       await api(`/api/upload/${encodeURIComponent(id)}/${action}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       });
-      state.uploadPaused = action === 'pause';
-      if (action === 'cancel') state.uploadCancelled = true;
-      uploadControls(true, action === 'pause');
       if (action === 'cancel') setUpStatus('正在取消上传…', 'loading');
     } catch (err) {
       setUpStatus('操作失败：' + formatApiError(err), 'error');

@@ -937,6 +937,21 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         self._send(200, abs_path.read_bytes(), ctype, {"Cache-Control": "private, max-age=3600"})
 
     # -- POST --------------------------------------------------------------
+    def _read_body_with_early_pause(self, length: int) -> bytes:
+        """分块读大请求体；客户端若已发取消标记/早停，尽快放弃剩余字节。"""
+        chunks = []
+        remaining = length
+        while remaining > 0:
+            chunk = self.rfile.read(min(262144, remaining))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+            with _UPLOAD_JOBS_LOCK:
+                if any(j.get("early_cancel") for j in _UPLOAD_JOBS.values()):
+                    raise FeedbackError("UPLOAD_CANCELLED", "上传已取消")
+        return b"".join(chunks)
+
     def _read_json_body(self, max_bytes: int = MAX_BODY) -> dict:
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -946,7 +961,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             raise FeedbackError("VALIDATION_ERROR", "请求体为空", {})
         if length > max_bytes:
             raise FeedbackError("VALIDATION_ERROR", "请求体过大", {"length": length})
-        raw = self.rfile.read(length)
+        raw = self._read_body_with_early_pause(length) if length > 4_000_000 else self.rfile.read(length)
         try:
             obj = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
