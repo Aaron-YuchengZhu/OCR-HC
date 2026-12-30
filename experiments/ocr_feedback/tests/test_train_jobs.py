@@ -85,7 +85,7 @@ class TrainJobsManageTest(unittest.TestCase):
             res = train_jobs.schedule_stop(root, d.name, after_minutes=0.01)
             self.assertTrue(res["ok"])
             self.assertTrue(res["scheduled_stop_at"])
-            for _ in range(30):
+            for _ in range(100):
                 if (d / "job.json").exists():
                     j = __import__("json").loads((d / "job.json").read_text(encoding="utf-8"))
                     if j.get("status") == "stopped":

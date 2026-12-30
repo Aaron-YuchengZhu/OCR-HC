@@ -341,7 +341,7 @@ def create_job(root: Path, params: dict | None = None) -> dict:
     return job
 
 
-def stop_job(root: Path, job_id: str) -> dict:
+def stop_job(root: Path, job_id: str, *, reason: str = "已手动停止") -> dict:
     job_dir = _job_dir(root, job_id)
     job = _load_job(job_dir)
     if job is None:
@@ -362,7 +362,7 @@ def stop_job(root: Path, job_id: str) -> dict:
             killed = False
     job["status"] = "stopped"
     job["finished_at"] = _now()
-    job["message"] = "已手动停止"
+    job["message"] = reason
     job.pop("scheduled_stop_at", None)
     _write_json(job_dir / "job.json", job)
     _cancel_timer(job_id)
@@ -383,13 +383,7 @@ def _cancel_timer(job_id: str) -> None:
 def _scheduled_stop_worker(root_str: str, job_id: str) -> None:
     _cancel_timer(job_id)
     try:
-        stop_job(Path(root_str), job_id)
-        job_dir = _job_dir(Path(root_str), job_id)
-        job = _read_json(job_dir / "job.json")
-        if isinstance(job, dict):
-            job["status"] = "stopped"
-            job["message"] = "已定时结束"
-            _write_json(job_dir / "job.json", job)
+        stop_job(Path(root_str), job_id, reason="已定时结束")
     except Exception:  # noqa: BLE001 - 定时线程不得拖垮服务
         pass
 

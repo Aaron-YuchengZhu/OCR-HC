@@ -1028,15 +1028,18 @@
     const rejected = Number(s.rejected || 0);
     const cancelled = Number(s.cancelled || 0);
     const decided = Number(s.decided || 0);
-    const pct = (n) => (total > 0 ? `${(100 * n) / total}%` : '0%');
+    // 舍弃（cancelled）的记录不进核对分母，避免「已核对完却仍显示没满」
+    const active = Math.max(0, total - cancelled);
+    const pct = (n) => (active > 0 ? `${(100 * n) / active}%` : '0%');
     els.segConfirmed.style.width = pct(confirmed);
     els.segCorrected.style.width = pct(corrected);
     els.segKeep.style.width = pct(keep);
     els.segRejected.style.width = pct(rejected);
     els.segPending.style.width = pct(pendingWork);
-    els.progressText.textContent = deferred
-      ? `总 ${total} · 已决策 ${decided} · 待核对 ${pendingWork} · 暂存待定 ${deferred}`
-      : `总 ${total} · 已决策 ${decided} · 待核对 ${pending}`;
+    els.progressText.textContent =
+      `总 ${active} · 已核对 ${decided} · 待核对 ${pendingWork}`
+      + (deferred ? ` · 暂存待定 ${deferred}` : '')
+      + (cancelled ? ` · 已舍弃 ${cancelled}` : '');
 
     els.progressLegend.textContent = '';
     const legend = [
@@ -1044,9 +1047,9 @@
       ['confirmed', '已确认', confirmed],
       ['corrected', '已修正', corrected],
       ['keep', '保留原值', keep],
-      ['rejected', '已拒绝', rejected],
     ];
-    if (cancelled) legend.push(['cancelled', '已取消', cancelled]);
+    if (rejected) legend.push(['rejected', '已拒绝', rejected]);
+    if (cancelled) legend.push(['cancelled', '已舍弃', cancelled]);
     for (const [cls, label, count] of legend) {
       const item = document.createElement('span');
       item.className = 'legend-item';
@@ -1100,9 +1103,9 @@
     // 读屏进度：已决策 / 总数
     if (els.progressBar) {
       els.progressBar.setAttribute('aria-valuemin', '0');
-      els.progressBar.setAttribute('aria-valuemax', String(total));
+      els.progressBar.setAttribute('aria-valuemax', String(active));
       els.progressBar.setAttribute('aria-valuenow', String(decided));
-      els.progressBar.setAttribute('aria-label', `核对进度：已决策 ${decided} / ${total}，待核对 ${pending}`);
+      els.progressBar.setAttribute('aria-label', `核对进度：已核对 ${decided} / ${active}，待核对 ${pendingWork}，已舍弃 ${cancelled}`);
     }
   }
 
