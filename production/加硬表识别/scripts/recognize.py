@@ -113,9 +113,97 @@ def fix_lines(xs, exp=EXPECT_COLS):
     return xs, add, drop
 
 
+# ---------- GPU (CUDA EP) 可选加速 ----------
+# 5070 Ti (Blackwell) 需要 CUDA 13 运行库: pip 装 nvidia-cuda-runtime / nvidia-cublas /
+# nvidia-cudnn-cu13 等(新命名不带 cu12/13 后缀, cudnn 仍叫 nvidia-cudnn-cu13),
+# onnxruntime-gpu>=1.32。OCR_USE_GPU=1 强制开 0 强制关, 默认自动探测+真实冒烟验证。
+_GPU_VERDICT: bool | None = None
+
+
+def _nvidia_dll_dirs():
+    """pip nvidia-* 包里的 DLL 目录 (cudart/cublas/cudnn/...), 供 CUDA EP 动态加载。
+
+    新命名包 (nvidia-cuda-runtime 等) 装在 nvidia/cu13/bin/x86_64/ 下,
+    cudnn 等旧命名在 nvidia/*/bin/ 下。ORT 加载 provider 只认 PATH,
+    add_dll_directory 不生效, 所以调用方要把这些目录并进 PATH。
+    """
+    import glob as _glob
+    import site
+    dirs = []
+    for sp in list(getattr(site, "getsitepackages", lambda: [])()):
+        dirs.extend(_glob.glob(os.path.join(sp, "nvidia", "*", "bin")))
+        dirs.extend(_glob.glob(os.path.join(sp, "nvidia", "*", "bin", "x86_64")))
+    return dirs
+
+
+def _cuda_smoke_ok():
+    """真实验证 CUDA EP: 建会话必须以 CUDAExecutionProvider 为首选, 并跑一次加法。"""
+    try:
+        import onnx as _onnx
+        import onnxruntime as _ort
+        from onnx import TensorProto as _TP, helper as _helper
+        node = _helper.make_node("Add", ["X", "W"], ["Y"])
+        graph = _helper.make_graph(
+            [node], "smoke",
+            [_helper.make_tensor_value_info("X", _TP.FLOAT, [1, 4]),
+             _helper.make_tensor_value_info("W", _TP.FLOAT, [1, 4])],
+            [_helper.make_tensor_value_info("Y", _TP.FLOAT, [1, 4])])
+        model = _helper.make_model(graph, opset_imports=[_helper.make_opsetid("", 13)])
+        sess = _ort.InferenceSession(model.SerializeToString(),
+                                     providers=["CUDAExecutionProvider",
+                                                "CPUExecutionProvider"])
+        if "CUDAExecutionProvider" not in sess.get_providers():
+            return False
+        out = sess.run(None, {"X": np.ones((1, 4), np.float32),
+                              "W": np.ones((1, 4), np.float32)})[0]
+        return np.allclose(out, 2.0)
+    except Exception:
+        return False
+
+
+def _gpu_enabled() -> bool:
+    """OCR_USE_GPU=1 强制开, 0 强制关; 默认探测 CUDA EP 并冒烟验证, 结果缓存一次。"""
+    global _GPU_VERDICT
+    if _GPU_VERDICT is not None:
+        return _GPU_VERDICT
+    flag = os.environ.get("OCR_USE_GPU", "1").strip().lower()
+    if flag in ("0", "false", "off", "no"):
+        _GPU_VERDICT = False
+        return False
+    try:
+        import onnxruntime as _ort
+        ok = "CUDAExecutionProvider" in _ort.get_available_providers()
+    except Exception:
+        ok = False
+    if ok:
+        dll_dirs = _nvidia_dll_dirs()
+        for d in dll_dirs:
+            try:
+                os.add_dll_directory(d)
+            except OSError:
+                pass
+        os.environ["PATH"] = ";".join(dll_dirs) + ";" + os.environ["PATH"]
+        ok = _cuda_smoke_ok()
+        print(f"[recognize] GPU 加速: {'开启 (CUDA EP 冒烟通过)' if ok else 'CUDA EP 冒烟失败, 回退 CPU'}")
+    else:
+        print("[recognize] GPU 加速: 未检测到 CUDAExecutionProvider, 使用 CPU")
+    _GPU_VERDICT = ok
+    return ok
+
+
+def _ocr_params(extra=None):
+    """RapidOCR 通用参数; GPU 可用时给 onnxruntime 引擎加 use_cuda。"""
+    params = {"Global.log_level": "error"}
+    if extra:
+        params.update(extra)
+    if _gpu_enabled():
+        params["EngineConfig.onnxruntime.use_cuda"] = True
+    return params
+
+
 def load_rec():
-    return RapidOCR(params={"Global.use_det": False, "Global.use_cls": False,
-                            "Global.use_rec": True, "Global.log_level": "error"})
+    return RapidOCR(params=_ocr_params({"Global.use_det": False, "Global.use_cls": False,
+                                        "Global.use_rec": True}))
 
 
 def _views(crop):
@@ -838,7 +926,7 @@ def _anchor_detector():
     """延迟创建带 det 的 OCR（load_rec 只跑 rec，detect_col_shift 需要 det）。"""
     global _ANCHOR_DET
     if _ANCHOR_DET is None:
-        _ANCHOR_DET = RapidOCR(params={"Global.log_level": "error"})
+        _ANCHOR_DET = RapidOCR(params=_ocr_params())
     return _ANCHOR_DET
 
 
@@ -1840,7 +1928,7 @@ def run(src, out):
 
     rec = load_rec()
     cats = load_abbr()
-    page_det = RapidOCR(params={"Global.log_level": "error"})
+    page_det = RapidOCR(params=_ocr_params())
     data = {"hard": [], "daily": [], "summary": []}
 
     for f in sorted(glob.glob(os.path.join(src, "加硬生产记录表", "*.jpg"))):
