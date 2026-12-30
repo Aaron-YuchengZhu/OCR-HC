@@ -20,6 +20,7 @@ import base64
 import csv
 import io
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -1047,6 +1048,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_record_bbox(body)
             if parts == ["api", "record", "reject-row"]:
                 return self._handle_record_reject_row(body)
+            if parts == ["api", "record", "vlm-opinion"]:
+                return self._handle_record_vlm_opinion(body)
             if parts == ["api", "record", "flag"]:
                 return self._handle_record_flag(body)
             if parts == ["api", "upload"]:
@@ -1541,6 +1544,80 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             "auto_rejected": auto_rejected,
             "engine_error": engine_error,
         })
+
+    def _handle_record_vlm_opinion(self, body: dict):
+        """按需对单格跑一次 VLM，写入 suggested_candidates（不受 TARGET_FLAGS 限制）。"""
+        import cv2
+
+        record_id = body.get("record_id")
+        if not isinstance(record_id, str) or not record_id.strip():
+            raise FeedbackError("VALIDATION_ERROR", "record_id 必须是非空字符串", {"path": "record_id"})
+        con = _open_read(self._store())
+        try:
+            row = con.execute(
+                """SELECT r.*, i.kind AS image_kind
+                   FROM review_records r JOIN images i ON i.image_id=r.image_id
+                   WHERE r.record_id=?""",
+                (record_id,),
+            ).fetchone()
+        finally:
+            con.close()
+        if row is None:
+            raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{record_id}")
+        if row["review_status"] != "pending":
+            raise FeedbackError("VALIDATION_ERROR", "仅待核对格可按需跑 VLM")
+        geom = self._geometry()
+        grids = geom._get_grids()
+        bbox = _parse_bbox(row["bbox"])
+        if bbox is not None:
+            img = grids._image(row["image_path"])
+        elif geom.allow_grid_fallback:
+            img, bbox, reason = grids.locate(row["image_path"], row["image_kind"],
+                                             row["grid_row"], row["grid_col"])
+            if reason is not None or bbox is None:
+                raise FeedbackError("BBOX_ERROR", f"无法定位当前格：{reason}", {"reason": reason})
+        else:
+            raise FeedbackError("BBOX_ERROR", "当前格无权威坐标，无法跑 VLM")
+        x0, y0, x1, y1 = [int(v) for v in bbox]
+        crop = img[y0:y1, x0:x1]
+        if crop.shape[0] < 90:
+            scale = 2 if crop.shape[0] < 55 else 1.5
+            crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        ok, buf = cv2.imencode(".jpg", crop)
+        if not ok:
+            raise FeedbackError("BBOX_ERROR", "裁图编码失败")
+        from .. import vlm as vlm_mod  # noqa: PLC0415
+        try:
+            api_key = vlm_mod.get_api_key(self._root())
+            model = os.environ.get("VLM_MODEL") or vlm_mod.DEFAULT_MODEL
+            prompt = vlm_mod._build_prompt(row["field_name"], row["field_type"],
+                                           int(row["grid_row"]), row["image_kind"])
+            messages = [{"role": "user", "content": [
+                {"type": "image_url",
+                 "image_url": {"url": vlm_mod.encode_image_bytes(buf.tobytes(), "image/jpeg")}},
+                {"type": "text", "text": prompt},
+            ]}]
+            res = vlm_mod.chat(model, messages, api_key, max_tokens=2048)
+            raw_val = vlm_mod._parse_opinion(res["content"], row["field_name"])
+            val = (vlm_mod._normalize_number_text(raw_val, grids.mod())
+                   if row["field_type"] == "number" else raw_val)
+        except vlm_mod.VlmCallError as exc:
+            raise FeedbackError("VLM_CALL_FAILED", str(exc)) from exc
+        if val is None:
+            raise FeedbackError("VLM_NON_NUMERIC", f"VLM 返回无法解析为数字：{raw_val!r}")
+        source = vlm_mod.candidate_source(model)
+        candidate = {"value": str(val), "reason": f"VLM {model} 单格判读候选", "source": source}
+        _, new_list = vlm_mod._merge_candidate(row["suggested_candidates"], source, candidate)
+        with _WRITE_LOCK:
+            wcon = _open_write(self._store())
+            try:
+                wcon.execute(
+                    "UPDATE review_records SET suggested_candidates=? WHERE record_id=? AND review_status='pending'",
+                    (vlm_mod._canonical(new_list), record_id),
+                )
+            finally:
+                wcon.close()
+        self._ok({"record_id": record_id, "value": str(val), "candidates": new_list})
 
     def _evidence_bbox_for(self, row) -> list[int] | None:
         """从批次 evidence（ocr_evidence.json）取该记录的提取期原始 bbox。

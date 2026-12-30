@@ -1115,7 +1115,8 @@
     const decided = Boolean(state.current && state.current.review_status && state.current.review_status !== 'pending');
     const isDeferred = Boolean(state.current && state.current.deferred);
     for (const btn of [els.confirmBtn, els.discardBtn,
-                       document.getElementById('rejectRowBtn')]) {
+                       document.getElementById('rejectRowBtn'),
+                       document.getElementById('vlmOpinionBtn')]) {
       if (btn) btn.disabled = disabled;
     }
     // 同一个按钮两用：普通 pending → 「暂存」；暂存区里的记录 → 「退回待核对」
@@ -2836,6 +2837,25 @@
   if (rejectRowBtn) rejectRowBtn.addEventListener('click', () =>
     rowOp('/api/record/reject-row', { reason: '拆表废行，人工舍弃' }, '舍弃本行',
       (d) => `已舍弃本行 ${d.rejected || 0} 格（留审计，可撤销）`));
+  const vlmOpinionBtn = document.getElementById('vlmOpinionBtn');
+  if (vlmOpinionBtn) vlmOpinionBtn.addEventListener('click', async () => {
+    if (state.busy || !state.current) return;
+    setBusy(true);
+    try {
+      setWait('VLM 判读中…', null, true);
+      const d = (await api('/api/record/vlm-opinion', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record_id: state.current.record_id }),
+      })).data || {};
+      showMessage(`VLM 候选：${d.value === '' ? '（空）' : d.value}`, 'ok');
+      await refreshBatch({ resetIndex: false });
+    } catch (err) {
+      showMessage('VLM 判读失败：' + formatApiError(err), 'warn');
+    } finally {
+      setWait('');
+      setBusy(false);
+    }
+  });
   if (els.workflowHelpBtn && els.workflowHelp) {
     els.workflowHelpBtn.addEventListener('click', () => {
       const open = els.workflowHelp.classList.contains('hidden');

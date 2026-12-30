@@ -520,6 +520,37 @@ class TestRowOps(WebuiBase):
         self.assertTrue(all(x[0] == "rejected" for x in got))
 
 
+class TestVlmOpinionOnDemand(WebuiBase):
+    def test_high_confidence_cell_can_get_vlm_candidate(self):
+        """高置信度且无 TARGET_FLAGS 的格也能按需触发 VLM 单格判读。"""
+        from unittest import mock
+        import cv2
+        from feedback_engine import vlm as vlm_mod
+
+        rec = self.ev["records"][2]
+        self.assertEqual(rec["business_rule_flags"], [])
+        rid = self.con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND field_name=? LIMIT 1",
+            (self.batch_id, rec["field_name"]),
+        ).fetchone()[0]
+        _, _, port = self._start_server()
+
+        buf = type("B", (), {"tobytes": lambda self: b"\xff\xd8\xff\xd9"})()
+        with mock.patch.object(cv2, "resize", side_effect=lambda im, *a, **k: im), \
+             mock.patch.object(cv2, "imencode", return_value=(True, buf)), \
+             mock.patch.object(vlm_mod, "get_api_key", return_value="fake-key"), \
+             mock.patch.object(vlm_mod, "encode_image_bytes", return_value="data:image/jpeg;base64,AA"), \
+             mock.patch.object(vlm_mod, "_parse_opinion", return_value="PSH-H7"), \
+             mock.patch.object(vlm_mod, "chat", return_value={"content": "{}"}):
+            st, _, _, obj = self._request(port, "POST", "/api/record/vlm-opinion", {"record_id": rid})
+        self.assertEqual(st, 200, obj)
+        self.assertEqual(obj["data"]["value"], "PSH-H7")
+        cands = json.loads(self.con.execute(
+            "SELECT suggested_candidates FROM review_records WHERE record_id=?", (rid,)
+        ).fetchone()[0])
+        self.assertTrue(any(c.get("value") == "PSH-H7" for c in cands))
+
+
 class TestInnerRecheckAutoVoid(unittest.TestCase):
     def test_empty_inner_recheck_auto_rejects(self):
         from unittest import mock
