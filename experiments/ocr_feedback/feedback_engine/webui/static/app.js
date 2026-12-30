@@ -627,7 +627,7 @@
     }
   }
   function setUploadFiles(fileList) {
-    state.uploadFiles = Array.from(fileList || []).filter((f) => /\.(jpe?g)$/i.test(f.name || ''));
+    state.uploadFiles = Array.from(fileList || []).filter((f) => /\.(jpe?g|pdf)$/i.test(f.name || ''));
     renderUpFileList();
     // 按文件名自动选表类型（选错类型会把表1 当日报表跑，整张对不齐）
     const guesses = new Set(state.uploadFiles.map((f) => guessCategoryByName(f.name)).filter(Boolean));
@@ -671,7 +671,7 @@
     const imageFiles = (state.uploadFiles && state.uploadFiles.length)
       ? state.uploadFiles : Array.from(els.upImages.files || []);
     if (!imageFiles.length) {
-      setUpStatus('请选择至少一张 .jpg 表照片', 'error');
+      setUpStatus('请选择至少一张 .jpg 表照片或 .pdf 扫描件', 'error');
       return;
     }
     const useGolden = !!els.upGoldenToggle.checked;
@@ -706,13 +706,13 @@
     els.upSubmitBtn.setAttribute('aria-busy', 'true');
     try {
       setUpStatus('');
-      setUploadProgress(6, '读取图片文件…', `0 / ${imageFiles.length}`);
+      setUploadProgress(6, '读取文件…', `0 / ${imageFiles.length}`);
       const files = [];
       for (let i = 0; i < imageFiles.length; i += 1) {
         files.push({ name: imageFiles[i].name, data_b64: await fileToBase64(imageFiles[i]) });
-        setUploadProgress(6 + Math.round((10 * (i + 1)) / imageFiles.length), '读取图片文件…', `${i + 1} / ${imageFiles.length}`);
+        setUploadProgress(6 + Math.round((10 * (i + 1)) / imageFiles.length), '读取文件…', `${i + 1} / ${imageFiles.length}`);
       }
-      setUploadProgress(18, `上传中（${files.length} 张图，识别在后台进行）…`, `${files.length} 张`);
+      setUploadProgress(18, `上传中（${files.length} 个文件，识别在后台进行）…`, `${files.length} 个`);
       const payload = await api('/api/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

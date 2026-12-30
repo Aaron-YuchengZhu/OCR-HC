@@ -567,3 +567,21 @@ class TestInnerRecheckAutoVoid(unittest.TestCase):
         self.assertTrue(obj["data"]["auto_rejected"])
         status = con.execute("SELECT review_status FROM review_records WHERE record_id=?", (rid,)).fetchone()[0]
         self.assertEqual(status, "rejected")
+
+
+class TestPdfRender(unittest.TestCase):
+    def test_pdf_to_jpegs_multi_page(self):
+        import pymupdf
+        doc = pymupdf.open()
+        for _ in range(2):
+            p = doc.new_page(width=842, height=595)
+            p.insert_text((72, 72), "OCR-HC")
+        raw = doc.tobytes()
+        doc.close()
+        with tempfile.TemporaryDirectory() as td:
+            out = webui_server.FeedbackWebHandler._pdf_to_jpegs(
+                None, raw, "scan", Path(td), dpi=150
+            )
+            self.assertEqual(len(out), 2)
+            self.assertTrue(all(p.is_file() and p.stat().st_size > 100 for p in out))
+            self.assertEqual([p.name for p in out], ["scan_p1.jpg", "scan_p2.jpg"])

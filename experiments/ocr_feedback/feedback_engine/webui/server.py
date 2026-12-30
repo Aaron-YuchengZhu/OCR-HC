@@ -1864,6 +1864,26 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         })
 
     # -- 上传新表（识别 → 入库 → 可选 VLM / golden 整表标注） ----------------
+    def _pdf_to_jpegs(self, raw: bytes, stem: str, out_dir: Path, *, dpi: int = 300) -> list[Path]:
+        """把扫描 PDF 逐页渲染为 JPEG，供既有图片 OCR/标注链路直接使用。"""
+        import pymupdf  # noqa: PLC0415 - 仅在上传 PDF 时惰性加载
+
+        mat = pymupdf.Matrix(dpi / 72.0, dpi / 72.0)
+        out: list[Path] = []
+        with pymupdf.open(stream=raw, filetype="pdf") as doc:
+            multi = doc.page_count > 1
+            for i, page in enumerate(doc, 1):
+                pix = page.get_pixmap(matrix=mat, colorspace=pymupdf.csRGB, alpha=False)
+                name = f"{stem}_p{i}.jpg" if multi else f"{stem}.jpg"
+                p = out_dir / name
+                k = 1
+                while p.exists():
+                    p = out_dir / f"{p.stem}_{k}.jpg"
+                    k += 1
+                pix.save(str(p), jpg_quality=95)
+                out.append(p)
+        return out
+
     def _handle_upload(self, body: dict):
         category = body.get("category")
         if category not in UPLOAD_CATEGORIES:
@@ -1925,10 +1945,14 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             cat_dir = base / UPLOAD_CATEGORIES[category]
             cat_dir.mkdir(parents=True, exist_ok=True)
             saved = []
+            try:
+                pdf_dpi = max(150, min(600, int(body.get("pdf_dpi") or 300)))
+            except (TypeError, ValueError):
+                pdf_dpi = 300
             for f in body.get("files") or []:
                 name = str(f.get("name") or "image.jpg")
                 name = _SAFE_NAME_RE.sub("_", name) or "image.jpg"
-                if not name.lower().endswith((".jpg", ".jpeg")):
+                if not name.lower().endswith((".jpg", ".jpeg", ".pdf")):
                     name += ".jpg"
                 if name.lower().endswith(".jpeg"):
                     name = name[:-5] + ".jpg"
@@ -1941,8 +1965,15 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     raise FeedbackError("VALIDATION_ERROR", f"base64 解码失败：{name}（{exc}）", {"name": name}) from exc
                 if not raw:
                     raise FeedbackError("VALIDATION_ERROR", f"文件为空：{name}", {"name": name})
+                stem = Path(name).stem
+                if name.lower().endswith(".pdf") or raw[:4] == b"%PDF":
+                    set_stage("save", f"渲染 PDF（{pdf_dpi} DPI）：{name}…")
+                    out_imgs = self._pdf_to_jpegs(raw, stem, cat_dir, dpi=pdf_dpi)
+                    if not out_imgs:
+                        raise FeedbackError("VALIDATION_ERROR", f"PDF 无可渲染页面：{name}", {"name": name})
+                    saved.extend(out_imgs)
+                    continue
                 p = cat_dir / name
-                stem = p.stem
                 k = 1
                 while p.exists():
                     p = cat_dir / f"{stem}_{k}.jpg"
@@ -1950,7 +1981,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 p.write_bytes(raw)
                 saved.append(p)
             if not saved:
-                raise FeedbackError("VALIDATION_ERROR", "没有可保存的 .jpg 图片", {})
+                raise FeedbackError("VALIDATION_ERROR", "没有可保存的 .jpg 图片或 PDF 页面", {})
             job["files"] = [s.relative_to(root).as_posix() for s in saved]
 
             # 2) OCR 识别 + 证据入库（evidence sha 幂等）
