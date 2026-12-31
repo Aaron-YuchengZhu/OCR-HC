@@ -164,6 +164,15 @@ def build_records(extractions: list[dict], mod, root: Path, geom: dict | None = 
                         "reason": "备注噪声只取数字",
                         "source": "rule:number_extract",
                     })
+                # 订单编号扁长框候选：手写订单名长、常写出格压到右侧「镜片种类」列，
+                # 生产端额外跑了横跨两列的扁长 OCR，作为候选供复核一键采纳。
+                wide_text = str(cell.get("wide_text") or "").strip()
+                if field == "订单编号" and wide_text and wide_text != text.strip() and len(wide_text) > len(text.strip()):
+                    candidates.append({
+                        "value": wide_text,
+                        "reason": "订单编号扁长框（含右侧镜片种类区域）",
+                        "source": "rule:order_wide",
+                    })
                 # 键用 (表类型, 相对路径, 保留行号)，避免不同类别同名图片互相覆盖坐标
                 g = geom.get((ex["kind"], image_rel, int(row["row"]))) or {}
                 bbox = (g.get("boxes") or {}).get(field)

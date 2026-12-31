@@ -178,6 +178,17 @@ def _parse_bbox(raw) -> list[int] | None:
         return None
 
 
+def _order_wide_bbox(bbox, width_limit: int | None = None) -> list[int]:
+    """订单编号扁长框：标准格向右多读约一列（覆盖右侧镜片种类区域），以读到完整长订单名。
+
+    不改变落库 bbox（仍是真实格线），只用于裁图重检 / VLM 判读；列结构保持独立。
+    """
+    x0, y0, x1, y1 = [int(v) for v in bbox]
+    pad = min(320, max(120, int(round((x1 - x0) * 1.0))))
+    x1 = min(width_limit, x1 + pad) if width_limit is not None else x1 + pad
+    return [x0, y0, x1, y1]
+
+
 class GeometryProvider:
     """Resolve grid bboxes for records; heavy OCR imports stay lazy."""
 
@@ -1652,7 +1663,13 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         x0, y0, x1, y1 = [int(v) for v in bbox]
         w, h = x1 - x0, y1 - y0
         is_furnace = row["field_name"] == "炉号"
-        if is_furnace:
+        is_order = row["field_name"] == "订单编号"
+        if is_order:
+            # 订单编号扁长框：纵向仍内缩去框线，横向向右多读一列覆盖镜片种类区域
+            dy = max(2, int(round(h * inset)))
+            wx0, _, wx1, _ = _order_wide_bbox(bbox, img.shape[1])
+            inner = [wx0, y0 + dy, wx1, y1 - dy]
+        elif is_furnace:
             # 炉号手写可能写出格子：横向略微外扩多读一点，纵向仍内缩去框线
             pad_x = min(18, max(6, int(round(w * 0.10))))
             dy = max(2, int(round(h * inset)))
@@ -1707,7 +1724,14 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 r"^(?:-?\d+(?:\.\d+)?|\d+(?:\.{1,}|氵|シ|：|;|；|。)|\.+|0[^\d.]*|NA|[-－—/\\]+)$",
                 re.IGNORECASE,
             )
-            if is_furnace:
+            if is_order:
+                # 订单编号是非闭集标识符：扁长框读到的文本直接作为候选，交人工/字典判断
+                cands = [
+                    {"value": str(t).strip(), "score": round(float(s), 3)}
+                    for t, s in zip(txts, scores)
+                    if str(t).strip() and len(str(t).strip()) <= 120
+                ]
+            elif is_furnace:
                 # 炉号候选：归一化分隔符（点/逗号 → 「、」），保留数字段供人工判断
                 cands = []
                 for t, s in zip(txts, scores):
@@ -1775,6 +1799,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         if row["field_name"] == "炉号":
             pad_x = min(18, max(6, int(round((x1 - x0) * 0.10))))
             x0, x1 = max(0, x0 - pad_x), min(img.shape[1], x1 + pad_x)
+        elif row["field_name"] == "订单编号":
+            x0, _, x1, _ = _order_wide_bbox(bbox, img.shape[1])
         crop = img[y0:y1, x0:x1]
         if crop.shape[0] < 90:
             scale = 2 if crop.shape[0] < 55 else 1.5

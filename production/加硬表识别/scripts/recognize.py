@@ -1184,8 +1184,18 @@ def dr_extract(path, rec, use_anchors=True):
             num = parse_number(t) if cols[logical] in nums else None
             if cols[logical] in nums and num is None and not re.search(r"\d", t):
                 num, agree = None, False
-            cells[cols[logical]] = {"text": t, "conf": round(s, 3),
-                                    "agree": agree, "num": num}
+            cell_rec = {"text": t, "conf": round(s, 3), "agree": agree, "num": num}
+            if cols[logical] == "订单编号" and j + 2 < len(xs):
+                # 订单编号手写普遍偏长、跨出本格压到右侧「镜片种类」列：
+                # 额外跑一条横向扁长框（订单编号 + 镜片种类）OCR，结果只作宽框候选，
+                # 不覆盖标准 text（保列结构、审计 bbox 与 Golden 稳定）。
+                wx1 = xs[j + 2] - 3
+                if wx1 - x0 >= 12:
+                    wide = cell_text(rec, img[y0:y1, x0:wx1])
+                    if wide[0]:
+                        cell_rec["wide_text"] = wide[0]
+                        cell_rec["wide_conf"] = round(wide[1], 3)
+            cells[cols[logical]] = cell_rec
         if not cells:
             continue
         # 2026-12-28：表头行（预印列名被读出来，常被 OCR 截断：『检验』『加工』『镀膜』…）

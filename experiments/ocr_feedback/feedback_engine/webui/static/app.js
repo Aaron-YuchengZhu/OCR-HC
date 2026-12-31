@@ -28,6 +28,13 @@
     imageLoaded: false,
     loadToken: 0,
     recheck: null,
+    // 订单编号手写常写出格：裁图/重检/VLM 默认向右多读约一列（覆盖镜片种类区域）
+    orderWideOn: (() => {
+      try {
+        const v = localStorage.getItem('ocrhc_order_wide');
+        return v === null ? true : v === '1';
+      } catch (_) { return true; }
+    })(),
     quickDictTarget: null,
     selected: new Set(),
     dictBucket: 'pending',
@@ -116,6 +123,7 @@
     originalValue: $('originalValue'),
     flagsBox: $('flagsBox'),
     recropBtn: $('recropBtn'),
+    orderWideBtn: $('orderWideBtn'),
     candidatesBox: $('candidatesBox'),
     listRows: $('listRows'),
     flaggedToggle: $('flaggedToggle'),
@@ -1439,7 +1447,7 @@
     '镀膜工号': '字母+数字，OCR 一步准确 + 人工矫正；不进字典',
     '完成检验工号': '数字+字母，数字不重要，只看末尾字母（加硬班组）；不进字典',
     '炉号': '1~20 的数字，用「、」分隔，最多 4 个；或填「无」；不进字典',
-    '订单编号': '按原单照填缩写或全称（cf、kc 直接填写，不做全称映射）；OCR 乱码可实时加字典对照',
+    '订单编号': '按原单照填缩写或全称（cf、kc 直接填写，不做全称映射）；写出格可用扁长框（实线标准格/虚线扩展区）看全，OCR 乱码可实时加字典对照',
     '镜片种类': '屈光度+材质+球面/非+UV++；球=球面基片、球模=球面模块，两类不能混；有直径按写的，无直径默认 75',
     '加工要求': '英文大写缩写（可带颜色/膜层描述，如 蓝膜PSH、凸蓝膜、前蓝后绿）；含数字为歧义字形',
     '备注': '文本，OCR + 人工矫正；不进字典',
@@ -1902,6 +1910,14 @@
     return '';
   }
 
+  function syncOrderWideButton(cur) {
+    if (!els.orderWideBtn) return;
+    showEl(els.orderWideBtn, Boolean(cur && cur.field_name === '订单编号'));
+    els.orderWideBtn.textContent = state.orderWideOn ? '扁长框：开' : '扁长框：关';
+    els.orderWideBtn.setAttribute('aria-pressed', state.orderWideOn ? 'true' : 'false');
+    els.orderWideBtn.classList.toggle('active', state.orderWideOn);
+  }
+
   function clearCurrentMeta() {
     els.fieldName.textContent = '';
     els.rowCol.textContent = '';
@@ -1918,6 +1934,7 @@
     showEl(els.fieldValueError, false);
     showEl(els.quickDictBtn, false);
     showEl(els.quickDictPanel, false);
+    showEl(els.orderWideBtn, false);
     state.recheck = null;
     showEl(els.warningsBox, false);
     els.warningsBox.textContent = '';
@@ -2307,6 +2324,7 @@
       : fieldRuleHint(cur);
     els.fieldRuleHint.classList.toggle('rule-error-text', Boolean(cur.column_rule_error));
     showEl(els.fieldRuleHint, true);
+    syncOrderWideButton(cur);
     closeCandidatePopover();
 
     setMonoValue(els.rawOcr, textOrDash(cur.raw_ocr));
@@ -2560,6 +2578,25 @@
   }
   window.addEventListener('blur', stopNudgeHold);
 
+  // 订单编号扁长框：与服务端 _order_wide_bbox 同口径，落库 bbox 始终是真实标准格线
+  const ORDER_WIDE_KEY = 'ocrhc_order_wide';
+  function orderWideBox(bbox, widthLimit) {
+    const [x0, y0, x1, y1] = bbox.map(Number);
+    const pad = Math.min(320, Math.max(120, Math.round((x1 - x0) * 1.0)));
+    const wx1 = Number.isFinite(widthLimit) && widthLimit > 0
+      ? Math.min(widthLimit, x1 + pad) : x1 + pad;
+    return [x0, y0, Math.max(x1, wx1), y1];
+  }
+  if (els.orderWideBtn) {
+    els.orderWideBtn.addEventListener('click', () => {
+      state.orderWideOn = !state.orderWideOn;
+      try { localStorage.setItem(ORDER_WIDE_KEY, state.orderWideOn ? '1' : '0'); } catch (_) { /* ignore */ }
+      syncOrderWideButton(state.current);
+      updateCrop();
+      if (state.currentInput) state.currentInput.focus({ preventScroll: true });
+    });
+  }
+
   function updateCrop() {
     drawCrop();
   }
@@ -2594,21 +2631,39 @@
       return;
     }
     const [x0, y0, x1, y1] = cur.bbox.map(Number);
-    const w = Math.max(1, Math.round((x1 - x0) * 2));
-    const h = Math.max(1, Math.round((y1 - y0) * 2));
+    const wideOn = cur.field_name === '订单编号' && state.orderWideOn;
+    const [dx0, dy0, dx1, dy1] = wideOn
+      ? orderWideBox([x0, y0, x1, y1], img.naturalWidth)
+      : [x0, y0, x1, y1];
+    const dw = Math.max(1, dx1 - dx0);
+    const dh = Math.max(1, dy1 - dy0);
+    const w = Math.max(1, Math.round(dw * 2));
+    const h = Math.max(1, Math.round(dh * 2));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, w, h);
     try {
-      ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
+      ctx.drawImage(img, dx0, dy0, dw, dh, 0, 0, w, h);
+      const sx = w / dw;
+      const sy = h / dh;
+      if (wideOn) {
+        // 实线标标准格、虚线标向右扩展区，避免把右侧镜片种类误认为订单编号本体
+        const bx = (x1 - dx0) * sx;
+        ctx.save();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, Math.max(1, (x1 - x0) * sx - 2), h - 2);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(bx, 1, Math.max(1, w - bx - 2), h - 2);
+        ctx.restore();
+      }
       // 内缩重检时画虚线标出缩小后的中间区域
       if (state.recheck && state.recheck.record_id === cur.record_id
           && Array.isArray(state.recheck.inner_bbox) && state.recheck.inner_bbox.length === 4) {
         const ib = state.recheck.inner_bbox;
-        const sx = w / (x1 - x0);
-        const sy = h / (y1 - y0);
         ctx.save();
         ctx.strokeStyle = '#14b8a6';
         ctx.lineWidth = 2;

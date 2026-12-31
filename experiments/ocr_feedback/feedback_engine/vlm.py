@@ -396,11 +396,16 @@ def run_opinions(
         }
         kind = row["image_kind"]
         bbox_override = _parse_json(row["bbox"], None) if "bbox" in row.keys() else None
-        if row["field_name"] == "炉号" and bbox_override is not None:
+        if bbox_override is not None and row["field_name"] == "炉号":
             # 炉号常写出格子：横向略微多读一点（与生产识别/单格重检同口径）
             _x0, _y0, _x1, _y1 = bbox_override
             _pad = min(18, max(6, int(round((_x1 - _x0) * 0.10))))
             bbox_override = [max(0, _x0 - _pad), _y0, _x1 + _pad, _y1]
+        elif bbox_override is not None and row["field_name"] == "订单编号":
+            # 订单编号手写普遍长、写出格：扁长框向右覆盖右侧镜片种类区域
+            _x0, _y0, _x1, _y1 = bbox_override
+            _pad = min(320, max(120, int(round((_x1 - _x0) * 1.0))))
+            bbox_override = [_x0, _y0, _x1 + _pad, _y1]
         if bbox_override is not None:
             jpeg, bbox, reason = grids.crop(
                 row["image_path"], kind, row["grid_row"], row["grid_col"],

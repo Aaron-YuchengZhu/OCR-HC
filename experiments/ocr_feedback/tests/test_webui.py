@@ -1347,3 +1347,100 @@ class TestFurnaceRule(WebuiBase):
         self.assertGreater(iy0, y0)
         self.assertLess(iy1, y1)
         self.assertEqual(data["candidates"][0]["value"], "8、7")
+
+
+class TestOrderWide(WebuiBase):
+    """订单编号长订单名写出格：扁长框覆盖右侧镜片种类区域，列结构与落库 bbox 不变。"""
+
+    def setUp(self):
+        from unittest import mock
+        orig_make = _make_evidence
+
+        def make_with_order(root):
+            ev = orig_make(root)
+            tpl = next(r for r in ev["records"] if r["field_type"] == "text")
+            order = copy.deepcopy(tpl)
+            order.update({
+                "field_name": "订单编号", "field_type": "text", "grid_row": 5, "grid_col": 2,
+                "raw_ocr": "700_043N++pllls", "original_value": "700_043N++pllls",
+                "final_value": "700_043N++pllls", "rule_value": None,
+                "suggested_candidates": [], "business_rule_flags": [],
+                "bbox": [200, 350, 240, 370],
+            })
+            ev["records"].append(order)
+            return ev
+
+        with mock.patch.dict(globals(), {"_make_evidence": make_with_order}):
+            super().setUp()
+        self.order_rid = self.con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND field_name='订单编号'",
+            (self.batch_id,),
+        ).fetchone()[0]
+
+    def test_order_wide_bbox_helper(self):
+        f = webui_server._order_wide_bbox
+        self.assertEqual(f([200, 350, 240, 370]), [200, 350, 360, 370])  # pad 下限 120
+        self.assertEqual(f([200, 350, 500, 370], 560), [200, 350, 560, 370])  # 不越图宽
+        self.assertEqual(f([200, 350, 500, 370]), [200, 350, 800, 370])  # pad = 格宽 300
+        self.assertEqual(f([200, 350, 600, 370]), [200, 350, 920, 370])  # pad 上限 320
+
+    def test_recheck_order_wide_keeps_bbox_and_offers_long_candidate(self):
+        import cv2
+        from unittest import mock
+        geom = webui_server.GeometryProvider(self.root, grids=_FakeGrids(self.root))
+        srv = webui_server.create_server(self.root, self.store, port=0, geometry=geom)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        port = srv.server_address[1]
+
+        def fake_mod(self):
+            return type("M", (), {
+                "cv2": _FakeCv2(),
+                "load_rec": staticmethod(lambda: (lambda _img: type(
+                    "R", (), {"txts": ["700-043n++ pls$651.6018"], "scores": [0.63]})())),
+            })()
+
+        with mock.patch.object(cv2, "resize", side_effect=lambda im, *a, **k: im), \
+             mock.patch.object(_FakeGrids, "mod", fake_mod):
+            st, _ct, _tx, obj = self._request(port, "POST", "/api/record/recheck",
+                                              {"record_id": self.order_rid})
+        self.assertEqual(st, 200, obj)
+        data = obj["data"]
+        x0, y0, x1, y1 = data["bbox"]
+        ix0, iy0, ix1, iy1 = data["inner_bbox"]
+        self.assertEqual(data["bbox"], [100, 410, 140, 430])  # 落库 bbox（提取期几何）未改
+        self.assertEqual(ix0, x0)
+        self.assertEqual(ix1, x1 + 120)  # 向右扩约一列
+        self.assertGreater(iy0, y0)
+        self.assertLess(iy1, y1)
+        self.assertEqual(data["candidates"][0]["value"], "700-043n++ pls$651.6018")
+
+    def test_production_wide_text_becomes_candidate_only(self):
+        from evidence import ocr_adapter
+        mod = type("M", (), {
+            "PROFILES": {"B": {"cols": ["订单编号", "镜片种类"]}},
+            "NUM_SET": {"B": set()},
+            "parse_number": staticmethod(lambda _t: None),
+        })()
+        tagged = ocr_adapter._TaggedStr("700_043N++pllls")
+        call = {"text": "700_043N++pllls", "conf": 0.6, "agree": False, "raw": []}
+        ex = {
+            "kind": "daily",
+            "path": self.root / "runs" / "src" / "1222-1.jpg",
+            "calls": [call],
+            "result": {"rows": [{
+                "row": 1,
+                "cells": {"订单编号": {
+                    "text": tagged, "conf": 0.6, "agree": False, "num": None,
+                    "wide_text": "700-043n++ pls$651.6018", "wide_conf": 0.71,
+                }},
+            }]},
+        }
+        recs = ocr_adapter.build_records([ex], mod, self.root)
+        self.assertEqual(len(recs), 1)
+        self.assertEqual(recs[0]["raw_ocr"], "700_043N++pllls")
+        wide = [c for c in recs[0]["suggested_candidates"] if c["source"] == "rule:order_wide"]
+        self.assertEqual(len(wide), 1)
+        self.assertEqual(wide[0]["value"], "700-043n++ pls$651.6018")

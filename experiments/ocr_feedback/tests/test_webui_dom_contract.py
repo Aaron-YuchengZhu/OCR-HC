@@ -103,6 +103,18 @@ class TestWebuiDomContract(unittest.TestCase):
         self.assertIn("if (state.selected.size) { batchDecide('na'); return; }", js)
         self.assertIn("if (state.selected.size) batchDecide(action);", js)
 
+    def test_order_wide_crop_toggle_and_visual_guard(self):
+        """订单编号扁长框：独立开关，实线标准格+虚线扩展区，落库 bbox 不变。"""
+        html = _index_html()
+        js = _app_js()
+        self.assertIn('id="orderWideBtn"', html)
+        self.assertIn("function orderWideBox(bbox, widthLimit)", js)
+        self.assertIn("const wideOn = cur.field_name === '订单编号' && state.orderWideOn;", js)
+        self.assertIn("syncOrderWideButton(state.current)", js)
+        self.assertIn("localStorage.setItem(ORDER_WIDE_KEY", js)
+        self.assertIn("ctx.strokeStyle = '#22d3ee';", js)
+        self.assertIn("ctx.strokeStyle = '#f59e0b';", js)
+
     def test_no_auto_prefill_and_no_manual_csv_export(self):
         """候选不自动预填；CSV 由实时自动交付产出，不提供手动导出。"""
         js = _app_js()
