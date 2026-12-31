@@ -146,6 +146,114 @@ class RecognitionRulesTest(unittest.TestCase):
         self.assertIn("数字", recognition_rules.validate_column_value("加工要求", "text", "PSHHT/ T90"))
 
 
+class TailSpanStatsTest(unittest.TestCase):
+    """表尾跨格整表统计（用户 2026-12-31 约定）：不识别，按空值（NA 等价）处理。"""
+
+    IMG_A = "p1.jpg"
+    IMG_B = "p2.jpg"
+
+    @staticmethod
+    def _rec(img, gr, field, raw, final=None, status="pending"):
+        return {"image_path": img, "grid_row": gr, "field_name": field,
+                "raw_ocr": raw, "final_value": final if final is not None else raw,
+                "review_status": status, "business_rule_flags": "[]"}
+
+    def test_tail_span_rows_detected(self):
+        """复刻真实坏例：行17 有工号 2E；行18/19 工号炉号全空、跨格大字碎片（防硝膜/346/58.5）。"""
+        recs = [
+            # 行16/17：真实数据行（工号/炉号已填）
+            self._rec(self.IMG_A, 16, "镀膜工号", "9e"),
+            self._rec(self.IMG_A, 16, "炉号", "6"),
+            self._rec(self.IMG_A, 16, "检验数量", "50"),
+            self._rec(self.IMG_A, 17, "镀膜工号", "2E"),
+            self._rec(self.IMG_A, 17, "炉号", "4"),
+            self._rec(self.IMG_A, 17, "检验数量", "24"),
+            self._rec(self.IMG_A, 17, "A", "20.5"),
+            # 行18/19：表尾跨格大字（7缸/58.5、7缸/62.5 跨格碎片）
+            self._rec(self.IMG_A, 18, "镀膜工号", "_"),
+            self._rec(self.IMG_A, 18, "炉号", "_"),
+            self._rec(self.IMG_A, 18, "订单编号", "防硝膜"),
+            self._rec(self.IMG_A, 18, "镜片种类", "346"),
+            self._rec(self.IMG_A, 18, "A", "05"),
+            self._rec(self.IMG_A, 18, "B", "58.5"),
+            self._rec(self.IMG_A, 19, "镀膜工号", "_"),
+            self._rec(self.IMG_A, 19, "炉号", "_"),
+            self._rec(self.IMG_A, 19, "订单编号", "+1010"),
+            self._rec(self.IMG_A, 19, "镜片种类", "5"),
+            self._rec(self.IMG_A, 19, "A", "1"),
+            self._rec(self.IMG_A, 19, "B", "02.5"),
+        ]
+        out = recognition_rules.compute_tail_span_stats_rows(recs)
+        self.assertEqual(set(out.keys()), {(self.IMG_A, 18), (self.IMG_A, 19)})
+        self.assertIn("不识别", out[(self.IMG_A, 18)])
+
+    def test_real_row_without_gonghao_protected_by_qty(self):
+        """表尾区漏填工号但有检验数量的行是真实数据行，不判统计。"""
+        recs = [
+            self._rec(self.IMG_A, 17, "镀膜工号", "2E"),
+            self._rec(self.IMG_A, 17, "检验数量", "24"),
+            self._rec(self.IMG_A, 18, "检验数量", "110"),
+            self._rec(self.IMG_A, 18, "A", "19"),
+        ]
+        self.assertEqual(recognition_rules.compute_tail_span_stats_rows(recs), {})
+
+    def test_image_without_any_gonghao_skipped(self):
+        """整图从未填过工号/炉号（无基线），不判表尾统计。"""
+        recs = [
+            self._rec(self.IMG_A, 13, "订单编号", "kc9-15670"),
+            self._rec(self.IMG_A, 13, "检验数量", "110"),
+            self._rec(self.IMG_A, 14, "B", "58.5"),
+        ]
+        self.assertEqual(recognition_rules.compute_tail_span_stats_rows(recs), {})
+
+    def test_multi_image_independent_baseline(self):
+        """多图批次按图独立定基线：p2 图 14 行有工号，p1 图不受影响。"""
+        recs = [
+            self._rec(self.IMG_A, 17, "镀膜工号", "2E"),
+            self._rec(self.IMG_A, 17, "检验数量", "24"),
+            self._rec(self.IMG_B, 13, "镀膜工号", "12B"),
+            self._rec(self.IMG_B, 14, "镀膜工号", "_"),
+            self._rec(self.IMG_B, 14, "炉号", "_"),
+            self._rec(self.IMG_B, 14, "B", "58.5"),
+        ]
+        out = recognition_rules.compute_tail_span_stats_rows(recs)
+        self.assertEqual(set(out.keys()), {(self.IMG_B, 14)})
+
+    def test_apply_to_batch_cancels_tail_span_rows(self):
+        con = _make_con()
+        # 真实行 + 表尾跨格统计行（含用户已标注 NA 的 decided 格，不应被触碰）
+        rows = [
+            ("r16a", 16, 0, "镀膜工号", "2E", "2E", "pending"),
+            ("r16q", 16, 5, "检验数量", "24", "24", "pending"),
+            ("r18g", 18, 0, "镀膜工号", "_", "_", "pending"),
+            ("r18l", 18, 1, "炉号", "_", "_", "pending"),
+            ("r18o", 18, 2, "订单编号", "防硝膜", "防硝膜", "pending"),
+            ("r18a", 18, 6, "A", "05", "NA", "corrected"),
+            ("r18b", 18, 7, "B", "58.5", "58.5", "pending"),
+        ]
+        for rid, gr, gc, field, raw, final, status in rows:
+            con.execute(
+                """INSERT INTO review_records
+                   (record_id, batch_id, image_path, grid_row, grid_col, field_name, field_type,
+                    raw_ocr, final_value, suggested_candidates, business_rule_flags, review_status, crop_path)
+                   VALUES (?, 'b1', 'p1.jpg', ?, ?, ?, 'number', ?, ?, '[]', '[]', ?, '')""",
+                (rid, gr, gc, field, raw, final, status),
+            )
+        res = recognition_rules.apply_to_batch(con, "b1")
+        self.assertEqual(res["tail_span_rows"], 1)
+        # 表尾统计行的 pending 格全部取消并打 tail_span_stats 标记
+        for rid in ("r18g", "r18l", "r18o", "r18b"):
+            row = con.execute("SELECT review_status, business_rule_flags FROM review_records WHERE record_id=?", (rid,)).fetchone()
+            self.assertEqual(row["review_status"], "cancelled", rid)
+            self.assertIn("tail_span_stats", row["business_rule_flags"], rid)
+        # 用户已标注的 NA 格（corrected）与真实数据行不受影响
+        self.assertEqual(con.execute("SELECT review_status FROM review_records WHERE record_id='r18a'").fetchone()[0], "corrected")
+        self.assertEqual(con.execute("SELECT review_status FROM review_records WHERE record_id='r16a'").fetchone()[0], "pending")
+        ev = con.execute("SELECT payload FROM review_events WHERE record_id='r18b' AND event_type='cancelled'").fetchone()
+        self.assertIn("tail_span_stats", ev["payload"])
+        con.close()
+
+
 class DeliveryTest(unittest.TestCase):
     def test_sync_batch_and_training(self):
         with tempfile.TemporaryDirectory() as td:

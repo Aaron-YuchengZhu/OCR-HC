@@ -2349,6 +2349,9 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 con = _open_write(store)
                 try:
                     result = ingest_evidence(con, root, evidence, source_label="webui_upload")
+                    # 表尾跨格整表统计等区域规则即时生效：pending 格自动取消（等价 NA，可撤销）
+                    if result.get("batch_id"):
+                        recognition_rules.apply_to_batch(con, result["batch_id"])
                 finally:
                     con.close()
             batch_id = result.get("batch_id")
@@ -2688,6 +2691,9 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 con = _open_write(store)
                 try:
                     result = ingest_evidence(con, root, evidence, source_label="webui_reocr")
+                    # 表尾跨格整表统计等区域规则即时生效：pending 格自动取消（等价 NA，可撤销）
+                    if result.get("batch_id"):
+                        recognition_rules.apply_to_batch(con, result["batch_id"])
                 finally:
                     con.close()
             batch_id = result.get("batch_id")

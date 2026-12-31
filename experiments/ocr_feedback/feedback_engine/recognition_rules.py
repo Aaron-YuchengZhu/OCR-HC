@@ -263,16 +263,23 @@ def apply_to_batch(con: sqlite3.Connection, batch_id: str, rules: dict | None = 
     """
     rules = rules or get_rules(con)
     rows = con.execute(
-        "SELECT record_id, grid_row, field_name, raw_ocr, final_value, business_rule_flags, review_status "
+        "SELECT record_id, image_path, grid_row, field_name, raw_ocr, final_value, business_rule_flags, review_status "
         "FROM review_records WHERE batch_id=? ORDER BY grid_row, grid_col, field_name",
         (batch_id,),
     ).fetchall()
-    out_rows = compute_out_of_scope_rows([dict(r) for r in rows], rules)
+    recs = [dict(r) for r in rows]
+    out_rows = compute_out_of_scope_rows([dict(r) for r in recs], rules)
+    tail_rows = compute_tail_span_stats_rows(recs)
     auto_cancel = bool(rules.get("large_statistics_guard", True))
     changed = 0
-    for r in rows:
+    for r in recs:
         gr = int(r["grid_row"])
         reason = out_rows.get(gr)
+        rule = "stop_on_empty_anchor"
+        tail_key = (str(r.get("image_path") or ""), gr)
+        if not reason and tail_key in tail_rows:
+            reason = tail_rows[tail_key]
+            rule = "tail_span_stats"
         if not reason or r["review_status"] != "pending":
             continue
         try:
@@ -281,7 +288,7 @@ def apply_to_batch(con: sqlite3.Connection, batch_id: str, rules: dict | None = 
             flags = []
         if not isinstance(flags, list):
             flags = []
-        mark = "outside_recognition_scope"
+        mark = "outside_recognition_scope" if rule == "stop_on_empty_anchor" else "tail_span_stats"
         if mark not in flags:
             flags.append(mark)
         con.execute(
@@ -292,9 +299,74 @@ def apply_to_batch(con: sqlite3.Connection, batch_id: str, rules: dict | None = 
             con.execute(
                 "INSERT INTO review_events(record_id, event_type, payload, actor, at) VALUES(?, 'cancelled', ?, ?, ?)",
                 (r["record_id"],
-                 json.dumps({"reason": reason, "rule": "stop_on_empty_anchor", "batch_id": batch_id}, ensure_ascii=False),
+                 json.dumps({"reason": reason, "rule": rule, "batch_id": batch_id}, ensure_ascii=False),
                  "recognition_rules", _now()),
             )
         changed += 1
-    return {"batch_id": batch_id, "out_of_scope_rows": len(out_rows), "flagged_records": changed,
+    return {"batch_id": batch_id, "out_of_scope_rows": len(out_rows), "tail_span_rows": len(tail_rows),
+            "flagged_records": changed,
             "cancelled_records": changed if auto_cancel else 0, "reasons": out_rows}
+
+
+# ---- 表尾跨格整表统计（用户 2026-12-31 约定）----
+# 操作人员在表尾用大字跨格写整表统计（如「7缸/58.5」），笔画跨多个格子：
+# 前两列（镀膜工号/炉号）全空、检验数量无有效数字、且位于最后一个填了工号/炉号
+# 的数据行之后。这类内容不识别，按空值（NA 等价）处理。
+_TAIL_EMPTY_VALUES = {"", "_", "-", "--", "—", "－", "一", "/", "//", "\\",
+                      "／", "＼", "空", "na", "null", "none", "。", "."}
+_TAIL_NUM_RE = re.compile(r"^\d+(?:\.\d+)?$")
+_TAIL_ANCHOR_FIELDS = ("镀膜工号", "炉号")
+_TAIL_QTY_FIELD = "检验数量"
+
+
+def _tail_cell_empty(rec: dict) -> bool:
+    for key in ("final_value", "raw_ocr"):
+        v = str(rec.get(key) or "").strip().lower()
+        if v not in _TAIL_EMPTY_VALUES:
+            return False
+    return True
+
+
+def compute_tail_span_stats_rows(records: list[dict]) -> dict[tuple, str]:
+    """表尾整表统计检测：返回 {(image_path, grid_row): reason}。
+
+    判定条件（按 image_path 分组逐图判断）：
+    1. 该行位于本图最后一个「镀膜工号/炉号非空」的数据行之后（表尾区）；
+    2. 行内镀膜工号与炉号两格都在且都为空（两列都印了格子但没填；
+       缺格的行判定依据不足，留给人工，不判）；
+    3. 检验数量无有效数字（真实数据行必有检验数量，以此保护漏填工号的真实行）；
+    4. 行内至少有一个非空格（纯空行无需处理）。
+    """
+    by_img: dict[str, dict[int, list[dict]]] = {}
+    for r in records:
+        img = str(r.get("image_path") or "")
+        by_img.setdefault(img, {}).setdefault(int(r.get("grid_row") or 0), []).append(r)
+    out: dict[tuple, str] = {}
+    reason = "表尾跨格整表统计（镀膜工号/炉号全空+检验数量无数值），按约定不识别（等价 NA）"
+    for rows in by_img.values():
+        last_real = None
+        for gr in sorted(rows):
+            if any(str(it.get("field_name") or "") in _TAIL_ANCHOR_FIELDS
+                   and not _tail_cell_empty(it) for it in rows[gr]):
+                last_real = gr
+        if last_real is None:
+            continue
+        for gr in sorted(rows):
+            if gr <= last_real:
+                continue
+            group = rows[gr]
+            anchors = {str(it.get("field_name") or ""): it for it in group
+                       if str(it.get("field_name") or "") in _TAIL_ANCHOR_FIELDS}
+            # 两格都在且都为空才判（缺格依据不足，留人工）
+            if set(anchors) != set(_TAIL_ANCHOR_FIELDS):
+                continue
+            if any(not _tail_cell_empty(it) for it in anchors.values()):
+                continue
+            qty = [it for it in group if str(it.get("field_name") or "") == _TAIL_QTY_FIELD]
+            if any(_TAIL_NUM_RE.fullmatch(str(it.get("raw_ocr") or "").strip())
+                   or _TAIL_NUM_RE.fullmatch(str(it.get("final_value") or "").strip()) for it in qty):
+                continue
+            if all(_tail_cell_empty(it) for it in group):
+                continue
+            out[(str(group[0].get("image_path") or ""), gr)] = reason
+    return out
