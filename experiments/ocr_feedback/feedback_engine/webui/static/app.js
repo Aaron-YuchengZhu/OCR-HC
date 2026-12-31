@@ -34,6 +34,10 @@
     dictField: '',
     dictQuery: '',
     reuploadTarget: null,
+    // 未提交的复核值草稿（record_id → 输入值）：列表重渲染后恢复，
+    // 决策成功或批量确认成功后清除（用户 2026-12-31 反馈：Enter 确认一条
+    // 导致列表重建，其他行没确认的填写内容被冲掉）
+    pendingEdits: new Map(),
     uploadFiles: [],
     uploadJobId: null,
     uploadSessionId: null,
@@ -1139,6 +1143,7 @@
     state.items = [];
     state.index = 0;
     state.current = null;
+    state.pendingEdits.clear();
     state.flaggedFilter = false;
     if (els.flaggedToggle) els.flaggedToggle.checked = false;
     state.showStats = false;
@@ -1190,6 +1195,11 @@
       state.statsHiddenCount = Number(recordsPayload.data && recordsPayload.data.stats_hidden) || 0;
       const allItems = (recordsPayload.data && recordsPayload.data.items) || [];
       state.allItems = allItems;
+      // 清理已不属于待核对的草稿（已决策/已不在本批次的记录）
+      const stillPending = new Set(allItems.filter((it) => it.review_status === 'pending').map((it) => it.record_id));
+      for (const rid of Array.from(state.pendingEdits.keys())) {
+        if (!stillPending.has(rid)) state.pendingEdits.delete(rid);
+      }
       state.items = state.showOutsideTable ? allItems : allItems.filter(it => !(it.business_rule_flags||[]).some(f => f && f.code === 'OUTSIDE_TABLE'));
       if (state.fieldFilter) {
         state.items = state.items.filter(it => it.field_name === state.fieldFilter);
@@ -1223,6 +1233,7 @@
     const rejected = Number(s.rejected || 0);
     const cancelled = Number(s.cancelled || 0);
     const decided = Number(s.decided || 0);
+    const statsPending = Number(s.stats_pending || 0);
     // 舍弃（cancelled）的记录不进核对分母，避免「已核对完却仍显示没满」
     const active = Math.max(0, total - cancelled);
     const pct = (n) => (active > 0 ? `${(100 * n) / active}%` : '0%');
@@ -1233,6 +1244,7 @@
     els.segPending.style.width = pct(pendingWork);
     els.progressText.textContent =
       `总 ${active} · 已核对 ${decided} · 待核对 ${pendingWork}`
+      + (statsPending ? ` · 统计行隐藏 ${statsPending}` : '')
       + (deferred ? ` · 暂存待定 ${deferred}` : '')
       + (cancelled ? ` · 已舍弃 ${cancelled}` : '');
 
@@ -1263,6 +1275,18 @@
       dot.className = 'dot deferred';
       const txt = document.createElement('span');
       txt.textContent = `暂存待定 ${deferred}`;
+      item.appendChild(dot);
+      item.appendChild(txt);
+      els.progressLegend.appendChild(item);
+    }
+    if (statsPending) {
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const dot = document.createElement('span');
+      dot.className = 'dot stats-hidden';
+      const txt = document.createElement('span');
+      txt.textContent = `统计行隐藏 ${statsPending}`;
+      txt.title = '被判为「统计行」默认隐藏的待核对格（更多 → 显示统计行 可查看），不计入待核对';
       item.appendChild(dot);
       item.appendChild(txt);
       els.progressLegend.appendChild(item);
@@ -1744,13 +1768,6 @@
       });
       if (token !== recheckToken.v || !state.current || state.current.record_id !== cur.record_id) return;
       const d = payload.data || {};
-      if (d.auto_rejected) {
-        state.recheck = null;
-        showMessage('内缩重检无结果且 VLM 判空，已自动舍弃该格（留审计，可撤销）', 'ok');
-        await refreshBatch({ resetIndex: true });
-        await loadBatches();
-        return;
-      }
       state.recheck = d;
       updateCrop();
       const cands = (d.candidates || []).slice(0, 3);
@@ -1958,12 +1975,19 @@
     input.type = 'text';
     input.className = 'row-input';
     input.value = prefillFor(it);
+    const savedEdit = state.pendingEdits.get(it.record_id);
+    if (savedEdit !== undefined) input.value = savedEdit; // 恢复未提交的填写草稿
     input.placeholder = it.raw_ocr === null || it.raw_ocr === undefined ? '' : String(it.raw_ocr);
     input.spellcheck = false;
     input.setAttribute('autocomplete', 'off');
     input.dataset.recordId = it.record_id;
     input.dataset.field = it.field_name || '';
     attachDatalist(input, it.field_name);
+    input.addEventListener('input', () => {
+      // 跟踪未提交草稿：与预填一致则清除，否则记录，重渲染后恢复
+      if (String(input.value) === String(prefillFor(it))) state.pendingEdits.delete(it.record_id);
+      else state.pendingEdits.set(it.record_id, String(input.value));
+    });
     input.addEventListener('focus', () => { if (state.index !== idx) selectItem(idx, { skipFocus: true }); });
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return;
@@ -2696,6 +2720,7 @@
       });
       const data = payload.data || {};
       state.lastDecision = cur.record_id;
+      state.pendingEdits.delete(cur.record_id); // 本格已落库，草稿清除
       if (data.summary) state.summary = data.summary;
       state.lastDelivery = data.delivery || null;
       clearRowMessage(cur.record_id);
@@ -2904,8 +2929,10 @@
         const it = state.items[idx];
         const tr = els.listRows.children[idx];
         const inp = tr && tr.querySelector('input.row-input:not(.map-input)');
-        // 复核框留空 = 采用 OCR 默认值（与占位提示一致）→ 直接确认识别结果
+        // 复核框留空 = 采用 OCR 默认值（与占位提示一致）→ 直接确认识别结果；
+        // 行可能被重渲染过，草稿里存着未提交的填写 → 兜底取回
         let val = inp ? String(inp.value).trim() : '';
+        if (!val && state.pendingEdits.has(rid)) val = String(state.pendingEdits.get(rid) || '').trim();
         if (!val) {
           val = String(it.final_value === undefined || it.final_value === null ? (it.raw_ocr === undefined || it.raw_ocr === null ? '' : it.raw_ocr) : it.final_value).trim();
         }
@@ -2934,6 +2961,7 @@
           it.deferred = false;
           updateListRow(idx);
           state.lastDecision = rid;
+          state.pendingEdits.delete(rid); // 本格已落库，草稿清除
           ok += 1;
         } catch (e) {
           failed += 1;

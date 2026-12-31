@@ -552,7 +552,8 @@ class TestVlmOpinionOnDemand(WebuiBase):
 
 
 class TestInnerRecheckAutoVoid(unittest.TestCase):
-    def test_empty_inner_recheck_auto_rejects(self):
+    def test_empty_inner_recheck_keeps_pending(self):
+        """用户 2026-12-31 要求：内缩重检无结果不再自动舍弃，格保持 pending 留人工。"""
         from unittest import mock
         import cv2
         import numpy as np
@@ -595,9 +596,72 @@ class TestInnerRecheckAutoVoid(unittest.TestCase):
             req = urllib.request.Request(f"http://127.0.0.1:{port}/api/record/recheck",
                                          data=body, headers={"Content-Type": "application/json"}, method="POST")
             obj = json.load(urllib.request.urlopen(req))
-        self.assertTrue(obj["data"]["auto_rejected"])
+        self.assertNotIn("auto_rejected", obj["data"])
+        self.assertEqual(obj["data"]["candidates"], [])
+        # 格保持 pending，留在核对队列由人工决定（填值/NA 或舍弃）
         status = con.execute("SELECT review_status FROM review_records WHERE record_id=?", (rid,)).fetchone()[0]
-        self.assertEqual(status, "rejected")
+        self.assertEqual(status, "pending")
+
+
+class TestStatsPendingSummary(unittest.TestCase):
+    """batch_summary 待核对口径：统计行隐藏的 pending 格不计入 pending_work。"""
+
+    def test_batch_summary_excludes_stats_hidden_from_pending_work(self):
+        from feedback_engine.db import initialize, open_db
+        from feedback_engine.ingest import ingest_evidence
+
+        tmp = Path(tempfile.mkdtemp(prefix="ocrhc_stats_sum_"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        store = root / "experiments" / "ocr_feedback" / "store"
+        con = open_db(store)
+        self.addCleanup(con.close)
+        initialize(con)
+        ev = _make_evidence(root)
+
+        def clone(row, col, field, ftype, raw):
+            r = copy.deepcopy(ev["records"][2])
+            r["grid_row"] = row
+            r["grid_col"] = col
+            r["field_name"] = field
+            r["field_type"] = ftype
+            r["raw_ocr"] = raw
+            r["original_value"] = raw
+            r["final_value"] = raw
+            r["business_rule_flags"] = []
+            r["confidence"] = 0.99
+            r["suggested_candidates"] = []
+            x0 = 100 + int(col) * 50
+            y0 = 200 + int(row) * 30
+            r["bbox"] = [x0, y0, x0 + 40, y0 + 20]
+            return r
+
+        # 行30：真实数据行（工号/炉号已填、有检验数量）→ 计入待核对
+        ev["records"].append(clone(30, 0, "镀膜工号", "text", "2E"))
+        ev["records"].append(clone(30, 1, "炉号", "text", "4"))
+        ev["records"].append(clone(30, 5, "检验数量", "number", "24"))
+        # 行31：表尾统计行（工号炉号全空、无核心数字格——含数字会被守卫保护）→ 隐藏
+        ev["records"].append(clone(31, 0, "镀膜工号", "text", "_"))
+        ev["records"].append(clone(31, 1, "炉号", "text", "_"))
+        ev["records"].append(clone(31, 2, "订单编号", "text", "防硝膜"))
+        res = ingest_evidence(con, root, ev, source_label="test")
+        bid = res["batch_id"]
+        data = webui_server.batch_summary(con, bid)
+        # 与 records 接口同一标记口径，核对隐藏集合
+        rows = [dict(r) for r in con.execute(
+            "SELECT record_id, image_path, grid_row, field_name, raw_ocr, final_value "
+            "FROM review_records WHERE batch_id=? AND review_status='pending'", (bid,))]
+        webui_server._mark_stats_rows(rows)
+        marked_ids = {it["record_id"] for it in rows if it.get("stats_row")}
+        b_rec = con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND grid_row=31 AND grid_col=2", (bid,)
+        ).fetchone()[0]
+        self.assertIn(b_rec, marked_ids)
+        self.assertEqual(data["stats_pending"], len(marked_ids))
+        self.assertGreaterEqual(data["stats_pending"], 3)
+        self.assertEqual(data["pending_work"], data["pending"] - data["deferred"] - len(marked_ids))
+        self.assertLess(data["pending_work"], data["pending"] - data["deferred"])
+        con.close()
 
 
 class TestUploadFormatSidecar(unittest.TestCase):

@@ -18,7 +18,9 @@ TERMINAL_STATUSES = DECIDED_STATUSES + ("cancelled",)
 DEFERRED_FILTER = "deferred"
 DEFAULT_REVIEWER = "workbuddy:user"
 DEFAULT_LIMIT = 50
-MAX_LIMIT = 1000
+# 5000：大批次（如 27 页日报表 3589 格）pending 常超 1000，列表被截断会让
+# 「待核对」与列表条数对不上（用户 2026-12-31 反馈），上限提到 5000 覆盖全量
+MAX_LIMIT = 5000
 
 # 暂存（deferred）判定：记录最近一条 review_events 是 skipped 且未被 release。
 # 只追加事件、不改 review_status —— pending 记录可以被"收走"到暂存区，

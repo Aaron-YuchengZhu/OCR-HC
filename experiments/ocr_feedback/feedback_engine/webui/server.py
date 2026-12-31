@@ -255,7 +255,8 @@ def _flag_rank(flags) -> int:
 
 
 STATS_KEY_FIELDS = ("镀膜工号", "完成检验工号", "炉号")
-_EMPTY_STATS_VALUES = {"", "na", "null", "none", "-", "--", "—", "－", "/", "//", "\\", "／", "＼", "空"}
+# '_'：入库空格的 raw 标记（OCR 对空白格输出 '_'），不算空会让统计行判定永远失配
+_EMPTY_STATS_VALUES = {"", "_", "na", "null", "none", "-", "--", "—", "－", "/", "//", "\\", "／", "＼", "空"}
 
 
 def _is_stats_empty(value) -> bool:
@@ -587,11 +588,29 @@ def _image_table_height(con, batch_id, rel_path):
     return row["height"] if row else None
 
 
+def _count_stats_hidden_pending(con: sqlite3.Connection, batch_id: str) -> int:
+    """统计行隐藏的 pending 格数：与 records 接口 hide_stats=1 的隐藏口径一致。"""
+    rows = con.execute(
+        "SELECT image_path, grid_row, field_name, raw_ocr, final_value "
+        "FROM review_records WHERE batch_id=? AND review_status='pending'",
+        (batch_id,),
+    ).fetchall()
+    items = [dict(r) for r in rows]
+    _mark_stats_rows(items)
+    return sum(1 for it in items if it.get("stats_row"))
+
+
 def batch_summary(con: sqlite3.Connection, batch_id: str) -> dict:
     data = review_mod.get_summary(con, batch_id)
     # 待核对 = 未决策且未暂存；暂存格不阻塞导出（但会写进导出 CSV 的「暂存待定」行）
     pending_work = int(data.get("pending_work", data.get("pending", 0)))
     deferred = int(data.get("deferred", 0))
+    # 统计行隐藏格也是 pending，但默认不进核对工作区 → 从待核对里扣除，
+    # 与 hide_stats=1 的列表条数保持同一口径（否则头部 3194 / 列表 967 对不上）
+    stats_pending = _count_stats_hidden_pending(con, batch_id)
+    data["stats_pending"] = stats_pending
+    pending_work = max(0, pending_work - stats_pending)
+    data["pending_work"] = pending_work
     data["golden_export_ready"] = pending_work == 0 and data["total"] > 0
     data["golden_export_enabled"] = False  # TODO(golden): export
     data["golden_note"] = "本表核对完成，可导出人工金标（TODO(golden): export）" if data["golden_export_ready"] else None
@@ -1557,8 +1576,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
     def _handle_record_recheck(self, body: dict):
         """外框线误识二次检查：bbox 向内收缩后重跑单格 OCR（rapid 或 vlm）。
 
-        rapid 内缩重检无结果且 VLM 也无有效候选时，自动舍弃该格（留审计可撤销），
-        不再把明显的框线误识/空格推回人工核对队列。
+        无候选时保持 pending 留在队列由人工决定（用户 2026-12-31 要求：
+        不自动舍弃，避免把想复核的格提前删掉）。
         """
         import cv2
 
@@ -1652,27 +1671,9 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 if str(t).strip() and num_like.fullmatch(str(t).strip())
             ]
             cands.sort(key=lambda c: -c["score"])
-        # 内缩重检无结果且 VLM 也无有效候选 → 明显是框线误识/空格，自动舍弃
-        auto_rejected = False
-        if engine == "rapid" and not cands and row["review_status"] == "pending":
-            try:
-                opinions = json.loads(row["suggested_candidates"] or "[]")
-            except (TypeError, ValueError):
-                opinions = []
-            has_vlm_value = any(str(o.get("value") or "").strip() for o in opinions
-                                if isinstance(o, dict))
-            if not has_vlm_value:
-                with _WRITE_LOCK:
-                    wcon = _open_write(self._store())
-                    try:
-                        review_mod.decide(
-                            wcon, self._root(), record_id, "reject",
-                            reason="内缩重检无结果且 VLM 判空（框线误识/空格），自动舍弃",
-                            source="manual",
-                        )
-                    finally:
-                        wcon.close()
-                auto_rejected = True
+        # 用户 2026-12-31 要求：不再「内缩重检无结果且 VLM 判空 → 自动舍弃」。
+        # 无候选时保持 pending 留在队列里，由人工决定（填值/NA 或舍弃），
+        # 避免把想复核的格提前删掉。
         self._ok({
             "record_id": record_id,
             "original": row["raw_ocr"],
@@ -1682,7 +1683,6 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             "engine": engine,
             "candidates": cands,
             "best": cands[0] if cands else None,
-            "auto_rejected": auto_rejected,
             "engine_error": engine_error,
         })
 

@@ -413,6 +413,7 @@ main:focus { outline: none; }
 .dot.rejected { background: var(--red); }
 .dot.deferred { background: var(--amber); }
 .dot.cancelled { background: var(--line-strong); }
+.dot.stats-hidden { background: var(--line); }
 
 .flow-steps { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; flex: none; }
 .flow-step {
