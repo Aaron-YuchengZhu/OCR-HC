@@ -370,3 +370,66 @@ def compute_tail_span_stats_rows(records: list[dict]) -> dict[tuple, str]:
                 continue
             out[(str(group[0].get("image_path") or ""), gr)] = reason
     return out
+
+
+# ---- 空值自动 / 一键 NA（用户 2026-12-31 约定）----
+# OCR 与 VLM 均判空 → 直接 tag NA；NA 等价空值不进训练数据（delivery.sync_training 跳过）。
+_NA_EMPTY_OCR = {"", "_", "-", "--", "—", "－", "一", "/", "//", "\\",
+                 "／", "＼", "na", "null", "none", "空", "。", "."}
+_NA_EMPTY_VLM = {"", "空", "空白", "无", "none", "null", "n/a", "na",
+                 "-", "--", "---", "—", "－", "（）", "()"}
+NA_AUTO_REASON = "OCR 与 VLM 均判空，自动标记 NA（空值不进训练）"
+
+
+def _is_na_empty_ocr(value) -> bool:
+    return str(value if value is not None else "").strip().lower() in _NA_EMPTY_OCR
+
+
+def _vlm_any_nonempty(candidates_json) -> bool:
+    """VLM 候选中是否出现非空值；无 VLM 候选视同 VLM 未给出有效值。"""
+    try:
+        cands = json.loads(candidates_json or "[]")
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(cands, list):
+        return False
+    for c in cands:
+        if not isinstance(c, dict):
+            continue
+        if not str(c.get("source") or "").lower().startswith("vlm"):
+            continue
+        v = str(c.get("value") if c.get("value") is not None else "").strip().lower()
+        if v not in _NA_EMPTY_VLM:
+            return True
+    return False
+
+
+def auto_tag_na(con: sqlite3.Connection, project_root, batch_id: str,
+                record_ids=None) -> dict:
+    """OCR 为空且 VLM 无有效值的 pending 格直接 tag NA（走 review.decide 留审计可撤销）。
+
+    record_ids 为 None 时扫描整批 pending；否则只处理指定记录。
+    """
+    from . import review  # noqa: PLC0415 - 避免模块级循环依赖
+
+    sql = ("SELECT record_id, raw_ocr, suggested_candidates FROM review_records "
+           "WHERE batch_id=? AND review_status='pending'")
+    params: list = [batch_id]
+    if record_ids is not None:
+        ids = [str(rid) for rid in record_ids]
+        if not ids:
+            return {"tagged": 0, "skipped": 0}
+        sql += " AND record_id IN (" + ",".join("?" for _ in ids) + ")"
+        params.extend(ids)
+    tagged = 0
+    skipped = 0
+    for r in con.execute(sql, params).fetchall():
+        if not _is_na_empty_ocr(r["raw_ocr"]) or _vlm_any_nonempty(r["suggested_candidates"]):
+            skipped += 1
+            continue
+        review.decide(
+            con, project_root, r["record_id"], "submit", value="NA",
+            reason=NA_AUTO_REASON, source="manual", reviewer="workbuddy:auto_na",
+        )
+        tagged += 1
+    return {"tagged": tagged, "skipped": skipped}

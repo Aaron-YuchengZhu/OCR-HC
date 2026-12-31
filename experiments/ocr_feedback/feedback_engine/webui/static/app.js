@@ -3033,6 +3033,30 @@
   }
 
   if (els.batchConfirmBtn) els.batchConfirmBtn.addEventListener('click', batchConfirm);
+  // 一键 NA：OCR 与 VLM 均判空的格直接 tag NA（勾选中只处理勾选行；空值不进训练）
+  const oneClickNaBtn = document.getElementById('oneClickNaBtn');
+  if (oneClickNaBtn) oneClickNaBtn.addEventListener('click', async () => {
+    if (state.busy || !state.batchId) return;
+    const ids = state.selected.size ? Array.from(state.selected) : null;
+    setBusy(true);
+    try {
+      const payload = await api(`/api/batch/${encodeURIComponent(state.batchId)}/auto-na`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ids ? { record_ids: ids } : {}),
+      });
+      const d = payload.data || {};
+      for (const rid of ids || []) state.pendingEdits.delete(rid);
+      state.selected.clear();
+      showMessage(`一键 NA：已标记 ${d.tagged || 0} 格为空值 NA（不进训练，可撤销）`, d.tagged ? 'ok' : 'info');
+      await refreshBatch();
+      await loadBatches();
+    } catch (err) {
+      showMessage('一键 NA 失败：' + formatApiError(err), 'warn');
+    } finally {
+      setBusy(false);
+    }
+  });
   if (els.batchClearSelBtn) els.batchClearSelBtn.addEventListener('click', () => {
     state.selected.clear();
     for (const tr of els.listRows.children) {

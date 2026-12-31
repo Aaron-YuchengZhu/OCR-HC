@@ -1221,6 +1221,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 return self._handle_batch_reocr(parts[2], body)
             if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "prune-rows":
                 return self._handle_batch_prune_rows(parts[2])
+            if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "auto-na":
+                return self._handle_batch_auto_na(parts[2], body)
             if len(parts) == 4 and parts[:2] == ["api", "batch"] and parts[3] == "geometry-audit":
                 return self._handle_geometry_audit(parts[2], body)
             if parts == ["api", "dict", "confirm"]:
@@ -2022,6 +2024,22 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             ejob["stage"] = "失败"
             ejob["message"] = f"{type(exc).__name__}: {exc}"
 
+    def _handle_batch_auto_na(self, batch_id: str, body: dict):
+        """一键 NA：OCR 为空且 VLM 无有效值的 pending 格直接 tag NA（留审计可撤销）。"""
+        root = self._root()
+        ids = body.get("record_ids")
+        if ids is not None and not isinstance(ids, list):
+            raise FeedbackError("VALIDATION_ERROR", "record_ids 必须是数组", {"path": "record_ids"})
+        with _WRITE_LOCK:
+            con = _open_write(self._store())
+            try:
+                _require_active_batch(con, batch_id)
+                res = recognition_rules.auto_tag_na(con, root, batch_id, ids)
+                summary = batch_summary(con, batch_id)
+            finally:
+                con.close()
+        return self._ok({**res, "summary": summary})
+
     def _handle_batch_prune_rows(self, batch_id: str):
         """按拆格约束清理表头行/废行：把对应 pending 记录标为 cancelled（留审计，可撤销）。"""
         from .. import grid_constraints  # noqa: PLC0415
@@ -2466,9 +2484,21 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     "warnings": plan.get("warnings") or [],
                 }
 
+            # 4.5) 空值自动 NA：进标注台前，OCR 与 VLM 均判空的格直接 tag NA
+            #（空值等价 NA，不进训练数据；留审计可撤销）
+            if batch_id:
+                with _WRITE_LOCK:
+                    con = _open_write(store)
+                    try:
+                        job["auto_na"] = recognition_rules.auto_tag_na(con, root, batch_id)
+                    finally:
+                        con.close()
+
             job["status"] = "done"
             job["stage"] = "done"
             msg = f"完成：批次 {batch_id}（{job['records']} 条记录）"
+            if job.get("auto_na", {}).get("tagged"):
+                msg += f"；空值自动 NA {job['auto_na']['tagged']} 格"
             if job["golden_apply"]:
                 msg += f"；golden 候选 {job['golden_apply']['applied']} 条 / 失败 {job['golden_apply']['failed']}（仅候选，需人工确认）"
             job["message"] = msg
@@ -2745,10 +2775,19 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     }
                 except Exception as exc:  # noqa: BLE001
                     job["vlm"] = {"error": f"{type(exc).__name__}: {exc}"}
+            if batch_id and not job["reused"]:
+                with _WRITE_LOCK:
+                    con = _open_write(store)
+                    try:
+                        job["auto_na"] = recognition_rules.auto_tag_na(con, root, batch_id)
+                    finally:
+                        con.close()
             job["status"] = "done"
             job["stage"] = "done"
             msg = f"重新识别完成：批次 {batch_id}（{job['records']} 条记录）"
             msg += "；OCR 结果与原批次一致，沿用原人工核对结果" if job["reused"] else "；已生成新批次，旧批次仍保留"
+            if job.get("auto_na", {}).get("tagged"):
+                msg += f"；空值自动 NA {job['auto_na']['tagged']} 格"
             job["message"] = msg
         except Exception as exc:  # noqa: BLE001 - 后台线程兜底
             job["status"] = "error"

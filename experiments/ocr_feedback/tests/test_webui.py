@@ -664,6 +664,99 @@ class TestStatsPendingSummary(unittest.TestCase):
         con.close()
 
 
+class TestAutoNa(unittest.TestCase):
+    """OCR 与 VLM 均判空 → 一键/自动 tag NA（空值不进训练，留审计可撤销）。"""
+
+    @staticmethod
+    def _clone(ev, row, col, raw, candidates=None):
+        r = copy.deepcopy(ev["records"][2])
+        r.update(
+            grid_row=row, grid_col=col, field_name="检验数量", field_type="number",
+            raw_ocr=raw, original_value=raw, final_value=raw,
+            business_rule_flags=[], confidence=0.99,
+            suggested_candidates=candidates if candidates is not None else [],
+        )
+        x0 = 100 + int(col) * 50
+        y0 = 200 + int(row) * 30
+        r["bbox"] = [x0, y0, x0 + 40, y0 + 20]
+        return r
+
+    def _setup(self):
+        from feedback_engine.db import initialize, open_db
+        from feedback_engine.ingest import ingest_evidence
+
+        tmp = Path(tempfile.mkdtemp(prefix="ocrhc_autona_"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root = _make_root(tmp)
+        con = open_db(root / "experiments" / "ocr_feedback" / "store")
+        self.addCleanup(con.close)
+        initialize(con)
+        ev = _make_evidence(root)
+        empty_vlm = [{"value": "", "source": "vlm:test", "reason": "VLM 判为空"}]
+        value_vlm = [{"value": "8", "source": "vlm:test", "reason": "VLM 判读"}]
+        ev["records"].append(self._clone(ev, 40, 0, "_", empty_vlm))  # 空 + VLM 空 → NA
+        ev["records"].append(self._clone(ev, 41, 0, "-", []))         # 空 + 无 VLM → NA
+        ev["records"].append(self._clone(ev, 42, 0, "_", value_vlm))  # 空但 VLM 有值 → 不标
+        ev["records"].append(self._clone(ev, 43, 0, "L", empty_vlm))  # OCR 非空 → 不标
+        res = ingest_evidence(con, root, ev, source_label="test")
+        return root, con, res["batch_id"]
+
+    def test_auto_tag_na_only_when_ocr_and_vlm_empty(self):
+        from feedback_engine import recognition_rules as rr
+
+        root, con, bid = self._setup()
+        res = rr.auto_tag_na(con, root, bid)
+        self.assertEqual(res["tagged"], 2)
+        for gr, expect_status in ((40, "corrected"), (41, "corrected"),
+                                  (42, "pending"), (43, "pending")):
+            row = con.execute(
+                "SELECT final_value, review_status, reviewer FROM review_records "
+                "WHERE batch_id=? AND grid_row=? AND field_name='检验数量'", (bid, gr)
+            ).fetchone()
+            self.assertEqual(row["review_status"], expect_status, gr)
+            if expect_status != "pending":
+                self.assertEqual(row["final_value"], "NA")
+                self.assertEqual(row["reviewer"], "workbuddy:auto_na")
+                ev = con.execute(
+                    "SELECT payload FROM review_events WHERE record_id = "
+                    "(SELECT record_id FROM review_records WHERE batch_id=? AND grid_row=? AND field_name='检验数量') "
+                    "AND event_type='corrected' ORDER BY event_id DESC LIMIT 1", (bid, gr)
+                ).fetchone()
+                self.assertIn("OCR 与 VLM 均判空", ev["payload"])
+        # 幂等：重复调用不再标记
+        self.assertEqual(rr.auto_tag_na(con, root, bid)["tagged"], 0)
+
+    def test_auto_na_endpoint_with_selected_ids(self):
+        import json
+        import threading
+        import urllib.request
+        from feedback_engine.webui import server as webui_server
+
+        root, con, bid = self._setup()
+        geom = webui_server.GeometryProvider(root, grids=_FakeGrids(root))
+        srv = webui_server.create_server(root, root / "experiments" / "ocr_feedback" / "store",
+                                         port=0, geometry=geom)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        rid = con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND grid_row=40 AND field_name='检验数量'",
+            (bid,),
+        ).fetchone()[0]
+        before = con.execute(
+            "SELECT COUNT(*) FROM review_records WHERE batch_id=? AND review_status='pending'", (bid,)
+        ).fetchone()[0]
+        body = json.dumps({"record_ids": [rid]}).encode("utf-8")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{srv.server_address[1]}/api/batch/{bid}/auto-na",
+            data=body, headers={"Content-Type": "application/json"}, method="POST",
+        )
+        obj = json.load(urllib.request.urlopen(req))
+        self.assertEqual(obj["data"]["tagged"], 1)
+        self.assertEqual(obj["data"]["summary"]["pending"], before - 1)
+
+
 class TestUploadFormatSidecar(unittest.TestCase):
     def test_source_format_reads_upload_sidecar(self):
         tmp = Path(tempfile.mkdtemp(prefix="ocrhc_fmt_"))
