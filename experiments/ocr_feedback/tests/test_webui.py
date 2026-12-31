@@ -498,11 +498,37 @@ class TestStatsRowGuard(unittest.TestCase):
     def test_empty_stats_row_still_hidden(self):
         from feedback_engine.webui import server
         items = [
+            {"image_path": "a.jpg", "grid_row": 9, "field_name": "镀膜工号", "raw_ocr": "_", "final_value": "_"},
             {"image_path": "a.jpg", "grid_row": 9, "field_name": "炉号", "raw_ocr": "-", "final_value": "-"},
             {"image_path": "a.jpg", "grid_row": 9, "field_name": "检验数量", "raw_ocr": "合计", "final_value": "合计"},
         ]
         server._mark_stats_rows(items)
         self.assertTrue(all(it.get("stats_row") for it in items))
+
+    def test_decided_key_cells_not_treated_as_empty_stats(self):
+        """复刻 2026-12-31 事故：已核对/已标 NA 的关键格不在 pending 列表里，不得误判整行为统计行。"""
+        from feedback_engine.webui import server
+        pending = [
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "订单编号", "raw_ocr": "SEE-19760", "final_value": "SEE-19760"},
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "镜片种类", "raw_ocr": "60球8", "final_value": "60球8"},
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "加工要求", "raw_ocr": "20+1", "final_value": "20+1"},
+        ]
+        all_rows = pending + [
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "镀膜工号", "raw_ocr": "2B", "final_value": "2B"},
+            {"image_path": "a.jpg", "grid_row": 4, "field_name": "炉号", "raw_ocr": "NA", "final_value": "NA"},
+        ]
+        server._mark_stats_rows(pending, all_rows=all_rows)
+        self.assertFalse(any(it.get("stats_row") for it in pending))
+
+    def test_missing_key_column_not_stats(self):
+        """关键列缺失（未印/未提取）依据不足，不判统计行；完成检验工号也不参与本表判定。"""
+        from feedback_engine.webui import server
+        items = [
+            {"image_path": "a.jpg", "grid_row": 9, "field_name": "炉号", "raw_ocr": "-", "final_value": "-"},
+            {"image_path": "a.jpg", "grid_row": 9, "field_name": "订单编号", "raw_ocr": "SEE-19760", "final_value": "SEE-19760"},
+        ]
+        server._mark_stats_rows(items)
+        self.assertFalse(any(it.get("stats_row") for it in items))
 
 
 class TestRowOps(WebuiBase):

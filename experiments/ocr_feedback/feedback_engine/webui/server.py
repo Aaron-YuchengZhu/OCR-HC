@@ -254,7 +254,10 @@ def _flag_rank(flags) -> int:
     return len(FLAG_PRIORITY)
 
 
-STATS_KEY_FIELDS = ("镀膜工号", "完成检验工号", "炉号")
+# 镀膜检验日报表真正印出的两个关键列：镀膜工号 / 炉号。
+# 不含「完成检验工号」（本表无此列，旧口径把它恒算作空 → 任意一格空就误判统计行）；
+# 且两格必须「都在表里且都为空」才算统计行（缺格可能是已核对/已标 NA，不算空）。
+STATS_KEY_FIELDS = ("镀膜工号", "炉号")
 # '_'：入库空格的 raw 标记（OCR 对空白格输出 '_'），不算空会让统计行判定永远失配
 _EMPTY_STATS_VALUES = {"", "_", "na", "null", "none", "-", "--", "—", "－", "/", "//", "\\", "／", "＼", "空"}
 
@@ -279,27 +282,43 @@ def _has_core_numeric_data(group: list[dict]) -> bool:
     return False
 
 
-def _mark_stats_rows(items: list[dict]) -> None:
-    """标记镀膜表统计行：关键字段两格为空，且核心数字格全无有效数字。"""
+def _all_rows_for_stats(con: sqlite3.Connection, batch_id: str) -> list[dict]:
+    """整批全部记录（含已决策/已标 NA），作为统计行判定的完整行上下文。
+
+    只拿筛选后的 pending 列表判定会把「已核对/已标 NA 的关键格」误当成缺格/空格，
+    从而把整行真实数据误判为统计行（2026-12-31 1142 行全隐藏事故根因）。
+    """
+    return [dict(r) for r in con.execute(
+        "SELECT image_path, grid_row, field_name, raw_ocr, final_value, review_status "
+        "FROM review_records WHERE batch_id=?",
+        (batch_id,),
+    ).fetchall()]
+
+
+def _mark_stats_rows(items: list[dict], all_rows: list[dict] | None = None) -> None:
+    """标记镀膜表统计行：两列关键字段都在且都为空，且核心数字格全无有效数字。"""
+    ctx = all_rows if all_rows is not None else items
     # 整批出现过镀膜工号或炉号才启用（加硬表无这些字段，不受影响）
-    if not any(it["field_name"] in ("镀膜工号", "炉号") for it in items):
+    if not any(it["field_name"] in ("镀膜工号", "炉号") for it in ctx):
         return
     by_row: dict[tuple, list[dict]] = {}
-    for it in items:
+    for it in ctx:
         by_row.setdefault((it["image_path"], it["grid_row"]), []).append(it)
-    for group in by_row.values():
+    stats_keys: set[tuple] = set()
+    for key, group in by_row.items():
         if _has_core_numeric_data(group):
             continue
         by_field = {it["field_name"]: it for it in group}
-        empty_count = 0
-        for fname in STATS_KEY_FIELDS:
-            cell = by_field.get(fname)
-            if cell is None or (_is_stats_empty(cell["raw_ocr"]) and _is_stats_empty(cell["final_value"])):
-                empty_count += 1
-        if empty_count >= 2:
-            for it in group:
-                it["stats_row"] = True
-                it["stats_reason"] = "关键字段两格为空且核心数字格无有效数值，判为统计行（默认不识别）"
+        if not all(fname in by_field for fname in STATS_KEY_FIELDS):
+            continue  # 缺关键列：依据不足，不判统计行
+        if all(_is_stats_empty(by_field[fname]["raw_ocr"])
+               and _is_stats_empty(by_field[fname]["final_value"])
+               for fname in STATS_KEY_FIELDS):
+            stats_keys.add(key)
+    for it in items:
+        if (it["image_path"], it["grid_row"]) in stats_keys:
+            it["stats_row"] = True
+            it["stats_reason"] = "关键字段两格为空且核心数字格无有效数值，判为统计行（默认不识别）"
 
 
 _ALNUM_FIELD_RE = re.compile(r"^[A-Za-z0-9]+$")
@@ -554,8 +573,9 @@ def list_batch_records(
                 "labeled_path": labeled_rel,
             }
         )
-    # 镀膜检验日报表统计行：镀膜工号 / 完成检验工号 / 炉号 三格中任意两个为空 → 该行后续格视为统计信息
-    _mark_stats_rows(items)
+    # 镀膜检验日报表统计行：镀膜工号 / 炉号 两格都在且都为空，且核心数字格无有效数值
+    # 用整批全部记录做行上下文，避免已核对/已标 NA 的关键格被误当作空格
+    _mark_stats_rows(items, all_rows=_all_rows_for_stats(con, batch_id))
     stats_hidden = sum(1 for it in items if it["stats_row"]) if hide_stats else 0
     if hide_stats:
         items = [it for it in items if not it["stats_row"]]
@@ -604,7 +624,7 @@ def _count_stats_hidden_pending(con: sqlite3.Connection, batch_id: str) -> int:
         (batch_id,),
     ).fetchall()
     items = [dict(r) for r in rows]
-    _mark_stats_rows(items)
+    _mark_stats_rows(items, all_rows=_all_rows_for_stats(con, batch_id))
     return sum(1 for it in items if it.get("stats_row"))
 
 
