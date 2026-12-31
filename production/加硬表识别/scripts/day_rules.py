@@ -167,9 +167,43 @@ def parse_diameter(*texts):
     return "￠%s" % m.group(1) if m else None
 
 
-def split_furnace(text):
-    """V1.0 炉号拆分：点写/连写多炉号 → [炉号...]，范围 1~30，>30 判异常返回 []。
+FURNACE_SEP_RE = re.compile(r"[、,，.．\s]+")
+FURNACE_CHARS_RE = re.compile(r"[0-9、,，.．\s]+")
+FURNACE_TOKEN_RE = re.compile(r"[0-9]{1,2}")
 
+
+def parse_furnace_value(value):
+    """镀膜日报表炉号口径（用户 2026-12-31 确认）：`无` 或 1~4 个 1~20 的整数，以 `、` 分隔。
+
+    手写小顿号常被 OCR 读成 `.` / `,` / 空格，故分隔符全部兼容并归一成 `、`；
+    单个炉号超过 20（如 27/107/127）或超过 4 个一律判不合规，返回 None。
+    注意：V1.0 聚合表沿用旧 split_furnace（1~30、连写按位拆），互不影响。
+    """
+    s = str(value if value is not None else "").strip()
+    if not s:
+        return None
+    if s == "无":
+        return "无"
+    if not FURNACE_CHARS_RE.fullmatch(s):
+        return None
+    parts = [p for p in FURNACE_SEP_RE.split(s) if p]
+    if not 1 <= len(parts) <= 4:
+        return None
+    nums = []
+    for p in parts:
+        if not FURNACE_TOKEN_RE.fullmatch(p):
+            return None
+        n = int(p)
+        if not 1 <= n <= 20:
+            return None
+        nums.append(str(n))
+    return "、".join(nums)
+
+
+def split_furnace(text):
+    """V1.0 炉号拆分（旧聚合表专用）：点写/连写多炉号 → [炉号...]，范围 1~30，>30 判异常返回 []。
+
+    镀膜日报表新口径见 parse_furnace_value（`、` 分隔、单炉 ≤20、最多 4 个、允许 `无`）。
     V1.0 举例：`2.3`、`213` 均解析为 `2`、`3`。规则：
     - 1~2 位数字且值在 1~30：单个炉号（如 `12`=12号机，不拆成 1、2）；
     - ≥3 位连写：中间的 `1` 视为连笔分隔噪声（`213`→`23`→2、3），按位拆成个位数炉号；
@@ -268,7 +302,17 @@ def _assert():
     assert split_furnace("31") == []            # >30 异常
     assert split_furnace("0") == []
     assert split_furnace("2,3") == [2, 3]
-    print("day_rules 自检通过 (27 项)")
+    # 镀膜日报表炉号新口径
+    assert parse_furnace_value("7、8") == "7、8"
+    assert parse_furnace_value("2、5、11、20") == "2、5、11、20"
+    assert parse_furnace_value("8.7") == "8、7"          # 顿号被 OCR 读成点
+    assert parse_furnace_value("无") == "无"
+    assert parse_furnace_value("21") is None             # 单炉 >20
+    assert parse_furnace_value("107") is None
+    assert parse_furnace_value("2、3、4、5、6") is None   # 超过 4 个
+    assert parse_furnace_value("9F") is None
+    assert parse_furnace_value("0") is None
+    print("day_rules 自检通过 (36 项)")
 
 
 if __name__ == "__main__":

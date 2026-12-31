@@ -1159,3 +1159,165 @@ class TestRemarkNumberExtract(WebuiBase):
             "reason": "t", "strict_validation": True,
         })
         self.assertEqual(st, 200, obj)
+
+
+class TestFurnaceRule(WebuiBase):
+    """炉号新口径（2026-12-31）：`、` 分隔、单炉 1~20、最多 4 个、允许「无」，横向多读一点。"""
+
+    def setUp(self):
+        from unittest import mock
+        orig_make = _make_evidence
+
+        def make_with_furnace(root):
+            ev = orig_make(root)
+            tpl = next(r for r in ev["records"] if r["field_type"] == "text")
+            fr = copy.deepcopy(tpl)
+            fr.update({
+                "field_name": "炉号", "field_type": "text", "grid_row": 5, "grid_col": 1,
+                "raw_ocr": "8.7", "original_value": "8.7", "final_value": "8.7",
+                "rule_value": None, "suggested_candidates": [], "business_rule_flags": [],
+                "bbox": [150, 350, 190, 370],
+            })
+            ev["records"].append(fr)
+            return ev
+
+        with mock.patch.dict(globals(), {"_make_evidence": make_with_furnace}):
+            super().setUp()
+        self.furnace_rid = self.con.execute(
+            "SELECT record_id FROM review_records WHERE batch_id=? AND field_name='炉号'",
+            (self.batch_id,),
+        ).fetchone()[0]
+
+    def test_parse_furnace_value_and_validation(self):
+        from feedback_engine import recognition_rules as rr
+        f = rr.parse_furnace_value
+        for val in ("7", "7、8", "2、5、11、20", "无"):
+            self.assertEqual(f(val), val, val)
+            self.assertIsNone(webui_server._validate_field_value(None, "炉号", "text", val), val)
+        # OCR 把小顿号读成点/逗号/空格：兼容并归一成「、」
+        self.assertEqual(f("8.7"), "8、7")
+        self.assertEqual(f("2, 5、11.20"), "2、5、11、20")
+        self.assertIsNone(webui_server._validate_field_value(None, "炉号", "text", "8.7"))
+        for bad in ("21", "0", "107", "127", "2、3、4、5、6", "9F", "无7", "7、21", "7/8"):
+            self.assertIsNone(f(bad), bad)
+            self.assertIsNotNone(webui_server._validate_field_value(None, "炉号", "text", bad), bad)
+
+    def test_norm_furnace_value_scope(self):
+        f = webui_server._norm_furnace_value
+        self.assertEqual(f("炉号", "8.7"), "8、7")
+        self.assertEqual(f("炉号", "无"), "无")
+        self.assertEqual(f("炉号", "21"), "21")  # 不合规原样返回，交由校验拦截
+        self.assertEqual(f("订单编号", "8.7"), "8.7")
+
+    def test_decide_submit_normalizes_and_rejects_over_limit(self):
+        rid = self.furnace_rid
+        _srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "submit", "value": "8.7",
+            "reason": "t", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)
+        fv = self.con.execute("SELECT final_value FROM review_records WHERE record_id=?", (rid,)).fetchone()[0]
+        self.assertEqual(fv, "8、7")
+
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "submit", "value": "21",
+            "reason": "t", "strict_validation": True,
+        })
+        self.assertEqual(st, 409, obj)
+
+    def test_decide_confirm_normalizes_stored_value(self):
+        rid = self.furnace_rid
+        self.con.execute("UPDATE review_records SET final_value='2.5.11' WHERE record_id=?", (rid,))
+        self.con.commit()
+        _srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "confirm", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)
+        fv = self.con.execute("SELECT final_value FROM review_records WHERE record_id=?", (rid,)).fetchone()[0]
+        self.assertEqual(fv, "2、5、11")
+
+    def test_prod_parse_furnace_and_wide_retry(self):
+        """生产端：标准裁图已合规不覆盖；不合规且非空格时横向外扩重读。"""
+        prod_scripts = PROJECT_ROOT / "production" / "加硬表识别" / "scripts"
+        sys.path.insert(0, str(prod_scripts))
+        try:
+            import day_rules
+            import recognize
+            self.assertEqual(day_rules.parse_furnace_value("7、8"), "7、8")
+            self.assertEqual(day_rules.parse_furnace_value("无"), "无")
+            self.assertIsNone(day_rules.parse_furnace_value("21"))
+            self.assertIsNone(day_rules.parse_furnace_value("2、3、4、5、6"))
+
+            from unittest import mock
+            calls = []
+
+            class _FakeImg:
+                shape = (100, 500, 3)
+
+                def __getitem__(self, key):
+                    ys, xs = key
+                    w = (xs.stop or 500) - (xs.start or 0)
+                    calls.append(w)
+                    return w  # 仅用于记录裁图宽度
+
+            def fake_cell_text(_rec, crop):
+                return ("7、14" if crop > 110 else "7.14k.", 0.9, True)
+
+            # 标准裁图 x1-x0=110 → 不合规；外扩后变宽 → 合规结果生效
+            with mock.patch.object(recognize, "cell_text", side_effect=fake_cell_text):
+                got = recognize._furnace_cell_text(None, _FakeImg(), 10, 40, 100, 210)
+            self.assertEqual(got[0], "7、14")
+            self.assertEqual(calls, [110, 132])  # 10% 外扩（每侧 11px）即命中，不继续扩 18%
+
+            # 标准裁图已合规：即使外扩结果不同也不覆盖
+            calls.clear()
+            with mock.patch.object(recognize, "cell_text",
+                                   side_effect=lambda _r, c: ("7.14" if c > 110 else "7、14", 0.9, True)):
+                got_ok = recognize._furnace_cell_text(None, _FakeImg(), 10, 40, 100, 210)
+            self.assertEqual(got_ok[0], "7、14")
+            self.assertEqual(calls, [110])
+
+            # 空格基准不触发外扩（避免邻列数字串入）
+            calls.clear()
+            with mock.patch.object(recognize, "cell_text",
+                                   side_effect=lambda _r, c: ("1" if c > 110 else "_", 0.9, True)):
+                got_blank = recognize._furnace_cell_text(None, _FakeImg(), 10, 40, 100, 210)
+            self.assertEqual(got_blank[0], "_")
+            self.assertEqual(calls, [110])
+        finally:
+            sys.path.remove(str(prod_scripts))
+
+    def test_recheck_expands_horizontally_for_furnace(self):
+        import cv2
+        from unittest import mock
+        rid = self.furnace_rid
+        geom = webui_server.GeometryProvider(self.root, grids=_FakeGrids(self.root))
+        srv = webui_server.create_server(self.root, self.store, port=0, geometry=geom)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+        port = srv.server_address[1]
+
+        def fake_mod(self):
+            return type("M", (), {
+                "cv2": _FakeCv2(),
+                "load_rec": staticmethod(lambda: (lambda _img: type(
+                    "R", (), {"txts": ["8.7", "无"], "scores": [0.92, 0.5]})())),
+            })()
+
+        with mock.patch.object(cv2, "resize", side_effect=lambda im, *a, **k: im), \
+             mock.patch.object(_FakeGrids, "mod", fake_mod):
+            st, _ct, _tx, obj = self._request(port, "POST", "/api/record/recheck", {"record_id": rid})
+        self.assertEqual(st, 200, obj)
+        data = obj["data"]
+        # 原始 bbox [100+col*50, 200+row*30, +40, +20]；炉号横向外扩 6px，纵向内缩
+        x0, y0, x1, y1 = data["bbox"]
+        ix0, iy0, ix1, iy1 = data["inner_bbox"]
+        self.assertLess(ix0, x0)
+        self.assertGreater(ix1, x1)
+        self.assertGreater(iy0, y0)
+        self.assertLess(iy1, y1)
+        self.assertEqual(data["candidates"][0]["value"], "8、7")

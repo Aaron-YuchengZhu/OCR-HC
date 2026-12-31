@@ -303,7 +303,7 @@ def _mark_stats_rows(items: list[dict]) -> None:
 
 
 _ALNUM_FIELD_RE = re.compile(r"^[A-Za-z0-9]+$")
-_FURNACE_FIELD_RE = re.compile(r"^[0-9]+(?:[.,\s]+[0-9]+)*$|^[0-9]{3,}$")
+_FURNACE_RULE_MSG = "炉号可为 1~20 的数字，最多 4 个，用「、」分隔，或填「无」"
 
 # 直径符号变体：希腊字母 φ/Φ/ϕ、直径符号 ⌀、空集 ∅、ø/Ø、￠。
 # 手写直径有的写希腊字母有的写斜杠圈，OCR 各读各的；统一归一成 Ø（记成直径）。
@@ -319,6 +319,14 @@ def _norm_diameter_symbol(field_name, value):
     return value
 
 
+def _norm_furnace_value(field_name, value):
+    """炉号分隔符统一成「、」；不合规的值原样返回（交由严格校验拦截）。"""
+    if field_name != "炉号" or value is None:
+        return value
+    canon = recognition_rules.parse_furnace_value(value)
+    return canon if canon is not None else value
+
+
 def _validate_field_value(con, field_name: str, field_type: str, value) -> str | None:
     """字段级字符约束（严格模式）：返回错误文案或 None。空值等价对所有字段合法。"""
     v = str(value if value is not None else "").strip()
@@ -327,7 +335,7 @@ def _validate_field_value(con, field_name: str, field_type: str, value) -> str |
     if field_name in ("镀膜工号", "完成检验工号"):
         return None if _ALNUM_FIELD_RE.fullmatch(v) else f"{field_name} 只能是字母和数字：{v!r}"
     if field_name == "炉号":
-        return None if _FURNACE_FIELD_RE.fullmatch(v) else f"炉号只能是数字（可多炉连写/点分隔）：{v!r}"
+        return None if recognition_rules.parse_furnace_value(v) is not None else f"{_FURNACE_RULE_MSG}：{v!r}"
     if field_type == "number":
         # 与识别设置共用同一套列级语法：整数或 x.5，'-' 表示空值
         return recognition_rules.validate_column_value(field_name, field_type, v)
@@ -1269,16 +1277,19 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         with _WRITE_LOCK:
             con = _open_write(self._store())
             try:
-                # 直径符号统一：订单编号/镜片种类的 φ/⌀/∅/ø/￠ 一律归一成 Ø
+                # 字段归一：直径符号变体 → Ø；炉号分隔符（点/逗号/空格）→ 「、」
                 rec0 = con.execute(
                     "SELECT field_name, final_value FROM review_records WHERE record_id=?",
                     (record_id,),
                 ).fetchone()
-                if rec0 and rec0["field_name"] in _DIAMETER_FIELDS:
+                if rec0:
+                    _fname = rec0["field_name"]
                     if value is not None:
-                        value = _norm_diameter_symbol(rec0["field_name"], value)
+                        value = _norm_diameter_symbol(_fname, value)
+                        value = _norm_furnace_value(_fname, value)
                     if action_key in ("confirm", "keep-original", "keep_original"):
-                        fv = _norm_diameter_symbol(rec0["field_name"], rec0["final_value"])
+                        fv = _norm_diameter_symbol(_fname, rec0["final_value"])
+                        fv = _norm_furnace_value(_fname, fv)
                         if fv != (rec0["final_value"] or ""):
                             con.execute(
                                 "UPDATE review_records SET final_value=? WHERE record_id=?",
@@ -1620,8 +1631,15 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             raise FeedbackError("BBOX_ERROR", f"无法定位当前格：{reason}", {"reason": reason})
         x0, y0, x1, y1 = [int(v) for v in bbox]
         w, h = x1 - x0, y1 - y0
-        dx, dy = max(2, int(round(w * inset))), max(2, int(round(h * inset)))
-        inner = [x0 + dx, y0 + dy, x1 - dx, y1 - dy]
+        is_furnace = row["field_name"] == "炉号"
+        if is_furnace:
+            # 炉号手写可能写出格子：横向略微外扩多读一点，纵向仍内缩去框线
+            pad_x = min(18, max(6, int(round(w * 0.10))))
+            dy = max(2, int(round(h * inset)))
+            inner = [max(0, x0 - pad_x), y0 + dy, min(img.shape[1], x1 + pad_x), y1 - dy]
+        else:
+            dx, dy = max(2, int(round(w * inset))), max(2, int(round(h * inset)))
+            inner = [x0 + dx, y0 + dy, x1 - dx, y1 - dy]
         if inner[2] - inner[0] < 8 or inner[3] - inner[1] < 8:
             raise FeedbackError("BBOX_ERROR", "内缩后区域过小", {"inner": inner})
         crop = img[inner[1]:inner[3], inner[0]:inner[2]]
@@ -1650,6 +1668,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                     val = (vlm_mod._normalize_number_text(raw_val, grids.mod())
                            if row["field_type"] == "number" else raw_val)
                     if val:
+                        if is_furnace:
+                            val = recognition_rules.parse_furnace_value(val) or str(val)
                         cands = [{"value": str(val), "score": 1.0}]
             except Exception as exc:  # noqa: BLE001 - VLM 调用失败退回候选由人工判断
                 engine_error = f"{type(exc).__name__}: {exc}"
@@ -1667,11 +1687,21 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                 r"^(?:-?\d+(?:\.\d+)?|\d+(?:\.{1,}|氵|シ|：|;|；|。)|\.+|0[^\d.]*|NA|[-－—/\\]+)$",
                 re.IGNORECASE,
             )
-            cands = [
-                {"value": str(t).strip(), "score": round(float(s), 3)}
-                for t, s in zip(txts, scores)
-                if str(t).strip() and num_like.fullmatch(str(t).strip())
-            ]
+            if is_furnace:
+                # 炉号候选：归一化分隔符（点/逗号 → 「、」），保留数字段供人工判断
+                cands = []
+                for t, s in zip(txts, scores):
+                    t = str(t).strip()
+                    if not t or not re.fullmatch(r"[0-9、,，.．\s]+|无", t):
+                        continue
+                    canon = recognition_rules.parse_furnace_value(t)
+                    cands.append({"value": canon or t, "score": round(float(s), 3)})
+            else:
+                cands = [
+                    {"value": str(t).strip(), "score": round(float(s), 3)}
+                    for t, s in zip(txts, scores)
+                    if str(t).strip() and num_like.fullmatch(str(t).strip())
+                ]
             cands.sort(key=lambda c: -c["score"])
         # 用户 2026-12-31 要求：不再「内缩重检无结果且 VLM 判空 → 自动舍弃」。
         # 无候选时保持 pending 留在队列里，由人工决定（填值/NA 或舍弃），
@@ -1722,6 +1752,9 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
         else:
             raise FeedbackError("BBOX_ERROR", "当前格无权威坐标，无法跑 VLM")
         x0, y0, x1, y1 = [int(v) for v in bbox]
+        if row["field_name"] == "炉号":
+            pad_x = min(18, max(6, int(round((x1 - x0) * 0.10))))
+            x0, x1 = max(0, x0 - pad_x), min(img.shape[1], x1 + pad_x)
         crop = img[y0:y1, x0:x1]
         if crop.shape[0] < 90:
             scale = 2 if crop.shape[0] < 55 else 1.5
@@ -1748,6 +1781,8 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
             raise FeedbackError("VLM_CALL_FAILED", str(exc)) from exc
         if val is None:
             raise FeedbackError("VLM_NON_NUMERIC", f"VLM 返回无法解析为数字：{raw_val!r}")
+        if row["field_name"] == "炉号":
+            val = recognition_rules.parse_furnace_value(val) or str(val)
         source = vlm_mod.candidate_source(model)
         candidate = {"value": str(val), "reason": f"VLM {model} 单格判读候选", "source": source}
         _, new_list = vlm_mod._merge_candidate(row["suggested_candidates"], source, candidate)
@@ -2925,6 +2960,7 @@ class FeedbackWebHandler(BaseHTTPRequestHandler):
                         if rec is None:
                             raise FeedbackError("RECORD_NOT_FOUND", f"记录不存在：{rid}")
                         value = _norm_diameter_symbol(rec["field_name"], value)
+                        value = _norm_furnace_value(rec["field_name"], value)
                         field_err = _validate_field_value(con, rec["field_name"], rec["field_type"], value)
                         if field_err:
                             raise FeedbackError("VALIDATION_ERROR", field_err, {"record_id": rid, "value": value})

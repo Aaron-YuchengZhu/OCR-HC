@@ -195,12 +195,50 @@ def compute_out_of_scope_rows(records: list[dict], rules: dict | None = None) ->
     return out
 
 
+FURNACE_MAX_COUNT = 4
+FURNACE_MAX_NUM = 20
+_FURNACE_SEP_RE = re.compile(r"[、,，.．\s]+")
+_FURNACE_CHARS_RE = re.compile(r"[0-9、,，.．\s]+")
+_FURNACE_TOKEN_RE = re.compile(r"[0-9]{1,2}")
+
+
+def parse_furnace_value(value) -> str | None:
+    """校验并归一炉号：`无` 或 1~4 个 1~20 的整数，以 `、` 分隔。
+
+    手写顿号常被 OCR 读成点/逗号/空格，兼容并归一成 `、`；
+    与生产端 production/加硬表识别/scripts/day_rules.py:parse_furnace_value 同口径。
+    """
+    s = str(value if value is not None else "").strip()
+    if not s:
+        return None
+    if s == "无":
+        return "无"
+    if not _FURNACE_CHARS_RE.fullmatch(s):
+        return None
+    parts = [p for p in _FURNACE_SEP_RE.split(s) if p]
+    if not 1 <= len(parts) <= FURNACE_MAX_COUNT:
+        return None
+    nums = []
+    for p in parts:
+        if not _FURNACE_TOKEN_RE.fullmatch(p):
+            return None
+        n = int(p)
+        if not 1 <= n <= FURNACE_MAX_NUM:
+            return None
+        nums.append(str(n))
+    return "、".join(nums)
+
+
 def validate_column_value(field_name: str, field_type: str, value, rules: dict | None = None) -> str | None:
     """列级语法校验：返回违规原因或 None。用于复核端标红与候选引导。"""
     rules = rules or DEFAULT_RULES
     v = str(value if value is not None else "").strip()
     if not v or v.lower() in {str(t).strip().lower() for t in rules.get("anchor_empty_tokens", [])}:
         return None
+    if field_name == "炉号":
+        return None if parse_furnace_value(v) is not None else (
+            f"炉号可为 1~{FURNACE_MAX_NUM} 的数字，最多 {FURNACE_MAX_COUNT} 个，用「、」分隔，或填「无」：{v!r}"
+        )
     grammars = rules.get("column_grammars", {})
     if field_name == "加工要求":
         g = grammars.get("加工要求", DEFAULT_RULES["column_grammars"]["加工要求"])

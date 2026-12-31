@@ -1093,6 +1093,34 @@ def _band_is_blank(img, y0, y1, xs) -> bool:
     return best < 0.12
 
 
+_FURNACE_BLANK_TOKENS = frozenset(
+    {"", "_", "-", "--", "—", "－", "一", "。", ".", "/", "//", "\\", "／", "＼",
+     "na", "null", "none", "空"}
+)
+
+
+def _furnace_cell_text(rec, img, y0, y1, x0, x1):
+    """炉号格横向多读一点：标准裁图优先，读数不合规且非空格时外扩重读。
+
+    手写炉号可能写出格子，按格线硬裁会截掉尾部数字（如 7、14 读成 7.14k.）。
+    仅在标准读数非空、非空格、且不满足炉号口径（1~4 个 1~20 / 无）时，
+    按 10% → 18% 逐步向左右多读，只接受扩读后合规的结果；
+    标准读数已合规则不覆盖，避免邻列数字串入，且审计 bbox 仍用真实格线。
+    """
+    base = cell_text(rec, img[y0:y1, x0:x1])
+    t = str(base[0] or "").strip()
+    if drules.parse_furnace_value(t) is not None or t.lower() in _FURNACE_BLANK_TOKENS:
+        return base
+    width = x1 - x0
+    for ratio, cap in ((0.10, 16), (0.18, 24)):
+        pad = min(cap, max(6, int(round(width * ratio))))
+        rx0, rx1 = max(0, x0 - pad), min(img.shape[1], x1 + pad)
+        wide = cell_text(rec, img[y0:y1, rx0:rx1])
+        if drules.parse_furnace_value(wide[0]) is not None:
+            return wide
+    return base
+
+
 def dr_extract(path, rec, use_anchors=True):
     img = imread_u(path)
     kind = "B"  # 本批 33 张全是单机单班（汇总版仅版式参考）
@@ -1143,7 +1171,10 @@ def dr_extract(path, rec, use_anchors=True):
             if y1 - y0 < 8 or x1 - x0 < 8:
                 continue
             cell_boxes[cols[logical]] = [x0, y0, x1, y1]
-            base = cell_text(rec, img[y0:y1, x0:x1])
+            if cols[logical] == "炉号":
+                base = _furnace_cell_text(rec, img, y0, y1, x0, x1)
+            else:
+                base = cell_text(rec, img[y0:y1, x0:x1])
             if bent and (not base[0] or base[1] < 0.85):
                 t, s, agree = rectified_cell_text(rec, img, grid, i, j, base)
             else:
