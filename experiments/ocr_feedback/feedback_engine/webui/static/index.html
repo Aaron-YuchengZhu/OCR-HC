@@ -305,7 +305,7 @@
           <span><kbd>S</kbd> 暂存</span>
           <span><kbd>X</kbd> 舍弃</span>
           <span><kbd>F</kbd> 标记</span>
-          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 批量确认</span>
+          <span>勾选多行后 <kbd>Enter</kbd> 批量操作</span>
           <span><kbd>Esc</kbd> 关闭面板</span>
         </div>
       </div>
@@ -319,8 +319,8 @@
               <button id="prevBtn" class="btn small ghost icon-btn" type="button" title="上一格 ↑" aria-label="上一格"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
               <button id="nextBtn" class="btn small ghost icon-btn" type="button" title="下一格 ↓" aria-label="下一格"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </div>
-            <button id="confirmBtn" class="btn primary" type="button" title="确认当前格（Enter）">确认 <kbd>Enter</kbd></button>
-            <button id="discardBtn" class="btn danger" type="button" title="舍弃当前格：拆表废格/无效格，标为已拒绝（可撤销）">舍弃</button>
+            <button id="confirmBtn" class="btn primary" type="button" title="确认当前格（Enter）；勾选多行时直接批量确认勾选行">确认 <kbd>Enter</kbd></button>
+            <button id="discardBtn" class="btn danger" type="button" title="舍弃当前格：拆表废格/无效格，标为已拒绝（可撤销）；勾选多行时批量舍弃">舍弃</button>
             <button id="skipBtn" class="btn ghost" type="button" title="暂存待定（S）">暂存</button>
             <span id="positionText" class="position" aria-live="polite"></span>
           </div>
@@ -344,9 +344,8 @@
           </div>
 
           <div class="action-group selection-group">
-            <button id="batchConfirmBtn" class="btn small primary hidden" type="button" title="批量确认勾选行">批量确认 <span id="batchSelCount">0</span></button>
             <button id="batchClearSelBtn" class="btn small ghost hidden" type="button">清空选择</button>
-            <button id="oneClickNaBtn" class="btn small ghost" type="button" title="把本批 OCR 与 VLM 均判空的格直接标记为 NA（留审计可撤销；空值不进训练数据）。勾选行时只处理勾选行">一键 NA</button>
+            <button id="oneClickNaBtn" class="btn small ghost" type="button" title="勾选多行时直接把这些格标为 NA；未勾选时把本批 OCR 与 VLM 均判空的格标为 NA（留审计可撤销；空值不进训练数据）">一键 NA</button>
             <button id="quickDictBtn" class="btn small quick-dict-btn hidden" type="button" title="实时加入字典"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>加字典</span></button>
           </div>
 

@@ -87,9 +87,21 @@ class TestWebuiDomContract(unittest.TestCase):
 
     def test_defer_and_release_actions_exist(self):
         js = _app_js()
-        self.assertIn("doDecide(isDeferred ? 'release' : 'skip')", js)
+        self.assertIn("const action = isDeferred ? 'release' : 'skip';", js)
         self.assertIn("function removeItemFromList(", js)
         self.assertIn("deferred: '暂存待定'", js)
+
+    def test_multiselect_actions_are_unified(self):
+        """勾选多行后确认/舍弃/暂存/一键 NA 均走同一批量处理器，无独立批量确认按钮。"""
+        html = _index_html()
+        js = _app_js()
+        self.assertNotIn('id="batchConfirmBtn"', html)
+        self.assertNotIn("batchConfirmBtn", js)
+        self.assertIn("async function batchDecide(kind)", js)
+        self.assertIn("if (state.selected.size) { batchDecide('confirm'); return; }", js)
+        self.assertIn("if (state.selected.size) batchDecide('reject');", js)
+        self.assertIn("if (state.selected.size) { batchDecide('na'); return; }", js)
+        self.assertIn("if (state.selected.size) batchDecide(action);", js)
 
     def test_no_auto_prefill_and_no_manual_csv_export(self):
         """候选不自动预填；CSV 由实时自动交付产出，不提供手动导出。"""

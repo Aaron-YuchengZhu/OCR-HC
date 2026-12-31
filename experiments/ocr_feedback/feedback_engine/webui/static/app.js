@@ -137,9 +137,8 @@
     quickDictCancel: $('quickDictCancel'),
     quickDictMsg: $('quickDictMsg'),
     selectAllBox: $('selectAllBox'),
-    batchConfirmBtn: $('batchConfirmBtn'),
-    batchSelCount: $('batchSelCount'),
     batchClearSelBtn: $('batchClearSelBtn'),
+    oneClickNaBtn: $('oneClickNaBtn'),
     metricsPanel: $('metricsPanel'),
     metricsRefreshBtn: $('metricsRefreshBtn'),
     metricsRebuildBtn: $('metricsRebuildBtn'),
@@ -1330,7 +1329,7 @@
 
   function syncControls() {
     const hasCurrent = Boolean(state.current);
-    const disabled = state.busy || !hasCurrent;
+    const disabled = state.busy || (!hasCurrent && !state.selected.size);
     const decided = Boolean(state.current && state.current.review_status && state.current.review_status !== 'pending');
     const isDeferred = Boolean(state.current && state.current.deferred);
     for (const btn of [els.confirmBtn, els.discardBtn,
@@ -1338,9 +1337,18 @@
                        document.getElementById('vlmOpinionBtn')]) {
       if (btn) btn.disabled = disabled;
     }
+    // 多选不再有独立「批量确认」按钮：确认 / 舍弃 / 暂存 / 一键 NA 都直接作用于勾选行
+    const selN = state.selected.size;
+    if (els.confirmBtn) {
+      els.confirmBtn.innerHTML = selN > 0
+        ? `确认选中 <kbd>${selN}</kbd> <kbd>Enter</kbd>`
+        : '确认 <kbd>Enter</kbd>';
+    }
+    if (els.discardBtn) els.discardBtn.textContent = selN > 0 ? `舍弃选中 (${selN})` : '舍弃';
+    if (els.oneClickNaBtn) els.oneClickNaBtn.textContent = selN > 0 ? `一键 NA (${selN})` : '一键 NA';
     // 同一个按钮两用：普通 pending → 「暂存」；暂存区里的记录 → 「退回待核对」
-    els.skipBtn.textContent = isDeferred ? '退回待核对' : '暂存';
-    els.skipBtn.disabled = disabled || (decided && !isDeferred);
+    els.skipBtn.textContent = (isDeferred ? '退回待核对' : '暂存') + (selN > 0 ? `选中 (${selN})` : '');
+    els.skipBtn.disabled = disabled || (selN === 0 && decided && !isDeferred);
     els.skipBtn.title = isDeferred
       ? '把这格从「暂存待定」退回待核对工作区'
       : (decided ? '已核对记录无需暂存；直接改值 Enter 改判' : '实在认不准时先收进「暂存待定」，已确认的继续往下推');
@@ -1348,7 +1356,6 @@
     if (els.goldenExportBtn) {
       els.goldenExportBtn.disabled = false;
     }
-    if (els.batchConfirmBtn) els.batchConfirmBtn.disabled = state.busy;
     if (els.batchClearSelBtn) els.batchClearSelBtn.disabled = state.busy;
   }
 
@@ -2109,9 +2116,7 @@
       }
     }
     const n = state.selected.size;
-    showEl(els.batchConfirmBtn, n > 0);
     showEl(els.batchClearSelBtn, n > 0);
-    if (els.batchSelCount) els.batchSelCount.textContent = String(n);
     if (els.selectAllBox) {
       els.selectAllBox.checked = n > 0 && n === state.items.length;
       els.selectAllBox.indeterminate = n > 0 && n < state.items.length;
@@ -2119,6 +2124,7 @@
     const bar = els.listRows && els.listRows.closest('.list-panel');
     const tb = bar && bar.querySelector('.list-toolbar');
     if (tb) tb.classList.toggle('has-selection', n > 0);
+    syncControls();
   }
 
   // 映射值列：批量边界字典模糊匹配；命中填入输入框（未手改时），未命中留空可手填
@@ -2886,6 +2892,8 @@
   // 约定：null（不区分大小写）自动转为 NA；NA 用来标记"原表此格为空"
   function decideCurrent() {
     if (state.busy) return;
+    // 多选状态：确认键直接批量确认勾选行，不再需要单独的「批量确认」按钮
+    if (state.selected.size) { batchDecide('confirm'); return; }
     const cur = state.current;
     if (!cur) return;
     let newVal = currentInputValue().trim();
@@ -2920,38 +2928,54 @@
     syncSelectionUI();
   }
 
-  async function batchConfirm() {
+  // 多选统一批处理器：确认 / 舍弃 / 暂存 / 一键 NA 均作用于 state.selected
+  async function batchDecide(kind) {
     if (state.busy) return;
     const ids = Array.from(state.selected);
-    if (!ids.length) { showMessage('请先勾选要批量确认的行', 'warn'); return; }
+    const LABELS = {
+      confirm: '批量确认', reject: '批量舍弃', na: '批量标记 NA',
+      skip: '批量暂存', release: '批量退回待核对',
+    };
+    const label = LABELS[kind] || '批量操作';
+    if (!ids.length) { showMessage(`请先勾选要${label}的行`, 'warn'); return; }
     setBusy(true);
     const total = ids.length;
     let done = 0, ok = 0, failed = 0;
     const errs = [];
-    setBatchProgress(0, total, '批量确认中…');
+    setBatchProgress(0, total, `${label}中…`);
     try {
       for (const rid of ids) {
         done += 1;
         const idx = state.items.findIndex((x) => x.record_id === rid);
         if (idx < 0) continue;
         const it = state.items[idx];
-        const tr = els.listRows.children[idx];
-        const inp = tr && tr.querySelector('input.row-input:not(.map-input)');
-        // 复核框留空 = 采用 OCR 默认值（与占位提示一致）→ 直接确认识别结果；
-        // 行可能被重渲染过，草稿里存着未提交的填写 → 兜底取回
-        let val = inp ? String(inp.value).trim() : '';
-        if (!val && state.pendingEdits.has(rid)) val = String(state.pendingEdits.get(rid) || '').trim();
-        if (!val) {
-          val = String(it.final_value === undefined || it.final_value === null ? (it.raw_ocr === undefined || it.raw_ocr === null ? '' : it.raw_ocr) : it.final_value).trim();
+        let body = null;
+        if (kind === 'confirm') {
+          const tr = els.listRows.children[idx];
+          const inp = tr && tr.querySelector('input.row-input:not(.map-input)');
+          // 复核框留空 = 采用 OCR 默认值（与占位提示一致）→ 直接确认识别结果；
+          // 行可能被重渲染过，草稿里存着未提交的填写 → 兜底取回
+          let val = inp ? String(inp.value).trim() : '';
+          if (!val && state.pendingEdits.has(rid)) val = String(state.pendingEdits.get(rid) || '').trim();
+          if (!val) {
+            val = String(it.final_value === undefined || it.final_value === null ? (it.raw_ocr === undefined || it.raw_ocr === null ? '' : it.raw_ocr) : it.final_value).trim();
+          }
+          if (val.toLowerCase() === 'null') val = 'NA';
+          const err = validateFieldInput(it, val);
+          if (err) { failed += 1; errs.push(`${it.field_name}(${it.grid_row}): ${err}`); setBatchProgress(done, total, `${label}中…`); continue; }
+          const curVal = String(it.final_value === undefined || it.final_value === null ? '' : it.final_value).trim();
+          body = { record_id: rid, action: val === curVal ? 'confirm' : 'submit', strict_validation: true };
+          if (val !== curVal) body.value = val;
+        } else if (kind === 'reject' || kind === 'skip' || kind === 'release') {
+          body = { record_id: rid, action: kind, strict_validation: true };
+        } else if (kind === 'na') {
+          // 勾选行一键 NA：直接标为 NA（NA 等价空值，不进训练；留审计可撤销）
+          body = { record_id: rid, action: 'submit', value: 'NA',
+                   reason: '一键 NA（勾选行）', strict_validation: true };
         }
-        if (val.toLowerCase() === 'null') val = 'NA';
-        const err = validateFieldInput(it, val);
-        if (err) { failed += 1; errs.push(`${it.field_name}(${it.grid_row}): ${err}`); setBatchProgress(done, total, '批量确认中…'); continue; }
-        const curVal = String(it.final_value === undefined || it.final_value === null ? '' : it.final_value).trim();
-        const body = { record_id: rid, action: val === curVal ? 'confirm' : 'submit', strict_validation: true };
-        if (val !== curVal) body.value = val;
+        if (!body) continue;
         if (it.review_status && it.review_status !== 'pending') body.supersede = true;
-        // 批量确认先跳过逐条交付同步（慢），全部确认完再统一做一次重命名归档 + 训练字典同步
+        // 批量操作先跳过逐条交付同步（慢），全部完成后统一做一次重命名归档 + 训练字典同步
         body.defer_delivery = true;
         try {
           const payload = await api('/api/decide', {
@@ -2966,7 +2990,7 @@
           if (dec.decision_seq !== undefined) it.decision_seq = dec.decision_seq;
           if (dec.correction_type !== undefined) it.correction_type = dec.correction_type;
           if (dec.reviewer !== undefined) it.reviewer = dec.reviewer;
-          it.deferred = false;
+          it.deferred = dec.deferred !== undefined ? Boolean(dec.deferred) : false;
           updateListRow(idx);
           state.lastDecision = rid;
           state.pendingEdits.delete(rid); // 本格已落库，草稿清除
@@ -2975,7 +2999,7 @@
           failed += 1;
           errs.push(`${it.field_name}(${it.grid_row}): ${formatApiError(e)}`);
         }
-        setBatchProgress(done, total, '批量确认中…');
+        setBatchProgress(done, total, `${label}中…`);
       }
       // 统一重命名归档：一次 sync_batch + sync_training（逐条做会慢很多）
       if (ok > 0) {
@@ -3015,9 +3039,11 @@
           updateListRow(i);
         });
       } catch (_) { /* 对齐失败不阻断 */ }
-      // 待核对 / 暂存待定 视图是队列：确认成功的行不再属于这个视图，移出列表（与单格确认一致）
+      // 待核对 / 暂存待定 视图是队列：已决策或已移出本视图的行，从列表移除（与单格操作一致）
       if (state.statusFilter === 'pending' || state.statusFilter === 'deferred') {
-        const keep = state.items.filter((it) => it.review_status === 'pending');
+        const keep = state.items.filter((it) => state.statusFilter === 'pending'
+          ? (it.review_status === 'pending' && !it.deferred)
+          : (it.review_status === 'pending' && it.deferred));
         if (keep.length !== state.items.length) {
           state.items = keep;
           if (Array.isArray(state.allItems)) state.allItems = state.allItems.filter((it) => it.review_status === 'pending');
@@ -3032,7 +3058,7 @@
       syncSelectionUI();
       renderSummary();
       if (state.current) renderCurrent({ skipFocus: true });
-      showMessage(`批量确认完成：成功 ${ok} 条${failed ? `，失败 ${failed} 条（${errs.slice(0, 3).join('；')}）` : ''}`, failed ? 'warn' : 'ok');
+      showMessage(`${label}完成：成功 ${ok} 条${failed ? `，失败 ${failed} 条（${errs.slice(0, 3).join('；')}）` : ''}`, failed ? 'warn' : 'ok');
     } finally {
       setBatchProgress(null);
       setBusy(false);
@@ -3040,22 +3066,20 @@
     }
   }
 
-  if (els.batchConfirmBtn) els.batchConfirmBtn.addEventListener('click', batchConfirm);
-  // 一键 NA：OCR 与 VLM 均判空的格直接 tag NA（勾选中只处理勾选行；空值不进训练）
-  const oneClickNaBtn = document.getElementById('oneClickNaBtn');
-  if (oneClickNaBtn) oneClickNaBtn.addEventListener('click', async () => {
+  // 一键 NA：
+  // - 有勾选 → batchDecide('na') 直接把勾选行标为 NA（空值不进训练，留审计可撤销）
+  // - 无勾选 → 整批扫 OCR 与 VLM 均判空的格自动 tag NA
+  if (els.oneClickNaBtn) els.oneClickNaBtn.addEventListener('click', async () => {
     if (state.busy || !state.batchId) return;
-    const ids = state.selected.size ? Array.from(state.selected) : null;
+    if (state.selected.size) { batchDecide('na'); return; }
     setBusy(true);
     try {
       const payload = await api(`/api/batch/${encodeURIComponent(state.batchId)}/auto-na`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ids ? { record_ids: ids } : {}),
+        body: JSON.stringify({}),
       });
       const d = payload.data || {};
-      for (const rid of ids || []) state.pendingEdits.delete(rid);
-      state.selected.clear();
       showMessage(`一键 NA：已标记 ${d.tagged || 0} 格为空值 NA（不进训练，可撤销）`, d.tagged ? 'ok' : 'info');
       await refreshBatch();
       await loadBatches();
@@ -3089,10 +3113,15 @@
   });
 
   els.confirmBtn.addEventListener('click', () => decideCurrent());
-  if (els.discardBtn) els.discardBtn.addEventListener('click', () => doDecide('reject'));
+  if (els.discardBtn) els.discardBtn.addEventListener('click', () => {
+    if (state.selected.size) batchDecide('reject');
+    else doDecide('reject');
+  });
   els.skipBtn.addEventListener('click', () => {
     const isDeferred = Boolean(state.current && state.current.deferred);
-    doDecide(isDeferred ? 'release' : 'skip');
+    const action = isDeferred ? 'release' : 'skip';
+    if (state.selected.size) batchDecide(action);
+    else doDecide(action);
   });
   async function rowOp(path, body, label, okText) {
     if (state.busy || !state.current) return;
@@ -3224,7 +3253,7 @@
     if (key === 'Enter') {
       if ((e.ctrlKey || e.metaKey) && state.selected.size) {
         e.preventDefault();
-        batchConfirm();
+        batchDecide('confirm');
         return;
       }
       if (editable) return; // 行内复核框自己处理 Enter
