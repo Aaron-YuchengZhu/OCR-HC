@@ -950,3 +950,55 @@ class TestRemarkNumberExtract(WebuiBase):
             "reason": "t", "strict_validation": True,
         })
         self.assertEqual(st, 200, obj)
+
+    def test_parse_ab_sum(self):
+        dr = self._prod_day_rules()
+        self.assertEqual(dr.parse_ab_sum("126/7.5"), 133.5)
+        self.assertEqual(dr.parse_ab_sum("126/7-5"), 133.5)  # 小数点被 OCR 读成 '-'
+        self.assertEqual(dr.parse_ab_sum("117/15"), 132.0)
+        self.assertEqual(dr.parse_ab_sum("118∕10"), 128.0)   # 全角斜线
+        self.assertIsNone(dr.parse_ab_sum("126/"))           # 单侧缺失不猜
+        self.assertIsNone(dr.parse_ab_sum("a/b"))
+        self.assertIsNone(dr.parse_ab_sum("126/7.5/3"))
+        self.assertEqual(dr.parse_qty("126/7-5"), 133.5)
+
+    def test_validate_number_accepts_ab_form(self):
+        from feedback_engine import recognition_rules as rr
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "126/7.5"))
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "126/7-5"))
+        self.assertIsNone(rr.validate_column_value("检验数量", "number", "117/15"))
+        self.assertIsNotNone(rr.validate_column_value("检验数量", "number", "126/"))
+        self.assertIsNotNone(rr.validate_column_value("检验数量", "number", "a/b"))
+
+    def test_build_records_ab_form_keeps_raw(self):
+        from types import SimpleNamespace as NS
+        from evidence.ocr_adapter import build_records
+        dr = self._prod_day_rules()
+        mod = NS(COLS=["镜片种类", "新片投产"], NUM_COLS={"新片投产"},
+                 parse_number=dr.parse_qty)
+        img = self.root / "runs" / "src" / "生产记录表1127夜班.jpg"
+        ex = {
+            "kind": "hard",
+            "path": str(img),
+            "result": {"rows": [{"row": 1, "cells": {
+                "新片投产": {"text": "126/7-5", "conf": 0.93, "agree": True, "num": 133.5},
+            }}]},
+            "calls": [{"text": "126/7-5", "conf": 0.93, "agree": True,
+                       "raw": [NS(txts=["126/7-5"], scores=[0.93])]}],
+        }
+        recs = build_records([ex], mod, self.root)
+        r = recs[0]
+        # A/B 形式：标注按原文保留，不预填和值；num=A+B → 不打 NUM_UNPARSEABLE
+        self.assertEqual(r["raw_ocr"], "126/7-5")
+        self.assertIsNone(r["rule_value"])
+        self.assertEqual(r["suggested_candidates"], [])
+        self.assertEqual(r["business_rule_flags"], [])
+
+    def test_decide_submit_accepts_ab_form(self):
+        rid = next(r["record_id"] for r in self.records if r["field_name"] == "新片投产")
+        srv, _host, port = self._start_server()
+        st, _ct, _tx, obj = self._request(port, "POST", "/api/decide", {
+            "record_id": rid, "action": "submit", "value": "126/7-5",
+            "reason": "t", "strict_validation": True,
+        })
+        self.assertEqual(st, 200, obj)

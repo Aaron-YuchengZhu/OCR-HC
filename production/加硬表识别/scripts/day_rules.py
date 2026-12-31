@@ -30,6 +30,41 @@ def normalize_half_symbol(s):
 
 
 _NUM_CLUSTER = re.compile(r"\d+(?:\.\d+)?")
+_AB_SPLIT = re.compile(r"[/∕]")
+_DASH_DEC = re.compile(r"(?<=\d)-(?=\d)")
+
+
+def _ab_side_value(side, cap=20000):
+    """A/B 形式单侧的数值解析：O→0、l/I→1、手写小数点被 OCR 读成 '-' 等。"""
+    s = str(side or "").strip()
+    if not s:
+        return None
+    s = normalize_half_symbol(s)
+    s = s.replace("，", ".").replace("。", ".").replace("·", ".")
+    s = s.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    s = _DASH_DEC.sub(".", s)  # 7-5 → 7.5
+    if not re.fullmatch(r"[-+]?\d+(?:\.\d+)?", s):
+        return None
+    v = float(s)
+    return v if 0 <= v <= cap else None
+
+
+def parse_ab_sum(t, cap=20000):
+    r"""「数字A/数字B」形式（如 126/7.5，OCR 常读作 126/7-5）：统计口径 = A+B。
+
+    标注仍按原文（复核值/rec_gt 保留 126/7-5），和只在识别端 num 及
+    后续统计/交付层消费。两侧都能解析成合法数值才返回和，否则 None
+    （交人工/VLM），不给单侧瞎猜。
+    """
+    parts = _AB_SPLIT.split(str(t or "").strip())
+    if len(parts) != 2:
+        return None
+    a = _ab_side_value(parts[0], cap)
+    b = _ab_side_value(parts[1], cap)
+    if a is None or b is None:
+        return None
+    s = a + b
+    return s if 0 <= s <= cap else None
 
 
 def extract_remark_number(t, cap=20000):
@@ -59,6 +94,10 @@ def parse_qty(s):
     t = normalize_half_symbol(s)
     t = t.replace(" ", "").replace("，", ",").replace("·", ".")
     t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    if "/" in t:
+        s2 = parse_ab_sum(t)  # 数字A/数字B → A+B（标注保留原文）
+        if s2 is not None:
+            return s2
     if "," not in t:
         if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", t):
             return float(t)

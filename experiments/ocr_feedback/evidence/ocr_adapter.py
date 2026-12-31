@@ -147,11 +147,12 @@ def build_records(extractions: list[dict], mod, root: Path, geom: dict | None = 
                 views = _views_for(call, mod, field_type == "number")
                 text = str(raw)
                 # 数字格备注噪声：raw 不是干净数字但能解析出唯一数值（如 粘：3 → 3）
-                # 时，rule_value 预填纯数字（复核框直接 Enter 确认），并给同名候选
+                # 时，rule_value 预填纯数字（复核框直接 Enter 确认），并给同名候选。
+                # 数字A/数字B 形式（126/7-5）除外：标注按原文保留，A+B 和只在
+                # 识别端 num 与后续统计层生效。
                 rule_value = None
-                if field_type == "number" and not re.fullmatch(
-                    r"[-+]?\d+(?:\.5)?", text.strip()
-                ):
+                if (field_type == "number" and "/" not in text
+                        and not re.fullmatch(r"[-+]?\d+(?:\.5)?", text.strip())):
                     num0 = mod.parse_number(text)
                     if num0 is not None:
                         f = float(num0)

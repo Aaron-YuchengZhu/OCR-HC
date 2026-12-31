@@ -312,6 +312,10 @@ def parse_number(s):
     if not s:
         return None
     t = drules.normalize_half_symbol(s)
+    if "/" in t:
+        s2 = drules.parse_ab_sum(t)  # 数字A/数字B → A+B（126/7-5 → 133.5，标注保留原文）
+        if s2 is not None:
+            return s2
     # ponytail: 单格数字上限 20000（实测真实值最大 13112；更大的是 OCR 把相邻格
     # 连读成串，如 "1955 194.5"→1955194.5）。先按空格切，取最大的合法单值；
     # 仍超上限则判垃圾返回 None，不污染合计。上限按新表实测分布升级。

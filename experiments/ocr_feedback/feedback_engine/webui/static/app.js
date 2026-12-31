@@ -1443,6 +1443,20 @@
     }
     if (cur.field_type === 'number') {
       if (/^(?:[0-9]+(?:\.5)?|-)$/.test(v)) return null;
+      // 数字A/数字B 形式（126/7.5，OCR 可读作 126/7-5）：两侧均为数值即放行；
+      // 统计口径 A+B 在识别端生效，标注按原文保留。
+      // 含 '/' 但不是合法 A/B 形式直接拒绝，不落入单簇兜底（如 "126/" 是残缺 A/B）
+      if (String(v).includes('/')) {
+        const sides = String(v).replace(/[，。]/g, '.').split('/');
+        if (sides.length === 2) {
+          const sum = sides.reduce((acc, s) => {
+            const t = s.trim().replace(/(\d)-(\d)/g, '$1.$2');
+            return acc + (/^\d+(?:\.\d+)?$/.test(t) ? parseFloat(t) : NaN);
+          }, 0);
+          if (!Number.isNaN(sum) && sum >= 0 && sum <= 20000) return null;
+        }
+        return `${field} 是数量格，只能是整数或 x.5（或填 - 表示空）`;
+      }
       // 备注噪声兜底（粘：3 / 破92）：全文恰好一个合法数字簇（整数或 x.5，≤20000）时放行
       const clusters = String(v).replace(/[，。]/g, '.').match(/\d+(?:\.\d+)?/g) || [];
       if (clusters.length === 1) {

@@ -227,6 +227,24 @@ def validate_column_value(field_name: str, field_type: str, value, rules: dict |
         g = grammars.get("number", DEFAULT_RULES["column_grammars"]["number"])
         if re.fullmatch(g["allowed_pattern"], v):
             return None
+        # 数字A/数字B 形式（126/7.5，手写小数点可被 OCR 读成 '-'）：
+        # 两侧均为合法数值即放行；统计口径 A+B 在识别端 parse_number 生效，
+        # 标注按原文保留（126/7-5）。含 '/' 但不是合法 A/B 形式直接拒绝，
+        # 不落入单簇兜底（如 "126/" 是残缺 A/B，不应按 "126" 放行）
+        if "/" in v:
+            sides = v.replace("，", ".").replace("。", ".").split("/")
+            if len(sides) == 2:
+                total = 0.0
+                ok = True
+                for s in sides:
+                    s = re.sub(r"(?<=\d)-(?=\d)", ".", s.strip())
+                    if not re.fullmatch(r"\d+(?:\.\d+)?", s):
+                        ok = False
+                        break
+                    total += float(s)
+                if ok and 0 <= total <= 20000:
+                    return None
+            return "数量列只允许整数或 x.5，'-' 表示空值"
         # 备注噪声兜底：数字格带手写备注（粘：3 / 破92），全文恰好一个合法
         # 数字簇（整数或 x.5，≤20000）时放行——与识别端 parse_number 兜底同口径
         clusters = re.findall(r"\d+(?:\.\d+)?", v.replace("，", ".").replace("。", "."))
