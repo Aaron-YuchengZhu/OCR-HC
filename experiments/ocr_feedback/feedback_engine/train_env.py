@@ -168,6 +168,37 @@ def nvidia_dll_dirs(py: Path) -> list[str]:
     return dirs
 
 
+# Paddle GPU 3.4.0 编译于 CUDA 12（需要 cublas64_12.dll / cudnn64_9.dll 等），
+# 而 RapidOCR / onnxruntime-gpu 用 CUDA 13。两者 DLL 同名版本冲突，按进程隔离：
+# 只有训练子进程的 PATH 前置 E 盘这套 CUDA 12 运行库，WebUI 进程仍用 CUDA 13。
+# 另：cuDNN 9.29 在 CUDA 13 驱动下会额外找 cublasLt64_13.dll，已在 cu12 的
+# cublas/bin 里同时放了 cublas64_13.dll / cublasLt64_13.dll 兼容副本（不同文件名不冲突）。
+CUDA12_DIR_ENV = "OCRHC_CUDA12_DIR"
+CUDA12_ROOT = Path(os.environ.get(CUDA12_DIR_ENV) or "E:/OCR-HC-Train/cuda12_runtime")
+
+
+def cuda12_dll_dirs(root: Path | None = None) -> list[str]:
+    """Paddle 训练专用 CUDA 12 DLL 目录（E 盘集中存放）。"""
+    base = Path(root) if root is not None else CUDA12_ROOT
+    dirs: list[str] = []
+    seen: set[str] = set()
+    for parent in (base, base / "nvidia"):
+        if not parent.is_dir():
+            continue
+        try:
+            cands = ([parent] if (parent / "cublas64_12.dll").is_file() else []) + sorted(parent.glob("*/bin"))
+        except OSError:
+            continue
+        for child in cands:
+            if not child.is_dir():
+                continue
+            s = str(child)
+            if s not in seen:
+                seen.add(s)
+                dirs.append(s)
+    return dirs
+
+
 def build_env(root: Path, py: Path) -> dict:
     """训练子进程的环境变量。
 
@@ -186,7 +217,8 @@ def build_env(root: Path, py: Path) -> dict:
     if paths:
         env["PYTHONPATH"] = os.pathsep.join(paths)
 
-    dlls = nvidia_dll_dirs(py)
+    # CUDA 12（Paddle）优先于 CUDA 13（ORT/RapidOCR），仅作用于训练子进程
+    dlls = cuda12_dll_dirs() + nvidia_dll_dirs(py)
     if dlls:
         env["PATH"] = os.pathsep.join(dlls + [env.get("PATH", "")])
 
